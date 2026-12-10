@@ -2985,6 +2985,10 @@ if (state && state.page === 'ups') {
     document.getElementById('auditPage').classList.add('on');
     return;
   }
+  if (state && state.page === 'monitoring') {
+    if (typeof showMonitoring === 'function') showMonitoring(false);
+    return;
+  }
   if (state && state.page === 'electrical') {
     document.getElementById('electricalPage').classList.add('on');
     return;
@@ -3042,6 +3046,9 @@ function openHomeModal(type) {
         </button>
         <button class="tool" onclick="closeHomeModal(); showAuditChecklist();">
           <span class="tool-icon">✅</span><span><b>Safety Audit Checklist</b><small>Pass/Fail Score &amp; PDF Report</small></span>
+        </button>
+        <button class="tool" onclick="closeHomeModal(); showMonitoring();">
+          <span class="tool-icon">📊</span><span><b>Monitoring System</b><small>Audit / Testing • WIP • Pending Tasks</small></span>
         </button>
         <button class="tool" onclick="closeHomeModal(); showElectronics();">
           <span class="tool-icon">🎛️</span><span><b>Electronics Tools</b><small>Resistor • SMD • LED • RC &amp; 555</small></span>

@@ -1463,7 +1463,8 @@ select.unit option {
 
  #breakerPage.on,
   #auditReminderPage.on,
-  #auditChecklistPage.on {
+  #auditChecklistPage.on,
+  #monitoringPage.on {
     display: block !important;
   }
 
@@ -3195,5 +3196,146 @@ select.unit option {
   #simulationLabPage.on .sim-print-titleblock strong,
   #simulationLabPage.on .sim-print-titleblock span {
     display: block;
+  }
+}
+/* =========================================================
+   MONITORING SYSTEM DASHBOARD (SKETCH 2x2 PILL LAYOUT)
+========================================================= */
+.cat-monitoring .home-cat-icon {
+  background: radial-gradient(circle at 30% 25%, #fda4af, #e11d48 55%, #9f1239 100%);
+  box-shadow: 0 6px 16px rgba(225, 29, 72, 0.3), inset 0 2px 4px rgba(255, 255, 255, 0.45);
+}
+
+.mon-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.mon-pill-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 13px 16px;
+  border-radius: 999px;
+  border: 1.5px solid var(--l);
+  background: #ffffff;
+  color: var(--t);
+  cursor: pointer;
+  text-align: left;
+  transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.04);
+}
+
+.mon-pill-card:active {
+  transform: scale(0.98);
+}
+
+/* স্কেচের মতো Row 1: বামেরটা বড় (7 কলাম), ডানেরটা ছোট (5 কলাম) */
+.mon-pill-card.audit   { grid-column: span 7; }
+.mon-pill-card.tasks   { grid-column: span 5; }
+/* স্কেচের মতো Row 2: দুটো সমান (6 কলাম করে) */
+.mon-pill-card.wip     { grid-column: span 6; }
+.mon-pill-card.pending { grid-column: span 6; }
+
+.mon-pill-label {
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.mon-pill-num {
+  font-size: 20px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+
+.mon-pill-card.audit .mon-pill-num   { color: #059669; }
+.mon-pill-card.tasks .mon-pill-num   { color: #2563eb; }
+.mon-pill-card.wip .mon-pill-num     { color: #d97706; }
+.mon-pill-card.pending .mon-pill-num { color: #dc2626; }
+
+.mon-pill-card.audit.active   { background: #ecfdf5; border-color: #059669; box-shadow: 0 0 0 2px rgba(5,150,105,0.18); }
+.mon-pill-card.tasks.active   { background: #eff6ff; border-color: #2563eb; box-shadow: 0 0 0 2px rgba(37,99,235,0.18); }
+.mon-pill-card.wip.active     { background: #fffbeb; border-color: #d97706; box-shadow: 0 0 0 2px rgba(217,119,6,0.18); }
+.mon-pill-card.pending.active { background: #fef2f2; border-color: #dc2626; box-shadow: 0 0 0 2px rgba(220,38,38,0.18); }
+
+.mon-pill {
+  display: inline-block;
+  padding: 3px 8px;
+  border-radius: 99px;
+  font-size: 10.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.mon-pill.audit   { background: #ecfdf5; color: #047857; }
+.mon-pill.wip     { background: #fffbeb; color: #b45309; }
+.mon-pill.pending { background: #fef2f2; color: #b91c1c; }
+.mon-pill.done    { background: #e2e8f0; color: #334155; }
+
+.mon-prio { font-size: 11px; font-weight: 700; }
+.mon-prio.urgent { color: #dc2626; }
+.mon-prio.high   { color: #d97706; }
+.mon-prio.normal { color: #059669; }
+
+.mon-row-act {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+
+.mon-row-act button {
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  border-radius: 6px;
+  padding: 4px 6px;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.mon-row-act button.del {
+  border-color: #fecaca;
+  color: #dc2626;
+  background: #fef2f2;
+}
+
+@media (max-width: 460px) {
+  .mon-pill-card { padding: 11px 12px; }
+  .mon-pill-label { font-size: 11.5px; }
+  .mon-pill-num { font-size: 17px; }
+}
+
+@media screen {
+  body.dark-mode .mon-pill-card {
+    background: #151d20;
+    border-color: #2b3738;
+    color: #edf3f1;
+  }
+  body.dark-mode .mon-pill-card.audit.active   { background: #10231b; border-color: #4fd18b; }
+  body.dark-mode .mon-pill-card.tasks.active   { background: #111c33; border-color: #60a5fa; }
+  body.dark-mode .mon-pill-card.wip.active     { background: #261c0f; border-color: #fbbf24; }
+  body.dark-mode .mon-pill-card.pending.active { background: #2a1215; border-color: #f87171; }
+  body.dark-mode .mon-row-act button {
+    background: #151d20;
+    color: #edf3f1;
+    border-color: #2b3738;
+  }
+}
+
+@media print {
+  .mon-print-hide,
+  #monitoringPage .mon-row-act {
+    display: none !important;
+  }
+  #monitoringPage .audit-table {
+    min-width: 100% !important;
+  }
+  #monitoringPage .mon-pill-card {
+    border-radius: 12px !important;
+    box-shadow: none !important;
   }
 }

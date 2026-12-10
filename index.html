@@ -227,7 +227,34 @@ window.firebaseSet = set;
         </svg>
       </span>
     </button>
-
+<!-- 5. MONITORING SYSTEM -->
+    <button class="home-cat cat-monitoring" onclick="showMonitoring()">
+      <svg class="home-cat-wave" viewBox="0 0 165 54" preserveAspectRatio="none">
+        <path d="M10 54 C60 46, 115 24, 165 4 L165 54 Z" fill="#fecdd3" opacity="0.6"/>
+        <path d="M55 54 C95 46, 130 32, 165 16 L165 54 Z" fill="#fb7185" opacity="0.35"/>
+      </svg>
+      <span class="home-cat-icon">
+        <svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="3" width="7" height="9" rx="1.5"/>
+          <rect x="14" y="3" width="7" height="5" rx="1.5"/>
+          <rect x="14" y="12" width="7" height="9" rx="1.5"/>
+          <rect x="3" y="16" width="7" height="5" rx="1.5"/>
+        </svg>
+      </span>
+      <span class="home-cat-sep"></span>
+      <span class="home-cat-body">
+        <span class="home-cat-title">
+          Monitoring System
+          <span id="homeMonBadge" class="audit-badge" style="display:none; background:#0284c7;">0</span>
+        </span>
+        <span class="home-cat-sub">Audit / Testing • WIP • Pending Tasks</span>
+      </span>
+      <span class="home-cat-arrow">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M9 18l6-6-6-6"/>
+        </svg>
+      </span>
+    </button>
   </div>
 
   <!-- BOTTOM SKYLINE & TAGLINE -->
@@ -2303,6 +2330,144 @@ window.firebaseSet = set;
 
 </section>
 
+<!-- =========================================================
+     HTML: MONITORING SYSTEM PAGE
+========================================================= -->
+<section class="page" id="monitoringPage">
+  <div class="print-watermark" style="display:none;">
+    <img src="assets/android-icon.webp" alt="EEEGPT Watermark">
+  </div>
+
+  <div class="top" onclick="backFromMonitoring()">
+    <img class="mini" src="assets/icon.webp" alt="EEEGPT">
+    <div style="flex:1;">
+      <div class="title">Monitoring System</div>
+      <div class="sub">Audit / Testing • WIP • Task Tracker (Report Date: <span id="monPrintDate">—</span>)</div>
+    </div>
+  </div>
+
+  <!-- আপনার স্কেচ অনুযায়ী ৪টি পিল/কার্ডের ২x২ ড্যাশবোর্ড -->
+  <div class="mon-kpi-grid">
+    <!-- Top Left (বড় কার্ড): Audit Report / Testing -->
+    <button type="button" id="monCardAudit" class="mon-pill-card audit" onclick="setMonFilter('audit_testing')">
+      <span class="mon-pill-label">Audit Report / Testing</span>
+      <span class="mon-pill-num" id="monCountAudit">00</span>
+    </button>
+
+    <!-- Top Right (ছোট কার্ড): Tasks -->
+    <button type="button" id="monCardTasks" class="mon-pill-card tasks active" onclick="setMonFilter('all_tasks')">
+      <span class="mon-pill-label">Tasks</span>
+      <span class="mon-pill-num" id="monCountTasks">00</span>
+    </button>
+
+    <!-- Bottom Left: Work in Progress -->
+    <button type="button" id="monCardWip" class="mon-pill-card wip" onclick="setMonFilter('wip')">
+      <span class="mon-pill-label">Work in Progress</span>
+      <span class="mon-pill-num" id="monCountWip">00</span>
+    </button>
+
+    <!-- Bottom Right: Pending Tasks -->
+    <button type="button" id="monCardPending" class="mon-pill-card pending" onclick="setMonFilter('pending')">
+      <span class="mon-pill-label">Pending Tasks</span>
+      <span class="mon-pill-num" id="monCountPending">00</span>
+    </button>
+  </div>
+
+  <!-- নতুন এন্ট্রি ফর্ম (প্রিন্ট/PDF করার সময় অটো হাইড থাকবে) -->
+  <div class="card mon-print-hide" id="monFormCard" style="margin-bottom:12px;">
+    <div class="label" id="monFormTitle">ADD TASK / AUDIT / TESTING</div>
+    <input type="hidden" id="monEditId" value="">
+
+    <div class="audit-form-grid">
+      <div class="full">
+        <label for="monTitle">Task / Audit / Testing Title *</label>
+        <input id="monTitle" type="text" placeholder="e.g. Earth Pit Resistance Test / MCCB Replacement">
+      </div>
+
+      <div>
+        <label for="monStatus">Category / Status *</label>
+        <select id="monStatus">
+          <option value="wip">Work in Progress</option>
+          <option value="pending">Pending Tasks</option>
+          <option value="audit_testing">Audit Report / Testing</option>
+        </select>
+      </div>
+
+      <div>
+        <label for="monLocation">Site / Panel / Location</label>
+        <input id="monLocation" type="text" placeholder="e.g. Main LT Panel / Building A">
+      </div>
+
+      <div>
+        <label for="monPriority">Priority</label>
+        <select id="monPriority">
+          <option value="Normal" selected>Normal</option>
+          <option value="High">High</option>
+          <option value="Urgent">Urgent</option>
+        </select>
+      </div>
+
+      <div>
+        <label for="monDueDate">Target / Due Date</label>
+        <input id="monDueDate" type="date">
+      </div>
+
+      <div class="full">
+        <label for="monRemarks">Remarks / Notes (Optional)</label>
+        <input id="monRemarks" type="text" placeholder="Short observation or note...">
+      </div>
+    </div>
+
+    <div class="audit-btn-row">
+      <button type="button" class="audit-btn-primary" id="monSaveBtn" onclick="monSaveEntry()">＋ Save Entry</button>
+      <button type="button" class="audit-btn-sec" id="monCancelBtn" onclick="monCancelEdit()" style="display:none;">Cancel</button>
+    </div>
+  </div>
+
+  <!-- লিস্ট ও PDF এক্সপোর্ট -->
+  <div class="card">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+      <div class="label" id="monListTitle" style="margin:0;">All Active Tasks (0)</div>
+
+      <div class="mon-print-hide" style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+        <input id="monSearchInput" type="text" placeholder="Search..." oninput="renderMonDashboard()" style="height:32px; width:125px; font-size:11.5px; padding:0 8px;">
+        <select id="monFilterSelect" onchange="setMonFilter(this.value)" style="height:32px; width:auto; font-size:11px; padding:0 6px;">
+          <option value="all_tasks">Tasks (WIP + Pending)</option>
+          <option value="audit_testing">Audit Report / Testing</option>
+          <option value="wip">Work in Progress</option>
+          <option value="pending">Pending Tasks</option>
+          <option value="completed">Completed</option>
+          <option value="all_items">Show Everything</option>
+        </select>
+        <button type="button" class="audit-btn-sec" style="height:32px; font-size:11px;" onclick="monExportCSV()">📥 CSV</button>
+        <button type="button" class="audit-btn-primary" style="height:32px; flex:0 0 auto; padding:0 12px; font-size:11.5px;" onclick="monExportPDF()">📄 Export PDF</button>
+      </div>
+    </div>
+
+    <div id="monEmptyDemoWrap" class="mon-print-hide" style="display:none; text-align:center; padding:12px 0 4px;">
+      <button type="button" class="audit-btn-sec" style="height:34px; font-size:11.5px;" onclick="monLoadSampleData()">
+        ⚡ Load Demo Data (06 / 12 / 07 / 05)
+      </button>
+    </div>
+
+    <div class="audit-table-wrap">
+      <table class="audit-table" style="min-width:600px;">
+        <thead>
+          <tr>
+            <th style="width:36px;">#</th>
+            <th>Title &amp; Details</th>
+            <th>Category</th>
+            <th>Priority</th>
+            <th>Due Date</th>
+            <th class="mon-print-hide">Action</th>
+          </tr>
+        </thead>
+        <tbody id="monTableBody"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
 </div><!-- /.app -->
 
 <!-- =========================================================
@@ -2312,6 +2477,7 @@ window.firebaseSet = set;
 <script src="./sim-lab.js"></script>
 <script src="./ai-chat.js"></script>
 <script src="./app.js"></script>
+<script src="./monitoring.js"></script>
 
 <!-- Vercel Analytics -->
 <script>
