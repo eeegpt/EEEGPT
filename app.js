@@ -4,6 +4,45 @@
 
 const $ = id => document.getElementById(id);
 
+/* =========================================================
+   SMART NAVIGATION HISTORY (NO GHOST BACK PAGES)
+========================================================= */
+(function () {
+  const rawPush = history.pushState.bind(history);
+  const rawReplace = history.replaceState.bind(history);
+  window.__appNavStack = ['home'];
+  window.__appNavIdx = 0;
+
+  history.pushState = function (state, title, url) {
+    const page = (state && state.page) || 'home';
+    window.__appNavStack.length = window.__appNavIdx + 1;
+    window.__appNavStack.push(page);
+    window.__appNavIdx = window.__appNavStack.length - 1;
+    return rawPush({ ...(state || {}), __idx: window.__appNavIdx }, title, url);
+  };
+
+  history.replaceState = function (state, title, url) {
+    const page = (state && state.page) || 'home';
+    window.__appNavStack[window.__appNavIdx] = page;
+    return rawReplace({ ...(state || {}), __idx: window.__appNavIdx }, title, url);
+  };
+
+  window.addEventListener('popstate', function (e) {
+    if (e.state && typeof e.state.__idx === 'number') {
+      window.__appNavIdx = e.state.__idx;
+    }
+  });
+})();
+
+window.navBackTo = function (targetPage, hashUrl, fallbackShowFn) {
+  if (window.__appNavIdx > 0 && window.__appNavStack[window.__appNavIdx - 1] === targetPage) {
+    history.back();
+    return;
+  }
+  history.replaceState({ page: targetPage }, '', hashUrl);
+  if (typeof fallbackShowFn === 'function') fallbackShowFn();
+};
+
 const standardMethods = [
   ['conduitConcealed', 'PVC Conduit — Concealed in Wall/Ceiling'],
   ['conduitSurface', 'Surface Conduit / GI Pipe'],
@@ -338,9 +377,10 @@ function showCableCalculator() {
 }
 
 function backFromCable() {
-  hideAllPages();
-  document.getElementById('electricalPage').classList.add('on');
-  history.pushState({ page: 'electrical' }, '', '#electrical');
+  navBackTo('electrical', '#electrical', () => {
+    hideAllPages();
+    document.getElementById('electricalPage').classList.add('on');
+  });
 }
 
 function setCableMode(mode) {
@@ -1510,9 +1550,10 @@ function showBreakerSelection() {
 }
 
 function backFromBreaker() {
-  hideAllPages();
-  document.getElementById('electricalPage').classList.add('on');
-  history.pushState({ page: 'electrical' }, '', '#electrical');
+  navBackTo('electrical', '#electrical', () => {
+    hideAllPages();
+    document.getElementById('electricalPage').classList.add('on');
+  });
 }
 
 function showPfiCalculator() {
@@ -1524,9 +1565,11 @@ function showPfiCalculator() {
 }
 
 function backFromPfi() {
+  navBackTo('electrical', '#electrical', () => {
   hideAllPages();
   document.getElementById('electricalPage').classList.add('on');
   history.pushState({ page: 'electrical' }, '', '#electrical');
+});
 }
 
 function pfiPhaseChange() {
@@ -2314,20 +2357,6 @@ function cancelAuditEdit() {
   closeAuditForm();
 }
 
-function cancelAuditEdit() {
-  document.getElementById('auditEditId').value = '';
-  document.getElementById('auditReportName').value = '';
-  document.getElementById('auditRscId').value = '';
-  document.getElementById('auditRetestFreq').value = '1y';
-  document.getElementById('auditSubDate').value = '';
-  document.getElementById('auditExpDate').value = '';
-  document.getElementById('auditRemarks').value = '';
-
-  document.getElementById('auditFormTitle').textContent = 'ADD / UPDATE AUDIT REPORT';
-  document.getElementById('auditSaveBtn').textContent = '＋ Save Report';
-  document.getElementById('auditCancelBtn').style.display = 'none';
-}
-
 function deleteAuditReport(id) {
   if (!confirm('Are you sure you want to delete this report?')) return;
   const list = getAuditReports().filter(r => r.id !== id);
@@ -2624,19 +2653,15 @@ function showAuditReminder() {
   document.getElementById('auditReminderPage').classList.add('on');
   closeAuditForm();
   renderAuditReports();
+  if (typeof window.renderCloudAuthBars === 'function') window.renderCloudAuthBars();
   updateAuditBadges(false);
   history.pushState({ page: 'auditReminder' }, '', '#audit-reminder');
 }
 
 function backFromAuditReminder() {
-  if (typeof showMonitoring === 'function') {
-    showMonitoring(false);
-    history.pushState({ page: 'monitoring' }, '', '#monitoring');
-  } else {
-    hideAllPages();
-    document.getElementById('monitoringPage').classList.add('on');
-    history.pushState({ page: 'monitoring' }, '', '#monitoring');
-  }
+  navBackTo('monitoring', '#monitoring', () => {
+    if (typeof showMonitoring === 'function') showMonitoring(false);
+  });
 }
 
 updateAuditBadges(true);
@@ -2867,11 +2892,11 @@ function openStandardBox(stdName) {
 }
 
 function backFromStandardView() {
-  hideAllPages();
-  document.getElementById('standardizationPage').classList.add('on');
-  history.pushState({ page: 'standardization' }, '', '#standardization');
+  navBackTo('standardization', '#standardization', () => {
+    hideAllPages();
+    document.getElementById('standardizationPage').classList.add('on');
+  });
 }
-
 function buildTopicChipsForStandard(stdName) {
   const container = document.getElementById('stdTopicChips');
   if (!container) return;
@@ -2959,9 +2984,10 @@ function showAutomationTools() {
 }
 
 function backFromAutomationTools() {
-  hideAllPages();
-  document.getElementById('automationPage').classList.add('on');
-  history.pushState({ page: 'automation' }, '', '#automation');
+  navBackTo('automation', '#automation', () => {
+    hideAllPages();
+    document.getElementById('automationPage').classList.add('on');
+  });
 }
 
 /* =========================================================
@@ -3276,6 +3302,7 @@ function openHomeModal(type) {
     const isDark = document.body.classList.contains('dark-mode');
     body.innerHTML = `
       <div style="display:grid; gap:10px;">
+        <div id="settingsAuthBox" class="cloud-auth-bar" style="margin-bottom:2px;"></div>
         <button type="button" class="audit-btn-sec" id="themeToggleBtn" onclick="toggleAppTheme()">
           ${isDark ? '☀️ Switch to Light Mode' : '🌙 Switch to Dark Mode'}
         </button>
@@ -3296,6 +3323,7 @@ function openHomeModal(type) {
   if (typeof window.renderCloudAuthBars === 'function') window.renderCloudAuthBars();
 }
 
+ 
 function closeHomeModal() {
   const modal = document.getElementById('homeModal');
   if (modal) modal.classList.remove('open');
@@ -3660,9 +3688,10 @@ function importAuditJSON() {
    STEP 2 TOOLS: PFI • SUBSTATION/FAULT • IPS/UPS
 ========================================================= */
 function backFromElectricalTool() {
-  hideAllPages();
-  document.getElementById('electricalPage').classList.add('on');
-  history.pushState({ page: 'electrical' }, '', '#electrical');
+  navBackTo('electrical', '#electrical', () => {
+    hideAllPages();
+    document.getElementById('electricalPage').classList.add('on');
+  });
 }
 
 /* ---------- 1. PFI / CAPACITOR BANK CALCULATOR ---------- */
@@ -4198,9 +4227,9 @@ function showAuditChecklist() {
 }
 
 function backFromAuditChecklist() {
-  hideAllPages();
-  document.getElementById('monitoringPage').classList.add('on');
-  history.pushState({ page: 'monitoring' }, '', '#monitoring');
+  navBackTo('monitoring', '#monitoring', () => {
+    if (typeof showMonitoring === 'function') showMonitoring(false);
+  });
 }
 
 function saveChecklistMeta() {

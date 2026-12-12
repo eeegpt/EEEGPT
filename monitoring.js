@@ -139,10 +139,18 @@ function showMonitoring(pushHist = true) {
 }
 
 function backFromMonitoring() {
+  if (typeof window.navBackTo === 'function') {
+    window.navBackTo('audit', '#audit', () => {
+      if (typeof hideAllPages === 'function') hideAllPages();
+      const auditEl = document.getElementById('auditPage');
+      if (auditEl) auditEl.classList.add('on');
+    });
+    return;
+  }
   if (typeof hideAllPages === 'function') hideAllPages();
   const auditEl = document.getElementById('auditPage');
   if (auditEl) auditEl.classList.add('on');
-  history.pushState({ page: 'audit' }, '', '#audit');
+  history.replaceState({ page: 'audit' }, '', '#audit');
 }
 
 function showStandardization(pushHist = true) {
@@ -155,10 +163,18 @@ function showStandardization(pushHist = true) {
 }
 
 function backFromStandardization() {
+  if (typeof window.navBackTo === 'function') {
+    window.navBackTo('audit', '#audit', () => {
+      if (typeof hideAllPages === 'function') hideAllPages();
+      const auditEl = document.getElementById('auditPage');
+      if (auditEl) auditEl.classList.add('on');
+    });
+    return;
+  }
   if (typeof hideAllPages === 'function') hideAllPages();
   const auditEl = document.getElementById('auditPage');
   if (auditEl) auditEl.classList.add('on');
-  history.pushState({ page: 'audit' }, '', '#audit');
+  history.replaceState({ page: 'audit' }, '', '#audit');
 }
 
 function setMonFilter(filterType) {
