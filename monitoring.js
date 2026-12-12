@@ -23,12 +23,45 @@ function getMonItems() {
 function saveMonItems(list) {
   localStorage.setItem(MON_STORAGE_KEY, JSON.stringify(list));
   updateMonHomeBadge();
+  if (typeof window.pushCloudMonitoring === 'function') {
+    window.pushCloudMonitoring(list);
+  }
 }
 
 function pad2(n) {
   return String(n).padStart(2, '0');
 }
+function monParseDate(str) {
+  if (!str) return null;
+  const parts = str.split('-').map(Number);
+  if (parts.length !== 3) return null;
+  return new Date(parts[0], parts[1] - 1, parts[2]);
+}
 
+function monFormatShortDate(str) {
+  const d = monParseDate(str);
+  if (!d) return '—';
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  return `${d.getDate()}-${months[d.getMonth()]}-${String(d.getFullYear()).slice(-2)}`;
+}
+
+function getMonDayLeft(dueStr) {
+  const d = monParseDate(dueStr);
+  if (!d) return null;
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  return Math.round((d - today) / 86400000);
+}
+
+function renderMonDayLeftBadge(dueStr, status) {
+  if (status === 'completed') return '<span class="mon-day-done">Done</span>';
+  const days = getMonDayLeft(dueStr);
+  if (days === null) return '—';
+  if (days < 0) return `<span class="mon-day-red">${days}d (Overdue)</span>`;
+  if (days === 0) return '<span class="mon-day-yellow">0d (Today)</span>';
+  if (days <= 3) return `<span class="mon-day-yellow">${days}d left</span>`;
+  return `<span class="mon-day-green">${days}d left</span>`;
+}
 function getLinkedAuditSummary() {
   try {
     const list = (typeof getAuditReports === 'function')
@@ -102,6 +135,7 @@ function showMonitoring(pushHist = true) {
   if (pushHist) {
     history.pushState({ page: 'monitoring' }, '', '#monitoring');
   }
+  if (typeof window.renderCloudAuthBars === 'function') window.renderCloudAuthBars();
 }
 
 function backFromMonitoring() {
@@ -309,7 +343,7 @@ function renderMonDashboard() {
   if (!tbody) return;
 
   if (filtered.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--m); padding:20px;">No tasks added yet. Tap "＋ ADD TASK / AUDIT / TESTING" above to add one.</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:var(--m); padding:20px;">No tasks added yet. Tap "＋ ADD TASK / AUDIT / TESTING" above to add one.</td></tr>`;
     return;
   }
 
@@ -330,7 +364,8 @@ function renderMonDashboard() {
       </td>
       <td>${statusLabels[item.status] || monEsc(item.status)}</td>
       <td><span class="mon-prio ${String(item.priority || 'Normal').toLowerCase()}">${monEsc(item.priority || 'Normal')}</span></td>
-      <td>${item.dueDate ? monEsc(item.dueDate) : '—'}</td>
+      <td>${monFormatShortDate(item.dueDate)}</td>
+      <td>${renderMonDayLeftBadge(item.dueDate, item.status)}</td>
       <td class="mon-row-act">
         <select onchange="monChangeStatus('${item.id}', this.value)" style="height:28px; width:auto; font-size:11px; padding:0 4px;">
           <option value="wip" ${item.status === 'wip' ? 'selected' : ''}>WIP</option>

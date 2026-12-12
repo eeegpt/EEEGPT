@@ -2149,6 +2149,9 @@ function getAuditReports() {
 
 function saveAuditReportsToStorage(list) {
   localStorage.setItem(AUDIT_STORAGE_KEY, JSON.stringify(list));
+  if (typeof window.pushCloudAuditReports === 'function') {
+    window.pushCloudAuditReports(list);
+  }
 }
 
 function parseLocalDate(str) {
@@ -2246,6 +2249,7 @@ function saveAuditReport() {
   syncAuditToFirebase();
   cancelAuditEdit();
   renderAuditReports();
+  if (typeof window.renderCloudAuthBars === 'function') window.renderCloudAuthBars();
   updateAuditBadges(false);
 }
 
@@ -3289,6 +3293,7 @@ function openHomeModal(type) {
   }
 
   modal.classList.add('open');
+  if (typeof window.renderCloudAuthBars === 'function') window.renderCloudAuthBars();
 }
 
 function closeHomeModal() {
