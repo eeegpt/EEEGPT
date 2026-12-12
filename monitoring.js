@@ -3,7 +3,7 @@
 ========================================================= */
 const MON_STORAGE_KEY = 'eeegpt_monitoring_items_v1';
 
-let monActiveFilter = 'all_tasks'; // 'audit_testing' | 'all_tasks' | 'wip' | 'pending' | 'completed'
+let monActiveFilter = 'all_tasks'; // 'all_tasks' | 'wip' | 'pending' | 'completed' | 'all_items'
 
 function monEsc(str) {
   return String(str || '').replace(/[&<>"']/g, m => ({
@@ -29,13 +29,74 @@ function pad2(n) {
   return String(n).padStart(2, '0');
 }
 
+function getLinkedAuditSummary() {
+  try {
+    const list = (typeof getAuditReports === 'function')
+      ? getAuditReports()
+      : JSON.parse(localStorage.getItem('eeegpt_audit_reports_v1') || '[]');
+
+    if (!Array.isArray(list)) return { total: 0, valid: 0, due: 0, expired: 0 };
+
+    let valid = 0;
+    let due = 0;
+    let expired = 0;
+
+    list.forEach(r => {
+      if (typeof evaluateReportStatus === 'function') {
+        const st = evaluateReportStatus(r);
+        if (st.level === 'expired') expired++;
+        else if (st.level === 'due') due++;
+        else valid++;
+      } else {
+        valid++;
+      }
+    });
+
+    return { total: list.length, valid, due, expired };
+  } catch (e) {
+    return { total: 0, valid: 0, due: 0, expired: 0 };
+  }
+}
+
+function openMonForm() {
+  const body = document.getElementById('monFormBody');
+  const btn = document.getElementById('monFormToggleBtn');
+  const chev = document.getElementById('monFormChevron');
+  if (body) body.classList.remove('hidden');
+  if (btn) btn.setAttribute('aria-expanded', 'true');
+  if (chev) chev.textContent = '▴';
+}
+
+function closeMonForm() {
+  const body = document.getElementById('monFormBody');
+  const btn = document.getElementById('monFormToggleBtn');
+  const chev = document.getElementById('monFormChevron');
+  if (body) body.classList.add('hidden');
+  if (btn) btn.setAttribute('aria-expanded', 'false');
+  if (chev) chev.textContent = '▾';
+}
+
+function toggleMonForm() {
+  const body = document.getElementById('monFormBody');
+  if (!body) return;
+  if (body.classList.contains('hidden')) {
+    openMonForm();
+  } else {
+    closeMonForm();
+  }
+}
+
 function showMonitoring(pushHist = true) {
   if (typeof hideAllPages === 'function') hideAllPages();
   const page = document.getElementById('monitoringPage');
   if (page) page.classList.add('on');
 
   const dateEl = document.getElementById('monPrintDate');
-  if (dateEl) dateEl.textContent = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+  if (dateEl) {
+    dateEl.textContent = new Date().toLocaleDateString('en-GB', {
+      day: '2-digit', month: 'short', year: 'numeric'
+    });
+  }
 
   renderMonDashboard();
   if (pushHist) {
@@ -44,7 +105,26 @@ function showMonitoring(pushHist = true) {
 }
 
 function backFromMonitoring() {
-  if (typeof home === 'function') home();
+  if (typeof hideAllPages === 'function') hideAllPages();
+  const auditEl = document.getElementById('auditPage');
+  if (auditEl) auditEl.classList.add('on');
+  history.pushState({ page: 'audit' }, '', '#audit');
+}
+
+function showStandardization(pushHist = true) {
+  if (typeof hideAllPages === 'function') hideAllPages();
+  const page = document.getElementById('standardizationPage');
+  if (page) page.classList.add('on');
+  if (pushHist) {
+    history.pushState({ page: 'standardization' }, '', '#standardization');
+  }
+}
+
+function backFromStandardization() {
+  if (typeof hideAllPages === 'function') hideAllPages();
+  const auditEl = document.getElementById('auditPage');
+  if (auditEl) auditEl.classList.add('on');
+  history.pushState({ page: 'audit' }, '', '#audit');
 }
 
 function setMonFilter(filterType) {
@@ -104,15 +184,17 @@ function monEditEntry(id) {
   const item = getMonItems().find(x => x.id === id);
   if (!item) return;
 
+  openMonForm();
+
   document.getElementById('monEditId').value = item.id;
   document.getElementById('monTitle').value = item.title;
   document.getElementById('monLocation').value = item.location || '';
-  document.getElementById('monStatus').value = item.status || 'pending';
+  document.getElementById('monStatus').value = item.status === 'pending' ? 'pending' : 'wip';
   document.getElementById('monPriority').value = item.priority || 'Normal';
   document.getElementById('monDueDate').value = item.dueDate || '';
   document.getElementById('monRemarks').value = item.remarks || '';
 
-  document.getElementById('monFormTitle').textContent = 'EDIT MONITORING ENTRY';
+  document.getElementById('monFormTitle').textContent = '✏️ EDIT TASK ENTRY';
   document.getElementById('monSaveBtn').textContent = '✓ Update Entry';
   document.getElementById('monCancelBtn').style.display = 'inline-block';
   document.getElementById('monFormCard').scrollIntoView({ behavior: 'smooth' });
@@ -127,9 +209,10 @@ function monCancelEdit() {
   document.getElementById('monDueDate').value = '';
   document.getElementById('monRemarks').value = '';
 
-  document.getElementById('monFormTitle').textContent = 'ADD TASK / AUDIT / TESTING';
+  document.getElementById('monFormTitle').textContent = '＋ ADD TASK / AUDIT / TESTING';
   document.getElementById('monSaveBtn').textContent = '＋ Save Entry';
   document.getElementById('monCancelBtn').style.display = 'none';
+  closeMonForm();
 }
 
 function monChangeStatus(id, newStatus) {
@@ -149,46 +232,9 @@ function monDeleteEntry(id) {
   renderMonDashboard();
 }
 
-function monLoadSampleData() {
-  const sample = [
-    ...Array.from({ length: 6 }, (_, i) => ({
-      id: 'mon_s_aud_' + i,
-      title: ['Earth Pit Resistance Test', 'IR Test — Main LT Cable', 'Thermography Inspection', 'RSC Electrical Audit Report', 'LPS Continuity Check', 'Breaker Calibration Test'][i],
-      location: ['Substation Zone', 'MDB-01', 'Utility Floor', 'Building A', 'Roof Top', 'HT Room'][i],
-      status: 'audit_testing',
-      priority: i < 2 ? 'High' : 'Normal',
-      dueDate: '2026-12-20',
-      remarks: 'Testing & documentation',
-      createdAt: Date.now() - i * 1000
-    })),
-    ...Array.from({ length: 7 }, (_, i) => ({
-      id: 'mon_s_wip_' + i,
-      title: ['MDB Busbar Dressing', 'MCCB Replacement 250A', 'PFI Capacitor Step Repair', 'Cable Tray Earthing', 'DB-04 Load Balancing', 'Emergency Light Wiring', 'VFD Panel Cooling Fan'][i],
-      location: ['Floor 1', 'Sewing Line 2', 'PFI Room', 'Corridor B', 'Floor 3', 'Staircase', 'Boiler Room'][i],
-      status: 'wip',
-      priority: i === 0 ? 'Urgent' : 'Normal',
-      dueDate: '2026-12-18',
-      remarks: 'Work ongoing',
-      createdAt: Date.now() - (10 + i) * 1000
-    })),
-    ...Array.from({ length: 5 }, (_, i) => ({
-      id: 'mon_s_pen_' + i,
-      title: ['Sub-DB Labelling Update', 'SDB-02 RCCB Installation', 'Generator Fuel Sensor Check', 'Surge Arrester Inspection', 'Panel Single Line Diagram'][i],
-      location: ['Finishing', 'Office Block', 'Gen Room', 'Main Incomer', 'Control Room'][i],
-      status: 'pending',
-      priority: 'Normal',
-      dueDate: '2026-12-25',
-      remarks: 'Scheduled',
-      createdAt: Date.now() - (20 + i) * 1000
-    }))
-  ];
-  saveMonItems(sample);
-  renderMonDashboard();
-}
-
 function updateMonHomeBadge() {
   const list = getMonItems();
-  const activeCount = list.filter(x => x.status !== 'completed').length;
+  const activeCount = list.filter(x => x.status === 'wip' || x.status === 'pending').length;
   const badge = document.getElementById('homeMonBadge');
   if (!badge) return;
   if (activeCount > 0) {
@@ -202,25 +248,30 @@ function updateMonHomeBadge() {
 function renderMonDashboard() {
   const list = getMonItems();
 
-  const auditCount = list.filter(x => x.status === 'audit_testing').length;
+  const auditSum = getLinkedAuditSummary();
   const wipCount = list.filter(x => x.status === 'wip').length;
   const pendingCount = list.filter(x => x.status === 'pending').length;
   const totalTasks = wipCount + pendingCount;
 
-  // স্কেচ অনুযায়ী ৪টি কার্ডের কাউন্ট আপডেট
-  const elAud = document.getElementById('monCountAudit');
+  const elAudTot = document.getElementById('monAuditTotal');
+  const elAudVal = document.getElementById('monAuditValid');
+  const elAudDue = document.getElementById('monAuditDue');
+  const elAudExp = document.getElementById('monAuditExpired');
+
+  if (elAudTot) elAudTot.textContent = pad2(auditSum.total);
+  if (elAudVal) elAudVal.textContent = pad2(auditSum.valid);
+  if (elAudDue) elAudDue.textContent = pad2(auditSum.due);
+  if (elAudExp) elAudExp.textContent = pad2(auditSum.expired);
+
   const elTasks = document.getElementById('monCountTasks');
   const elWip = document.getElementById('monCountWip');
   const elPen = document.getElementById('monCountPending');
 
-  if (elAud) elAud.textContent = pad2(auditCount);
   if (elTasks) elTasks.textContent = pad2(totalTasks);
   if (elWip) elWip.textContent = pad2(wipCount);
   if (elPen) elPen.textContent = pad2(pendingCount);
 
-  // অ্যাক্টিভ কার্ড হাইলাইট
   const cardMap = {
-    audit_testing: 'monCardAudit',
     all_tasks: 'monCardTasks',
     wip: 'monCardWip',
     pending: 'monCardPending'
@@ -230,10 +281,8 @@ function renderMonDashboard() {
     if (c) c.classList.toggle('active', monActiveFilter === k);
   });
 
-  // ফিল্টার ও সার্চ অনুযায়ী লিস্ট
   const search = (document.getElementById('monSearchInput')?.value || '').trim().toLowerCase();
   const filtered = list.filter(item => {
-    if (monActiveFilter === 'audit_testing' && item.status !== 'audit_testing') return false;
     if (monActiveFilter === 'all_tasks' && !['wip', 'pending'].includes(item.status)) return false;
     if (monActiveFilter === 'wip' && item.status !== 'wip') return false;
     if (monActiveFilter === 'pending' && item.status !== 'pending') return false;
@@ -247,7 +296,6 @@ function renderMonDashboard() {
   });
 
   const labelMap = {
-    audit_testing: 'Audit Report / Testing',
     all_tasks: 'All Active Tasks (WIP + Pending)',
     wip: 'Work in Progress',
     pending: 'Pending Tasks',
@@ -258,13 +306,10 @@ function renderMonDashboard() {
   if (titleEl) titleEl.textContent = `${labelMap[monActiveFilter] || 'Records'} (${filtered.length})`;
 
   const tbody = document.getElementById('monTableBody');
-  const emptyWrap = document.getElementById('monEmptyDemoWrap');
   if (!tbody) return;
 
-  if (emptyWrap) emptyWrap.style.display = list.length === 0 ? 'block' : 'none';
-
   if (filtered.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--m); padding:20px;">No items in this view.</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--m); padding:20px;">No tasks added yet. Tap "＋ ADD TASK / AUDIT / TESTING" above to add one.</td></tr>`;
     return;
   }
 
@@ -290,7 +335,6 @@ function renderMonDashboard() {
         <select onchange="monChangeStatus('${item.id}', this.value)" style="height:28px; width:auto; font-size:11px; padding:0 4px;">
           <option value="wip" ${item.status === 'wip' ? 'selected' : ''}>WIP</option>
           <option value="pending" ${item.status === 'pending' ? 'selected' : ''}>Pending</option>
-          <option value="audit_testing" ${item.status === 'audit_testing' ? 'selected' : ''}>Audit/Test</option>
           <option value="completed" ${item.status === 'completed' ? 'selected' : ''}>Done</option>
         </select>
         <button type="button" onclick="monEditEntry('${item.id}')" title="Edit">✏️</button>
@@ -302,7 +346,11 @@ function renderMonDashboard() {
 
 function monExportPDF() {
   const dateEl = document.getElementById('monPrintDate');
-  if (dateEl) dateEl.textContent = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+  if (dateEl) {
+    dateEl.textContent = new Date().toLocaleDateString('en-GB', {
+      day: '2-digit', month: 'short', year: 'numeric'
+    });
+  }
   window.print();
 }
 

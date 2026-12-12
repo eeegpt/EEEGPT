@@ -2323,8 +2323,8 @@ select.unit option {
 }
 
 @media print {
-  #auditPage.on,
-  #standardViewPage.on {
+  #standardizationPage.on,
+  #breakerPage.on {
     display: block !important;
   }
   .std-search-box,
@@ -3201,10 +3201,6 @@ select.unit option {
 /* =========================================================
    MONITORING SYSTEM DASHBOARD (SKETCH 2x2 PILL LAYOUT)
 ========================================================= */
-.cat-monitoring .home-cat-icon {
-  background: radial-gradient(circle at 30% 25%, #fda4af, #e11d48 55%, #9f1239 100%);
-  box-shadow: 0 6px 16px rgba(225, 29, 72, 0.3), inset 0 2px 4px rgba(255, 255, 255, 0.45);
-}
 
 .mon-kpi-grid {
   display: grid;
@@ -3296,7 +3292,33 @@ select.unit option {
   font-size: 11px;
   cursor: pointer;
 }
+.mon-form-toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: transparent;
+  border: none;
+  padding: 2px 0;
+  color: var(--t);
+  font-size: 12.5px;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  cursor: pointer;
+  text-align: left;
+}
 
+.mon-form-chevron {
+  font-size: 14px;
+  color: var(--m);
+}
+
+.mon-form-body {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--l);
+}
 .mon-row-act button.del {
   border-color: #fecaca;
   color: #dc2626;
@@ -3325,6 +3347,102 @@ select.unit option {
     border-color: #2b3738;
   }
 }
+/* =========================================================
+   AUDIT STATUS COLORS (TOTAL BLACK, VALID GREEN, DUE YELLOW, EXP RED)
+========================================================= */
+.mon-pill-card.audit {
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  gap: 5px;
+  padding: 10px 14px;
+}
+
+.mon-audit-stats {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.mon-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.1;
+}
+
+.mon-stat b {
+  font-size: 17px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.mon-stat small {
+  font-size: 9px;
+  font-weight: 700;
+  color: var(--m);
+  margin-top: 2px;
+}
+
+.mon-stat.total b   { color: #0f172a; } /* Total = Black */
+.mon-stat.valid b   { color: #059669; } /* Valid = Green */
+.mon-stat.due b     { color: #eab308; } /* Due Soon = Yellow */
+.mon-stat.expired b { color: #dc2626; } /* Expired = Red */
+
+/* Audit Reminder Page: Due Soon Yellow KPI, Row & Badge */
+.audit-kpi.yellow-kpi {
+  background: #fefce8;
+  border-color: #fde047;
+}
+.audit-kpi.yellow-kpi .k-num {
+  color: #ca8a04;
+}
+
+.audit-table tr.row-yellow {
+  background: #fefce8 !important;
+}
+.audit-table tr.row-yellow td {
+  color: #854d0e;
+}
+
+.audit-status-yellow {
+  display: inline-block;
+  background: #facc15;
+  color: #0f172a;
+  padding: 2px 8px;
+  border-radius: 99px;
+  font-size: 10.5px;
+  font-weight: 800;
+}
+
+@media (max-width: 460px) {
+  .mon-pill-card.audit { padding: 9px 11px; }
+  .mon-stat b { font-size: 15px; }
+}
+
+@media screen {
+  body.dark-mode .mon-stat.total b   { color: #f8fafc; }
+  body.dark-mode .mon-stat.valid b   { color: #4fd18b; }
+  body.dark-mode .mon-stat.due b     { color: #facc15; }
+  body.dark-mode .mon-stat.expired b { color: #f87171; }
+
+  body.dark-mode .audit-kpi.yellow-kpi {
+    background: #2b230b !important;
+    border-color: #854d0e !important;
+  }
+  body.dark-mode .audit-kpi.yellow-kpi .k-num {
+    color: #facc15 !important;
+  }
+
+  body.dark-mode .audit-table tr.row-yellow {
+    background: #29210a !important;
+  }
+  body.dark-mode .audit-table tr.row-yellow td {
+    color: #fde047 !important;
+  }
+}
+
 
 @media print {
   .mon-print-hide,
@@ -3338,4 +3456,8 @@ select.unit option {
     border-radius: 12px !important;
     box-shadow: none !important;
   }
+  #monitoringPage .audit-table td:first-child {
+  min-width: 34px;
+  text-align: center;
+}
 }

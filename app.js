@@ -2249,10 +2249,37 @@ function saveAuditReport() {
   updateAuditBadges(false);
 }
 
+function openAuditForm() {
+  const body = document.getElementById('auditFormBody');
+  const btn = document.getElementById('auditFormToggleBtn');
+  const chev = document.getElementById('auditFormChevron');
+  if (body) body.classList.remove('hidden');
+  if (btn) btn.setAttribute('aria-expanded', 'true');
+  if (chev) chev.textContent = '▴';
+}
+
+function closeAuditForm() {
+  const body = document.getElementById('auditFormBody');
+  const btn = document.getElementById('auditFormToggleBtn');
+  const chev = document.getElementById('auditFormChevron');
+  if (body) body.classList.add('hidden');
+  if (btn) btn.setAttribute('aria-expanded', 'false');
+  if (chev) chev.textContent = '▾';
+}
+
+function toggleAuditForm() {
+  const body = document.getElementById('auditFormBody');
+  if (!body) return;
+  if (body.classList.contains('hidden')) openAuditForm();
+  else closeAuditForm();
+}
+
 function editAuditReport(id) {
   const list = getAuditReports();
   const item = list.find(r => r.id === id);
   if (!item) return;
+
+  openAuditForm();
 
   document.getElementById('auditEditId').value = item.id;
   document.getElementById('auditReportName').value = item.name;
@@ -2262,10 +2289,25 @@ function editAuditReport(id) {
   document.getElementById('auditExpDate').value = item.expDate;
   document.getElementById('auditRemarks').value = item.remarks || '';
 
-  document.getElementById('auditFormTitle').textContent = 'EDIT AUDIT REPORT';
+  document.getElementById('auditFormTitle').textContent = '✏️ EDIT AUDIT REPORT';
   document.getElementById('auditSaveBtn').textContent = '✓ Update Report';
   document.getElementById('auditCancelBtn').style.display = 'inline-block';
   document.getElementById('auditFormCard').scrollIntoView({ behavior: 'smooth' });
+}
+
+function cancelAuditEdit() {
+  document.getElementById('auditEditId').value = '';
+  document.getElementById('auditReportName').value = '';
+  document.getElementById('auditRscId').value = '';
+  document.getElementById('auditRetestFreq').value = '1y';
+  document.getElementById('auditSubDate').value = '';
+  document.getElementById('auditExpDate').value = '';
+  document.getElementById('auditRemarks').value = '';
+
+  document.getElementById('auditFormTitle').textContent = '＋ ADD / UPDATE AUDIT REPORT';
+  document.getElementById('auditSaveBtn').textContent = '＋ Save Report';
+  document.getElementById('auditCancelBtn').style.display = 'none';
+  closeAuditForm();
 }
 
 function cancelAuditEdit() {
@@ -2287,6 +2329,7 @@ function deleteAuditReport(id) {
   const list = getAuditReports().filter(r => r.id !== id);
   saveAuditReportsToStorage(list);
   syncAuditToFirebase();
+  closeAuditForm();
   renderAuditReports();
   updateAuditBadges(false);
 }
@@ -2354,11 +2397,18 @@ function renderAuditReports() {
 
   tbody.innerHTML = filtered.map(r => {
     const st = r.st;
-    const rowClass = st.isRed ? 'row-red' : '';
+    let rowClass = '';
     let statusHtml = `<span class="audit-status-excellent">${st.label}</span>`;
-    if (st.isRed) statusHtml = `<span class="audit-status-red">${st.label}</span>`;
-    else if (st.level === 'upcoming') statusHtml = `<span class="audit-status-warning">${st.label}</span>`;
 
+    if (st.level === 'expired') {
+      rowClass = 'row-red';
+      statusHtml = `<span class="audit-status-red">${st.label}</span>`;
+    } else if (st.level === 'due') {
+      rowClass = 'row-yellow';
+      statusHtml = `<span class="audit-status-yellow">${st.label}</span>`;
+    } else if (st.level === 'upcoming') {
+      statusHtml = `<span class="audit-status-warning">${st.label}</span>`;
+    }
     const dayText = st.dayLeft < 0 ? `${st.dayLeft} (Overdue)` : st.dayLeft;
 
     return `
@@ -2568,15 +2618,21 @@ function exportAuditCSV() {
 function showAuditReminder() {
   hideAllPages();
   document.getElementById('auditReminderPage').classList.add('on');
+  closeAuditForm();
   renderAuditReports();
   updateAuditBadges(false);
   history.pushState({ page: 'auditReminder' }, '', '#audit-reminder');
 }
 
 function backFromAuditReminder() {
-  hideAllPages();
-  document.getElementById('auditPage').classList.add('on');
-  history.pushState({ page: 'audit' }, '', '#audit');
+  if (typeof showMonitoring === 'function') {
+    showMonitoring(false);
+    history.pushState({ page: 'monitoring' }, '', '#monitoring');
+  } else {
+    hideAllPages();
+    document.getElementById('monitoringPage').classList.add('on');
+    history.pushState({ page: 'monitoring' }, '', '#monitoring');
+  }
 }
 
 updateAuditBadges(true);
@@ -2808,8 +2864,8 @@ function openStandardBox(stdName) {
 
 function backFromStandardView() {
   hideAllPages();
-  document.getElementById('auditPage').classList.add('on');
-  history.pushState({ page: 'audit' }, '', '#audit');
+  document.getElementById('standardizationPage').classList.add('on');
+  history.pushState({ page: 'standardization' }, '', '#standardization');
 }
 
 function buildTopicChipsForStandard(stdName) {
@@ -2987,6 +3043,14 @@ if (state && state.page === 'ups') {
   }
   if (state && state.page === 'monitoring') {
     if (typeof showMonitoring === 'function') showMonitoring(false);
+    return;
+  }
+  if (state && state.page === 'monitoring') {
+    if (typeof showMonitoring === 'function') showMonitoring(false);
+    return;
+  }
+  if (state && state.page === 'standardization') {
+    if (typeof showStandardization === 'function') showStandardization(false);
     return;
   }
   if (state && state.page === 'electrical') {
@@ -4130,8 +4194,8 @@ function showAuditChecklist() {
 
 function backFromAuditChecklist() {
   hideAllPages();
-  document.getElementById('auditPage').classList.add('on');
-  history.pushState({ page: 'audit' }, '', '#audit');
+  document.getElementById('monitoringPage').classList.add('on');
+  history.pushState({ page: 'monitoring' }, '', '#monitoring');
 }
 
 function saveChecklistMeta() {

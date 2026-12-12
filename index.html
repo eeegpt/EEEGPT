@@ -227,35 +227,6 @@ window.firebaseSet = set;
         </svg>
       </span>
     </button>
-<!-- 5. MONITORING SYSTEM -->
-    <button class="home-cat cat-monitoring" onclick="showMonitoring()">
-      <svg class="home-cat-wave" viewBox="0 0 165 54" preserveAspectRatio="none">
-        <path d="M10 54 C60 46, 115 24, 165 4 L165 54 Z" fill="#fecdd3" opacity="0.6"/>
-        <path d="M55 54 C95 46, 130 32, 165 16 L165 54 Z" fill="#fb7185" opacity="0.35"/>
-      </svg>
-      <span class="home-cat-icon">
-        <svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-          <rect x="3" y="3" width="7" height="9" rx="1.5"/>
-          <rect x="14" y="3" width="7" height="5" rx="1.5"/>
-          <rect x="14" y="12" width="7" height="9" rx="1.5"/>
-          <rect x="3" y="16" width="7" height="5" rx="1.5"/>
-        </svg>
-      </span>
-      <span class="home-cat-sep"></span>
-      <span class="home-cat-body">
-        <span class="home-cat-title">
-          Monitoring System
-          <span id="homeMonBadge" class="audit-badge" style="display:none; background:#0284c7;">0</span>
-        </span>
-        <span class="home-cat-sub">Audit / Testing • WIP • Pending Tasks</span>
-      </span>
-      <span class="home-cat-arrow">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M9 18l6-6-6-6"/>
-        </svg>
-      </span>
-    </button>
-  </div>
 
   <!-- BOTTOM SKYLINE & TAGLINE -->
   <div class="home-footer-art">
@@ -403,7 +374,7 @@ window.firebaseSet = set;
 </section>
 
 <!-- =========================================================
-     HTML: AUDIT & STANDARDIZATION HUB
+     HTML: AUDIT & STANDARDIZATION HUB (2 MAIN OPTIONS)
 ========================================================= -->
 <section class="page" id="auditPage">
 
@@ -411,6 +382,46 @@ window.firebaseSet = set;
     <img class="mini" src="assets/icon.webp" alt="EEEGPT">
     <div>
       <div class="title">Audit &amp; Standardization</div>
+      <div class="sub">Monitoring System • Code &amp; Standards Book</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="label">SELECT MODULE</div>
+
+    <!-- 1. MONITORING SYSTEM -->
+    <button type="button" class="tool" onclick="showMonitoring()">
+      <span class="tool-icon">📊</span>
+      <span>
+        <b>
+          1. Monitoring System
+          <span id="homeMonBadge" class="audit-badge" style="display:none; background:#0284c7;">0</span>
+        </b>
+        <small>Audit / Testing • Work in Progress • Pending Tasks &amp; PDF Report</small>
+      </span>
+    </button>
+
+    <!-- 2. STANDARDIZATION CODE / BOOK -->
+    <button type="button" class="tool" onclick="showStandardization()">
+      <span class="tool-icon">📚</span>
+      <span>
+        <b>2. Standardization Code / Book</b>
+        <small>BNBC 2020 • RSC • NFPA • IEC Standards &amp; Code Search</small>
+      </span>
+    </button>
+  </div>
+
+</section>
+
+<!-- =========================================================
+     HTML: STANDARDIZATION CODE / BOOK (BNBC • RSC • NFPA • IEC)
+========================================================= -->
+<section class="page" id="standardizationPage">
+
+  <div class="top" onclick="backFromStandardization()">
+    <img class="mini" src="assets/icon.webp" alt="EEEGPT">
+    <div>
+      <div class="title">Standardization Code / Book</div>
       <div class="sub">BNBC 2020 • RSC • NFPA • IEC Code Engine</div>
     </div>
   </div>
@@ -436,7 +447,7 @@ window.firebaseSet = set;
     <div id="auditGlobalResultsList"></div>
   </div>
 
-  <!-- DEFAULT HUB VIEW -->
+  <!-- 4 STANDARD BOXES -->
   <div id="auditBrowseSection">
     <div class="card" style="margin-bottom:12px;">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
@@ -489,27 +500,6 @@ window.firebaseSet = set;
           </div>
         </button>
       </div>
-
-      <div class="label" style="margin-top:6px;">COMPLIANCE TRACKER</div>
-
-      <button class="tool" onclick="showAuditReminder()">
-        <span class="tool-icon">📅</span>
-        <span>
-          <b>
-            Audit Report Submission Reminder
-            <span id="auditToolBadge" class="audit-badge" style="display:none;">0</span>
-          </b>
-          <small>Track Report Expiry • Auto Day Left • 1-Month Red Alert</small>
-        </span>
-      </button>
-
-      <button class="tool" onclick="showAuditChecklist()">
-        <span class="tool-icon">✅</span>
-        <span>
-          <b>Factory Safety Audit Checklist</b>
-          <small>BNBC • RSC • NFPA • IEC Pass/Fail Score &amp; PDF Report</small>
-        </span>
-      </button>
     </div>
   </div>
 
@@ -577,7 +567,7 @@ window.firebaseSet = set;
       <div class="k-num" id="kpiValidReports">0</div>
       <div class="k-lbl">Valid</div>
     </div>
-    <div class="audit-kpi red-kpi">
+    <div class="audit-kpi yellow-kpi">
       <div class="k-num" id="kpiDueReports">0</div>
       <div class="k-lbl">Due Soon (Red)</div>
     </div>
@@ -586,66 +576,71 @@ window.firebaseSet = set;
       <div class="k-lbl">Expired</div>
     </div>
   </div>
+<div class="card" id="auditFormCard" style="margin-bottom:12px;">
+    <button type="button" id="auditFormToggleBtn" class="mon-form-toggle" onclick="toggleAuditForm()" aria-expanded="false">
+      <span id="auditFormTitle">＋ ADD / UPDATE AUDIT REPORT</span>
+      <span id="auditFormChevron" class="mon-form-chevron">▾</span>
+    </button>
 
-  <div class="card" id="auditFormCard" style="margin-bottom:12px;">
-    <div class="label" id="auditFormTitle">ADD / UPDATE AUDIT REPORT</div>
-    <input type="hidden" id="auditEditId" value="">
+    <div id="auditFormBody" class="mon-form-body hidden">
+      <input type="hidden" id="auditEditId" value="">
 
-    <div class="audit-form-grid">
-      <div class="full">
-        <label for="auditReportName">Name of Report *</label>
-        <input id="auditReportName" type="text" placeholder="Type any report name (e.g. Cable Insulation Resistance Test Report)">
+      <div class="audit-form-grid">
+        <div class="full">
+          <label for="auditReportName">Name of Report *</label>
+          <input id="auditReportName" type="text" placeholder="Type any report name (e.g. Cable Insulation Resistance Test Report)">
+        </div>
+
+        <div>
+          <label for="auditRscId">RSC ID / Ref No</label>
+          <input id="auditRscId" type="text" placeholder="e.g. 25557">
+        </div>
+
+        <div>
+          <label for="auditRetestFreq">Re-Test Frequency *</label>
+          <select id="auditRetestFreq" onchange="autoCalculateExpireDate()">
+            <option value="1y" selected>Yearly (Every 1 Year)</option>
+            <option value="2y">Every 2 Years</option>
+            <option value="3y">Every 3 Years</option>
+            <option value="4y">Every 4 Years</option>
+            <option value="5y">Every 5 Years</option>
+            <option value="6m">Half-Yearly (6 Months)</option>
+            <option value="3m">Quarterly (3 Months)</option>
+            <option value="1m">Monthly (1 Month)</option>
+            <option value="custom">Custom Expire Date</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="auditSubDate">Submission Date *</label>
+          <input id="auditSubDate" type="date" onchange="autoCalculateExpireDate()">
+        </div>
+
+        <div>
+          <label for="auditExpDate">Expire Date * (Auto / Editable)</label>
+          <input id="auditExpDate" type="date">
+        </div>
+
+        <div class="full">
+          <label for="auditRemarks">Remarks (Optional)</label>
+          <input id="auditRemarks" type="text" placeholder="e.g. Submitted to RSC Portal / Next testing vendor...">
+        </div>
       </div>
 
-      <div>
-        <label for="auditRscId">RSC ID / Ref No</label>
-        <input id="auditRscId" type="text" placeholder="e.g. 25557">
+      <div class="audit-btn-row">
+        <button type="button" class="audit-btn-primary" id="auditSaveBtn" onclick="saveAuditReport()">
+          ＋ Save Report
+        </button>
+        <button type="button" class="audit-btn-sec" id="auditCancelBtn" onclick="cancelAuditEdit()" style="display:none;">
+          Cancel
+        </button>
+        <button type="button" class="audit-btn-sec" onclick="requestAuditNotificationPermission()">
+          🔔 Enable Alert
+        </button>
+        <button type="button" class="audit-btn-sec" onclick="testAuditServerPush()">
+          🚀 Test Push
+        </button>
       </div>
-
-      <div>
-        <label for="auditRetestFreq">Re-Test Frequency *</label>
-        <select id="auditRetestFreq" onchange="autoCalculateExpireDate()">
-          <option value="1y" selected>Yearly (Every 1 Year)</option>
-          <option value="2y">Every 2 Years</option>
-          <option value="3y">Every 3 Years</option>
-          <option value="4y">Every 4 Years</option>
-          <option value="5y">Every 5 Years</option>
-          <option value="6m">Half-Yearly (6 Months)</option>
-          <option value="3m">Quarterly (3 Months)</option>
-          <option value="1m">Monthly (1 Month)</option>
-          <option value="custom">Custom Expire Date</option>
-        </select>
-      </div>
-
-      <div>
-        <label for="auditSubDate">Submission Date *</label>
-        <input id="auditSubDate" type="date" onchange="autoCalculateExpireDate()">
-      </div>
-
-      <div>
-        <label for="auditExpDate">Expire Date * (Auto / Editable)</label>
-        <input id="auditExpDate" type="date">
-      </div>
-
-      <div class="full">
-        <label for="auditRemarks">Remarks (Optional)</label>
-        <input id="auditRemarks" type="text" placeholder="e.g. Submitted to RSC Portal / Next testing vendor...">
-      </div>
-    </div>
-
-    <div class="audit-btn-row">
-      <button type="button" class="audit-btn-primary" id="auditSaveBtn" onclick="saveAuditReport()">
-        ＋ Save Report
-      </button>
-      <button type="button" class="audit-btn-sec" id="auditCancelBtn" onclick="cancelAuditEdit()" style="display:none;">
-        Cancel
-      </button>
-      <button type="button" class="audit-btn-sec" onclick="requestAuditNotificationPermission()">
-        🔔 Enable Alert
-      </button>
-      <button type="button" class="audit-btn-sec" onclick="testAuditServerPush()">
-        🚀 Test Push
-      </button>
     </div>
   </div>
 
@@ -2346,15 +2341,20 @@ window.firebaseSet = set;
     </div>
   </div>
 
-  <!-- আপনার স্কেচ অনুযায়ী ৪টি পিল/কার্ডের ২x২ ড্যাশবোর্ড -->
+  <!-- ৪টি কার্ডের ২x২ ড্যাশবোর্ড -->
   <div class="mon-kpi-grid">
-    <!-- Top Left (বড় কার্ড): Audit Report / Testing -->
-    <button type="button" id="monCardAudit" class="mon-pill-card audit" onclick="setMonFilter('audit_testing')">
+    <!-- Top Left: Audit Report / Testing (Total Black, Valid Green, Due Yellow, Expired Red) -->
+    <button type="button" id="monCardAudit" class="mon-pill-card audit" onclick="showAuditReminder()">
       <span class="mon-pill-label">Audit Report / Testing</span>
-      <span class="mon-pill-num" id="monCountAudit">00</span>
+      <span class="mon-audit-stats" id="monAuditStats">
+        <span class="mon-stat total" title="Total Reports"><b id="monAuditTotal">00</b><small>Total</small></span>
+        <span class="mon-stat valid" title="Valid"><b id="monAuditValid">00</b><small>Valid</small></span>
+        <span class="mon-stat due" title="Due Soon"><b id="monAuditDue">00</b><small>Due</small></span>
+        <span class="mon-stat expired" title="Expired"><b id="monAuditExpired">00</b><small>Exp</small></span>
+      </span>
     </button>
 
-    <!-- Top Right (ছোট কার্ড): Tasks -->
+    <!-- Top Right: Tasks -->
     <button type="button" id="monCardTasks" class="mon-pill-card tasks active" onclick="setMonFilter('all_tasks')">
       <span class="mon-pill-label">Tasks</span>
       <span class="mon-pill-num" id="monCountTasks">00</span>
@@ -2373,59 +2373,64 @@ window.firebaseSet = set;
     </button>
   </div>
 
-  <!-- নতুন এন্ট্রি ফর্ম (প্রিন্ট/PDF করার সময় অটো হাইড থাকবে) -->
+  <!-- মিনিমাইজ করা এন্ট্রি ফর্ম (চাপ দিলে খুলবে, ডিফল্ট বন্ধ থাকবে) -->
   <div class="card mon-print-hide" id="monFormCard" style="margin-bottom:12px;">
-    <div class="label" id="monFormTitle">ADD TASK / AUDIT / TESTING</div>
-    <input type="hidden" id="monEditId" value="">
+    <button type="button" id="monFormToggleBtn" class="mon-form-toggle" onclick="toggleMonForm()" aria-expanded="false">
+      <span id="monFormTitle">＋ ADD TASK / AUDIT / TESTING</span>
+      <span id="monFormChevron" class="mon-form-chevron">▾</span>
+    </button>
 
-    <div class="audit-form-grid">
-      <div class="full">
-        <label for="monTitle">Task / Audit / Testing Title *</label>
-        <input id="monTitle" type="text" placeholder="e.g. Earth Pit Resistance Test / MCCB Replacement">
+    <div id="monFormBody" class="mon-form-body hidden">
+      <input type="hidden" id="monEditId" value="">
+
+      <div class="audit-form-grid">
+        <div class="full">
+          <label for="monTitle">Task / Audit / Testing Title *</label>
+          <input id="monTitle" type="text" placeholder="e.g. Earth Pit Resistance Test / MCCB Replacement">
+        </div>
+
+        <div>
+          <label for="monStatus">Category / Status *</label>
+          <select id="monStatus">
+            <option value="wip">Work in Progress</option>
+            <option value="pending">Pending Tasks</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="monLocation">Site / Panel / Location</label>
+          <input id="monLocation" type="text" placeholder="e.g. Main LT Panel / Building A">
+        </div>
+
+        <div>
+          <label for="monPriority">Priority</label>
+          <select id="monPriority">
+            <option value="Normal" selected>Normal</option>
+            <option value="High">High</option>
+            <option value="Urgent">Urgent</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="monDueDate">Target / Due Date</label>
+          <input id="monDueDate" type="date">
+        </div>
+
+        <div class="full">
+          <label for="monRemarks">Remarks / Notes (Optional)</label>
+          <input id="monRemarks" type="text" placeholder="Short observation or note...">
+        </div>
       </div>
 
-      <div>
-        <label for="monStatus">Category / Status *</label>
-        <select id="monStatus">
-          <option value="wip">Work in Progress</option>
-          <option value="pending">Pending Tasks</option>
-          <option value="audit_testing">Audit Report / Testing</option>
-        </select>
+      <div class="audit-btn-row">
+        <button type="button" class="audit-btn-primary" id="monSaveBtn" onclick="monSaveEntry()">＋ Save Entry</button>
+        <button type="button" class="audit-btn-sec" id="monCancelBtn" onclick="monCancelEdit()" style="display:none;">Cancel</button>
       </div>
-
-      <div>
-        <label for="monLocation">Site / Panel / Location</label>
-        <input id="monLocation" type="text" placeholder="e.g. Main LT Panel / Building A">
-      </div>
-
-      <div>
-        <label for="monPriority">Priority</label>
-        <select id="monPriority">
-          <option value="Normal" selected>Normal</option>
-          <option value="High">High</option>
-          <option value="Urgent">Urgent</option>
-        </select>
-      </div>
-
-      <div>
-        <label for="monDueDate">Target / Due Date</label>
-        <input id="monDueDate" type="date">
-      </div>
-
-      <div class="full">
-        <label for="monRemarks">Remarks / Notes (Optional)</label>
-        <input id="monRemarks" type="text" placeholder="Short observation or note...">
-      </div>
-    </div>
-
-    <div class="audit-btn-row">
-      <button type="button" class="audit-btn-primary" id="monSaveBtn" onclick="monSaveEntry()">＋ Save Entry</button>
-      <button type="button" class="audit-btn-sec" id="monCancelBtn" onclick="monCancelEdit()" style="display:none;">Cancel</button>
     </div>
   </div>
 
   <!-- লিস্ট ও PDF এক্সপোর্ট -->
-  <div class="card">
+  <div class="card" style="margin-bottom:12px;">
     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
       <div class="label" id="monListTitle" style="margin:0;">All Active Tasks (0)</div>
 
@@ -2433,7 +2438,6 @@ window.firebaseSet = set;
         <input id="monSearchInput" type="text" placeholder="Search..." oninput="renderMonDashboard()" style="height:32px; width:125px; font-size:11.5px; padding:0 8px;">
         <select id="monFilterSelect" onchange="setMonFilter(this.value)" style="height:32px; width:auto; font-size:11px; padding:0 6px;">
           <option value="all_tasks">Tasks (WIP + Pending)</option>
-          <option value="audit_testing">Audit Report / Testing</option>
           <option value="wip">Work in Progress</option>
           <option value="pending">Pending Tasks</option>
           <option value="completed">Completed</option>
@@ -2442,12 +2446,6 @@ window.firebaseSet = set;
         <button type="button" class="audit-btn-sec" style="height:32px; font-size:11px;" onclick="monExportCSV()">📥 CSV</button>
         <button type="button" class="audit-btn-primary" style="height:32px; flex:0 0 auto; padding:0 12px; font-size:11.5px;" onclick="monExportPDF()">📄 Export PDF</button>
       </div>
-    </div>
-
-    <div id="monEmptyDemoWrap" class="mon-print-hide" style="display:none; text-align:center; padding:12px 0 4px;">
-      <button type="button" class="audit-btn-sec" style="height:34px; font-size:11.5px;" onclick="monLoadSampleData()">
-        ⚡ Load Demo Data (06 / 12 / 07 / 05)
-      </button>
     </div>
 
     <div class="audit-table-wrap">
@@ -2466,8 +2464,8 @@ window.firebaseSet = set;
       </table>
     </div>
   </div>
-</section>
 
+</section>
 </div><!-- /.app -->
 
 <!-- =========================================================
