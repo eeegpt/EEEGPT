@@ -321,12 +321,20 @@
     btn.addEventListener('click', () => sendQuestion(btn.textContent));
   });
 
-  const simPage = document.getElementById('simulationLabPage');
-  if (simPage && window.MutationObserver) {
-    const syncFabVisibility = () => {
-      fab.style.display = simPage.classList.contains('active') ? 'none' : 'flex';
-    };
-    new MutationObserver(syncFabVisibility).observe(simPage, { attributes: true, attributeFilter: ['class'] });
+ const homeEl = document.getElementById('home');
+  const appEl = document.querySelector('.app');
+  const syncFabVisibility = () => {
+    if (!homeEl) return;
+    const isHomeVisible = getComputedStyle(homeEl).display !== 'none';
+    fab.style.display = isHomeVisible ? 'flex' : 'none';
+  };
+  syncFabVisibility();
+  if (appEl && window.MutationObserver) {
+    new MutationObserver(syncFabVisibility).observe(appEl, {
+      attributes: true,
+      subtree: true,
+      attributeFilter: ['style', 'class']
+    });
   }
 
   resetChat();

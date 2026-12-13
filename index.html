@@ -2351,81 +2351,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
 </section>
 
-<!-- =========================================================
-     HTML: INTERACTIVE SAFETY AUDIT CHECKLIST
-========================================================= -->
-<section class="page" id="auditChecklistPage">
-  <div class="print-watermark" style="display:none;">
-    <img src="assets/android-icon.webp" alt="EEEGPT Watermark">
-  </div>
 
-  <div class="top" onclick="backFromAuditChecklist()">
-    <img class="mini" src="assets/icon.webp" alt="EEEGPT">
-    <div>
-      <div class="title">Safety Audit Checklist</div>
-      <div class="sub">BNBC 2020 • RSC • NFPA • IEC Inspection Report</div>
-    </div>
-  </div>
-
-  <div class="card" style="margin-bottom:12px;">
-    <div class="label">FACILITY &amp; INSPECTION DETAILS</div>
-    <div class="audit-form-grid">
-      <div>
-        <label for="chkFacility">Factory / Building Name</label>
-        <input id="chkFacility" type="text" placeholder="e.g. ABC Knitwear Ltd." oninput="saveChecklistMeta()">
-      </div>
-      <div>
-        <label for="chkRefId">RSC ID / Ref No</label>
-        <input id="chkRefId" type="text" placeholder="e.g. 25557" oninput="saveChecklistMeta()">
-      </div>
-      <div>
-        <label for="chkAuditor">Auditor / Engineer</label>
-        <input id="chkAuditor" type="text" value="Hrridoy Hassen Inno" oninput="saveChecklistMeta()">
-      </div>
-      <div>
-        <label for="chkDate">Inspection Date</label>
-        <input id="chkDate" type="date" oninput="saveChecklistMeta()">
-      </div>
-    </div>
-  </div>
-
-  <div class="audit-summary-grid">
-    <div class="audit-kpi green-kpi">
-      <div class="k-num" id="chkScorePct">0%</div>
-      <div class="k-lbl">Compliance</div>
-    </div>
-    <div class="audit-kpi green-kpi">
-      <div class="k-num" id="chkPassCount">0</div>
-      <div class="k-lbl">Pass</div>
-    </div>
-    <div class="audit-kpi red-kpi">
-      <div class="k-num" id="chkFailCount">0</div>
-      <div class="k-lbl">Fail (Finding)</div>
-    </div>
-    <div class="audit-kpi">
-      <div class="k-num" id="chkPendingCount">0</div>
-      <div class="k-lbl">Pending / N/A</div>
-    </div>
-  </div>
-
-  <div class="card chk-controls-hide" style="margin-bottom:12px; padding:12px;">
-    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-      <select id="chkFilterStatus" onchange="renderAuditChecklist()" style="height:36px; width:auto; font-size:12px; padding:0 10px;">
-        <option value="all">Show All Items</option>
-        <option value="fail">Failed (Findings) Only</option>
-        <option value="pass">Passed Only</option>
-        <option value="pending">Unchecked Only</option>
-      </select>
-      <div style="display:flex; gap:6px; flex-wrap:wrap;">
-        <button type="button" class="audit-btn-sec" style="height:36px; font-size:11.5px;" onclick="exportChecklistCSV()">📥 CSV</button>
-        <button type="button" class="audit-btn-sec" style="height:36px; font-size:11.5px;" onclick="window.print()">🖨️ Print PDF</button>
-        <button type="button" class="audit-btn-sec" style="height:36px; font-size:11.5px; color:#dc2626;" onclick="resetAuditChecklist()">🔄 Reset</button>
-      </div>
-    </div>
-  </div>
-
-  <div id="chkItemsList"></div>
-</section>
 
 <!-- =========================================================
      HTML: SIMULATION LAB PAGE (SIMURELAY CAD UI)
@@ -2517,143 +2443,504 @@ document.addEventListener("DOMContentLoaded", () => {
 </section>
 
 <!-- =========================================================
-     HTML: MONITORING SYSTEM PAGE
+     HTML: MONITORING SYSTEM PAGE (MOBILE + DESKTOP VIEW)
 ========================================================= -->
 <section class="page" id="monitoringPage">
   <div class="print-watermark" style="display:none;">
     <img src="assets/android-icon.webp" alt="EEEGPT Watermark">
   </div>
-<div id="monAuthBar" class="cloud-auth-bar mon-print-hide"></div>
-  <div class="top" onclick="backFromMonitoring()">
-    <img class="mini" src="assets/icon.webp" alt="EEEGPT">
-    <div style="flex:1;">
-      <div class="title">Monitoring System</div>
-      <div class="sub">Audit / Testing & Task Tracker (<span id="monPrintDate">—</span>)</div>
+
+  <!-- ================= MOBILE PORTRAIT UI (UNCHANGED) ================= -->
+  <div id="monMobileWrap">
+    <div id="monAuthBar" class="cloud-auth-bar mon-print-hide"></div>
+    <div class="top" onclick="backFromMonitoring()">
+      <img class="mini" src="assets/icon.webp" alt="EEEGPT">
+      <div style="flex:1; min-width:0;">
+        <div class="title">Monitoring System</div>
+        <div class="sub">Audit / Testing &amp; Task Tracker (<span id="monPrintDate">—</span>)</div>
+      </div>
+      <button type="button" class="mon-desktop-switch-btn mon-print-hide" onclick="event.stopPropagation(); setMonViewMode('desktop')" title="Open Desktop Dashboard">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
+          <line x1="8" y1="21" x2="16" y2="21"></line>
+          <line x1="12" y1="17" x2="12" y2="21"></line>
+        </svg>
+        <span>Desktop</span>
+      </button>
     </div>
-  </div>
 
-  <!-- ৪টি কার্ডের ২x২ ড্যাশবোর্ড -->
-  <div class="mon-kpi-grid">
-    <!-- Top Left: Audit Report / Testing (Total Black, Valid Green, Due Yellow, Expired Red) -->
-    <button type="button" id="monCardAudit" class="mon-pill-card audit" onclick="showAuditReminder()">
-      <span class="mon-pill-label">Audit Report / Testing</span>
-      <span class="mon-audit-stats" id="monAuditStats">
-        <span class="mon-stat total" title="Total Reports"><b id="monAuditTotal">00</b><small>Total</small></span>
-        <span class="mon-stat valid" title="Valid"><b id="monAuditValid">00</b><small>Valid</small></span>
-        <span class="mon-stat due" title="Due Soon"><b id="monAuditDue">00</b><small>Due</small></span>
-        <span class="mon-stat expired" title="Expired"><b id="monAuditExpired">00</b><small>Exp</small></span>
-      </span>
-    </button>
+    <div class="mon-kpi-grid">
+      <button type="button" id="monCardAudit" class="mon-pill-card audit" onclick="showAuditReminder()">
+        <span class="mon-pill-label">Audit Report / Testing</span>
+        <span class="mon-audit-stats" id="monAuditStats">
+          <span class="mon-stat total" title="Total Reports"><b id="monAuditTotal">00</b><small>Total</small></span>
+          <span class="mon-stat valid" title="Valid"><b id="monAuditValid">00</b><small>Valid</small></span>
+          <span class="mon-stat due" title="Due Soon"><b id="monAuditDue">00</b><small>Due</small></span>
+          <span class="mon-stat expired" title="Expired"><b id="monAuditExpired">00</b><small>Exp</small></span>
+        </span>
+      </button>
 
-    <!-- Top Right: Tasks -->
-    <button type="button" id="monCardTasks" class="mon-pill-card tasks active" onclick="setMonFilter('all_tasks')">
-      <span class="mon-pill-label">Tasks</span>
-      <span class="mon-pill-num" id="monCountTasks">00</span>
-    </button>
+      <button type="button" id="monCardTasks" class="mon-pill-card tasks active" onclick="setMonFilter('all_tasks')">
+        <span class="mon-pill-label">Tasks</span>
+        <span class="mon-pill-num" id="monCountTasks">00</span>
+      </button>
 
-    <!-- Bottom Left: Work in Progress -->
-    <button type="button" id="monCardWip" class="mon-pill-card wip" onclick="setMonFilter('wip')">
-      <span class="mon-pill-label">Work in Progress</span>
-      <span class="mon-pill-num" id="monCountWip">00</span>
-    </button>
+      <button type="button" id="monCardWip" class="mon-pill-card wip" onclick="setMonFilter('wip')">
+        <span class="mon-pill-label">Work in Progress</span>
+        <span class="mon-pill-num" id="monCountWip">00</span>
+      </button>
 
-    <!-- Bottom Right: Pending Tasks -->
-    <button type="button" id="monCardPending" class="mon-pill-card pending" onclick="setMonFilter('pending')">
-      <span class="mon-pill-label">Pending Tasks</span>
-      <span class="mon-pill-num" id="monCountPending">00</span>
-    </button>
-  </div>
+      <button type="button" id="monCardPending" class="mon-pill-card pending" onclick="setMonFilter('pending')">
+        <span class="mon-pill-label">Pending Tasks</span>
+        <span class="mon-pill-num" id="monCountPending">00</span>
+      </button>
+    </div>
 
-  <!-- মিনিমাইজ করা এন্ট্রি ফর্ম (চাপ দিলে খুলবে, ডিফল্ট বন্ধ থাকবে) -->
-  <div class="card mon-print-hide" id="monFormCard" style="margin-bottom:12px;">
-    <button type="button" id="monFormToggleBtn" class="mon-form-toggle" onclick="toggleMonForm()" aria-expanded="false">
-      <span id="monFormTitle">＋ ADD TASK / AUDIT / TESTING</span>
-      <span id="monFormChevron" class="mon-form-chevron">▾</span>
-    </button>
+    <div class="card mon-print-hide" id="monFormCard" style="margin-bottom:12px;">
+      <button type="button" id="monFormToggleBtn" class="mon-form-toggle" onclick="toggleMonForm()" aria-expanded="false">
+        <span id="monFormTitle">＋ ADD TASK / AUDIT / TESTING</span>
+        <span id="monFormChevron" class="mon-form-chevron">▾</span>
+      </button>
 
-    <div id="monFormBody" class="mon-form-body hidden">
-      <input type="hidden" id="monEditId" value="">
+      <div id="monFormBody" class="mon-form-body hidden">
+        <input type="hidden" id="monEditId" value="">
 
-      <div class="audit-form-grid">
-        <div class="full">
-          <label for="monTitle">Task / Audit / Testing Title *</label>
-          <input id="monTitle" type="text" placeholder="e.g. Earth Pit Resistance Test / MCCB Replacement">
+        <div class="audit-form-grid">
+          <div class="full">
+            <label for="monTitle">Task / Audit / Testing Title *</label>
+            <input id="monTitle" type="text" placeholder="e.g. Earth Pit Resistance Test / MCCB Replacement">
+          </div>
+
+          <div>
+            <label for="monStatus">Category / Status *</label>
+            <select id="monStatus">
+              <option value="wip">Work in Progress</option>
+              <option value="pending">Pending Tasks</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="monLocation">Site / Panel / Location</label>
+            <input id="monLocation" type="text" placeholder="e.g. Main LT Panel / Building A">
+          </div>
+
+          <div>
+            <label for="monPriority">Priority</label>
+            <select id="monPriority">
+              <option value="Normal" selected>Normal</option>
+              <option value="High">High</option>
+              <option value="Urgent">Urgent</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="monDueDate">Target / Due Date</label>
+            <input id="monDueDate" type="date">
+          </div>
+
+          <div class="full">
+            <label for="monRemarks">Remarks / Notes (Optional)</label>
+            <input id="monRemarks" type="text" placeholder="Short observation or note...">
+          </div>
         </div>
 
-        <div>
-          <label for="monStatus">Category / Status *</label>
-          <select id="monStatus">
+        <div class="audit-btn-row">
+          <button type="button" class="audit-btn-primary" id="monSaveBtn" onclick="monSaveEntry()">＋ Save Entry</button>
+          <button type="button" class="audit-btn-sec" id="monCancelBtn" onclick="monCancelEdit()" style="display:none;">Cancel</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:12px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+        <div class="label" id="monListTitle" style="margin:0;">All Active Tasks (0)</div>
+
+        <div class="mon-print-hide" style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+          <input id="monSearchInput" type="text" placeholder="Search..." oninput="renderMonDashboard()" style="height:32px; width:125px; font-size:11.5px; padding:0 8px;">
+          <select id="monFilterSelect" onchange="setMonFilter(this.value)" style="height:32px; width:auto; font-size:11px; padding:0 6px;">
+            <option value="all_tasks">Tasks (WIP + Pending)</option>
             <option value="wip">Work in Progress</option>
             <option value="pending">Pending Tasks</option>
+            <option value="completed">Completed</option>
+            <option value="all_items">Show Everything</option>
           </select>
-        </div>
-
-        <div>
-          <label for="monLocation">Site / Panel / Location</label>
-          <input id="monLocation" type="text" placeholder="e.g. Main LT Panel / Building A">
-        </div>
-
-        <div>
-          <label for="monPriority">Priority</label>
-          <select id="monPriority">
-            <option value="Normal" selected>Normal</option>
-            <option value="High">High</option>
-            <option value="Urgent">Urgent</option>
-          </select>
-        </div>
-
-        <div>
-          <label for="monDueDate">Target / Due Date</label>
-          <input id="monDueDate" type="date">
-        </div>
-
-        <div class="full">
-          <label for="monRemarks">Remarks / Notes (Optional)</label>
-          <input id="monRemarks" type="text" placeholder="Short observation or note...">
+          <button type="button" class="audit-btn-sec" style="height:32px; font-size:11px;" onclick="monExportCSV()">📥 CSV</button>
+          <button type="button" class="audit-btn-primary" style="height:32px; flex:0 0 auto; padding:0 12px; font-size:11.5px;" onclick="monExportPDF()">📄 Export PDF</button>
         </div>
       </div>
 
-      <div class="audit-btn-row">
-        <button type="button" class="audit-btn-primary" id="monSaveBtn" onclick="monSaveEntry()">＋ Save Entry</button>
-        <button type="button" class="audit-btn-sec" id="monCancelBtn" onclick="monCancelEdit()" style="display:none;">Cancel</button>
+      <div class="audit-table-wrap">
+        <table class="audit-table mon-table">
+          <thead>
+            <tr>
+              <th>Sl.</th>
+              <th>Title &amp; Details</th>
+              <th>Category</th>
+              <th>Priority</th>
+              <th>Due Date</th>
+              <th>Day Left</th>
+              <th class="mon-print-hide">Action</th>
+            </tr>
+          </thead>
+          <tbody id="monTableBody"></tbody>
+        </table>
       </div>
     </div>
   </div>
 
-  <!-- লিস্ট ও PDF এক্সপোর্ট -->
-  <div class="card" style="margin-bottom:12px;">
-    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-      <div class="label" id="monListTitle" style="margin:0;">All Active Tasks (0)</div>
-
-      <div class="mon-print-hide" style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
-        <input id="monSearchInput" type="text" placeholder="Search..." oninput="renderMonDashboard()" style="height:32px; width:125px; font-size:11.5px; padding:0 8px;">
-        <select id="monFilterSelect" onchange="setMonFilter(this.value)" style="height:32px; width:auto; font-size:11px; padding:0 6px;">
-          <option value="all_tasks">Tasks (WIP + Pending)</option>
-          <option value="wip">Work in Progress</option>
-          <option value="pending">Pending Tasks</option>
-          <option value="completed">Completed</option>
-          <option value="all_items">Show Everything</option>
-        </select>
-        <button type="button" class="audit-btn-sec" style="height:32px; font-size:11px;" onclick="monExportCSV()">📥 CSV</button>
-        <button type="button" class="audit-btn-primary" style="height:32px; flex:0 0 auto; padding:0 12px; font-size:11.5px;" onclick="monExportPDF()">📄 Export PDF</button>
+  <!-- ================= DESKTOP / LANDSCAPE DASHBOARD UI ================= -->
+  <div id="monDesktopWrap" class="mon-desktop-wrap hidden">
+    <!-- SLIDE-OUT MENU DRAWER (HIDDEN BY DEFAULT) -->
+    <div id="monDtSidebarBackdrop" class="mon-dt-sidebar-backdrop mon-print-hide" onclick="toggleMonDtSidebar(false)"></div>
+    <aside id="monDtSidebar" class="mon-dt-sidebar mon-print-hide">
+      <div class="mon-dt-brand">
+        <img src="assets/icon.webp" alt="EEEGPT" class="mon-dt-logo">
+        <div class="mon-dt-brand-text">
+          <strong>EEEGPT</strong>
+          <small>Monitoring Suite</small>
+        </div>
+        <button type="button" class="mon-dt-side-close" onclick="toggleMonDtSidebar(false)">×</button>
       </div>
-    </div>
 
-    <div class="audit-table-wrap">
-    <table class="audit-table mon-table">
-        <thead>
-          <tr>
-            <th>Sl.</th>
-            <th>Title &amp; Details</th>
-            <th>Category</th>
-            <th>Priority</th>
-            <th>Due Date</th>
-            <th>Day Left</th>
-            <th class="mon-print-hide">Action</th>
-          </tr>
-        </thead>
-        <tbody id="monTableBody"></tbody>
-      </table>
+      <nav class="mon-dt-nav">
+        <button type="button" class="mon-dt-nav-btn active" onclick="monDtScrollTo('top', this); toggleMonDtSidebar(false);">
+          <span class="mon-dt-ico">🏠</span><span>Dashboard</span>
+        </button>
+        <button type="button" class="mon-dt-nav-btn" onclick="monDtScrollTo('monDtAuditSection', this); toggleMonDtSidebar(false);">
+          <span class="mon-dt-ico">📋</span><span>Audit Reports / Testing</span>
+        </button>
+        <button type="button" class="mon-dt-nav-btn" onclick="monDtScrollTo('monDtTasksSection', this); toggleMonDtSidebar(false);">
+          <span class="mon-dt-ico">✅</span><span>Task &amp; Work Tracker</span>
+        </button>
+        <button type="button" class="mon-dt-nav-btn" onclick="toggleMonDtSidebar(false); openMonDtAuditModal();">
+          <span class="mon-dt-ico">🛡️</span><span>＋ Add Audit Report</span>
+        </button>
+        <button type="button" class="mon-dt-nav-btn" onclick="toggleMonDtSidebar(false); openMonDtTaskModal();">
+          <span class="mon-dt-ico">➕</span><span>＋ Add New Task</span>
+        </button>
+        <button type="button" class="mon-dt-nav-btn" onclick="toggleMonDtSidebar(false); monExportPDF();">
+          <span class="mon-dt-ico">📄</span><span>Export PDF Report</span>
+        </button>
+        <button type="button" class="mon-dt-nav-btn" onclick="toggleMonDtSidebar(false); openHomeModal('settings');">
+          <span class="mon-dt-ico">⚙️</span><span>Settings &amp; Cloud Sync</span>
+        </button>
+        <button type="button" class="mon-dt-nav-btn" onclick="toggleMonDtSidebar(false); setMonViewMode('mobile');">
+          <span class="mon-dt-ico">📱</span><span>Switch to Mobile UI</span>
+        </button>
+        <button type="button" class="mon-dt-nav-btn" onclick="toggleMonDtSidebar(false); backFromMonitoring();">
+          <span class="mon-dt-ico">↩️</span><span>Back to Hub</span>
+        </button>
+      </nav>
+
+      <div class="mon-dt-sidebar-foot">
+        <em>Smarter Audit. Better Compliance.</em>
+      </div>
+    </aside>
+
+    <div class="mon-dt-shell">
+      <div class="mon-dt-main">
+
+        <!-- TOP HEADER -->
+        <header class="mon-dt-topbar mon-print-hide">
+          <div class="mon-dt-top-left">
+            <button type="button" class="mon-dt-burger" onclick="toggleMonDtSidebar()" title="Open Menu">☰</button>
+            <img src="assets/icon.webp" alt="EEEGPT" class="mon-dt-head-logo">
+            <div>
+              <div class="mon-dt-head-title">Monitoring System</div>
+              <div class="mon-dt-head-sub">Audit / Testing &amp; Task Tracker</div>
+            </div>
+          </div>
+
+          <div class="mon-dt-top-right">
+            <span id="monDtOnlinePill" class="mon-dt-online-pill" onclick="openHomeModal('settings')" title="Cloud Sync Settings">● System Online</span>
+            <span id="monDtClock" class="mon-dt-clock">—</span>
+            <button type="button" id="monDtUserPill" class="mon-dt-user-pill" onclick="openMonDtNameModal()" title="Click to edit Name / Company">
+              <img src="assets/profile.webp" alt="User">
+              <span id="monDtUserNameText">Inno Sir</span>
+              <span class="mon-dt-edit-ico">✏️</span>
+            </button>
+            <button type="button" class="mon-dt-mode-btn" onclick="setMonViewMode('mobile')" title="Switch to Mobile View">📱 Mobile</button>
+            <button type="button" class="mon-dt-exit-btn" onclick="backFromMonitoring()" title="Back">← Exit</button>
+          </div>
+        </header>
+
+        <!-- DASHBOARD BODY -->
+        <div class="mon-dt-content">
+
+          <!-- ROW 1: 4 AUDIT KPI CARDS (LIGHT PASTEL + VALUE ON RIGHT) -->
+          <div class="mon-dt-kpis">
+            <div class="mon-dt-kpi kpi-blue" onclick="monDtFilterAuditAndScroll('all')">
+              <div class="mon-dt-kpi-ico">📋</div>
+              <div class="mon-dt-kpi-info">
+                <div class="mon-dt-kpi-lbl">Total Reports</div>
+                <div class="mon-dt-kpi-sub" id="monDtKpiTotalSub">100% Registered</div>
+              </div>
+              <div class="mon-dt-kpi-val" id="monDtKpiTotal">00</div>
+              <svg class="mon-dt-kpi-wave" viewBox="0 0 120 44" preserveAspectRatio="none"><path d="M0 36 Q 30 16, 60 28 T 120 8 L 120 44 L 0 44 Z" fill="currentColor" opacity="0.08"/></svg>
+            </div>
+
+            <div class="mon-dt-kpi kpi-green" onclick="monDtFilterAuditAndScroll('valid')">
+              <div class="mon-dt-kpi-ico">🛡️</div>
+              <div class="mon-dt-kpi-info">
+                <div class="mon-dt-kpi-lbl">Valid Reports</div>
+                <div class="mon-dt-kpi-sub" id="monDtKpiValidSub">0% Compliance</div>
+              </div>
+              <div class="mon-dt-kpi-val" id="monDtKpiValid">00</div>
+              <svg class="mon-dt-kpi-wave" viewBox="0 0 120 44" preserveAspectRatio="none"><path d="M0 36 Q 30 16, 60 28 T 120 8 L 120 44 L 0 44 Z" fill="currentColor" opacity="0.08"/></svg>
+            </div>
+
+            <div class="mon-dt-kpi kpi-amber" onclick="monDtFilterAuditAndScroll('due')">
+              <div class="mon-dt-kpi-ico">⏳</div>
+              <div class="mon-dt-kpi-info">
+                <div class="mon-dt-kpi-lbl">Due Soon</div>
+                <div class="mon-dt-kpi-sub" id="monDtKpiDueSub">Next 30 Days</div>
+              </div>
+              <div class="mon-dt-kpi-val" id="monDtKpiDue">00</div>
+              <svg class="mon-dt-kpi-wave" viewBox="0 0 120 44" preserveAspectRatio="none"><path d="M0 36 Q 30 16, 60 28 T 120 8 L 120 44 L 0 44 Z" fill="currentColor" opacity="0.08"/></svg>
+            </div>
+
+            <div class="mon-dt-kpi kpi-red" onclick="monDtFilterAuditAndScroll('expired')">
+              <div class="mon-dt-kpi-ico">⚠️</div>
+              <div class="mon-dt-kpi-info">
+                <div class="mon-dt-kpi-lbl">Expired</div>
+                <div class="mon-dt-kpi-sub" id="monDtKpiExpiredSub">Action Required</div>
+              </div>
+              <div class="mon-dt-kpi-val" id="monDtKpiExpired">00</div>
+              <svg class="mon-dt-kpi-wave" viewBox="0 0 120 44" preserveAspectRatio="none"><path d="M0 36 Q 30 16, 60 28 T 120 8 L 120 44 L 0 44 Z" fill="currentColor" opacity="0.08"/></svg>
+            </div>
+          </div>
+
+          <!-- ROW 2: 4 TASK KPI CARDS (LIGHT PASTEL + VALUE ON RIGHT) -->
+          <div class="mon-dt-kpis">
+            <div class="mon-dt-kpi kpi-purple" onclick="monDtFilterTaskAndScroll('all_tasks')">
+              <div class="mon-dt-kpi-ico">📌</div>
+              <div class="mon-dt-kpi-info">
+                <div class="mon-dt-kpi-lbl">Total Tasks</div>
+                <div class="mon-dt-kpi-sub" id="monDtKpiTaskTotalSub">Active Tasks</div>
+              </div>
+              <div class="mon-dt-kpi-val" id="monDtKpiTaskTotal">00</div>
+              <svg class="mon-dt-kpi-wave" viewBox="0 0 120 44" preserveAspectRatio="none"><path d="M0 36 Q 30 16, 60 28 T 120 8 L 120 44 L 0 44 Z" fill="currentColor" opacity="0.08"/></svg>
+            </div>
+
+            <div class="mon-dt-kpi kpi-orange" onclick="monDtFilterTaskAndScroll('wip')">
+              <div class="mon-dt-kpi-ico">🔧</div>
+              <div class="mon-dt-kpi-info">
+                <div class="mon-dt-kpi-lbl">Work in Progress</div>
+                <div class="mon-dt-kpi-sub">Ongoing Work</div>
+              </div>
+              <div class="mon-dt-kpi-val" id="monDtKpiTaskWip">00</div>
+              <svg class="mon-dt-kpi-wave" viewBox="0 0 120 44" preserveAspectRatio="none"><path d="M0 36 Q 30 16, 60 28 T 120 8 L 120 44 L 0 44 Z" fill="currentColor" opacity="0.08"/></svg>
+            </div>
+
+            <div class="mon-dt-kpi kpi-teal" onclick="monDtFilterTaskAndScroll('pending')">
+              <div class="mon-dt-kpi-ico">📝</div>
+              <div class="mon-dt-kpi-info">
+                <div class="mon-dt-kpi-lbl">Pending Tasks</div>
+                <div class="mon-dt-kpi-sub">Queued Tasks</div>
+              </div>
+              <div class="mon-dt-kpi-val" id="monDtKpiTaskPending">00</div>
+              <svg class="mon-dt-kpi-wave" viewBox="0 0 120 44" preserveAspectRatio="none"><path d="M0 36 Q 30 16, 60 28 T 120 8 L 120 44 L 0 44 Z" fill="currentColor" opacity="0.08"/></svg>
+            </div>
+
+            <div class="mon-dt-kpi kpi-crimson" onclick="monDtFilterTaskAndScroll('overdue')">
+              <div class="mon-dt-kpi-ico">🚨</div>
+              <div class="mon-dt-kpi-info">
+                <div class="mon-dt-kpi-lbl">Expired</div>
+                <div class="mon-dt-kpi-sub">Overdue Tasks</div>
+              </div>
+              <div class="mon-dt-kpi-val" id="monDtKpiTaskExpired">00</div>
+              <svg class="mon-dt-kpi-wave" viewBox="0 0 120 44" preserveAspectRatio="none"><path d="M0 36 Q 30 16, 60 28 T 120 8 L 120 44 L 0 44 Z" fill="currentColor" opacity="0.08"/></svg>
+            </div>
+          </div>
+
+          <!-- ROW 3: AUDIT OVERVIEW | TASK OVERVIEW | AUDIT CALENDAR -->
+          <div class="mon-dt-mid-3grid mon-print-hide">
+            <!-- 1. Audit Overview -->
+            <div class="mon-dt-card">
+              <div class="mon-dt-card-head">
+                <div class="mon-dt-card-title">📊 Audit Overview</div>
+                <span class="mon-dt-pill-tag">Compliance</span>
+              </div>
+
+              <div class="mon-dt-overview-body">
+                <div class="mon-dt-donut-wrap">
+                  <div class="mon-dt-donut-box">
+                    <svg id="monDtDonutSvg" viewBox="0 0 120 120" class="mon-dt-donut-svg"></svg>
+                    <div class="mon-dt-donut-center">
+                      <strong id="monDtDonutPct">0%</strong>
+                      <span>Success Rate</span>
+                    </div>
+                  </div>
+                  <div class="mon-dt-legend">
+                    <div class="mon-dt-leg-row"><span><i class="dot g"></i> Valid</span><strong id="monDtLegendValid">00</strong></div>
+                    <div class="mon-dt-leg-row"><span><i class="dot y"></i> Due Soon</span><strong id="monDtLegendDue">00</strong></div>
+                    <div class="mon-dt-leg-row"><span><i class="dot r"></i> Expired</span><strong id="monDtLegendExpired">00</strong></div>
+                  </div>
+                </div>
+
+                <div class="mon-dt-trend-wrap">
+                  <div class="mon-dt-trend-head">
+                    <span>Validity Trend</span>
+                    <span class="mon-dt-trend-leg"><i class="dot b"></i> Tot <i class="dot g"></i> Val</span>
+                  </div>
+                  <svg id="monDtTrendSvg" viewBox="0 0 240 115" class="mon-dt-trend-svg"></svg>
+                </div>
+              </div>
+            </div>
+
+            <!-- 2. Task Overview -->
+            <div class="mon-dt-card">
+              <div class="mon-dt-card-head">
+                <div class="mon-dt-card-title">📈 Task Overview</div>
+                <span class="mon-dt-pill-tag" id="monDtTaskDoneTag">0 Done</span>
+              </div>
+
+              <div class="mon-dt-overview-body">
+                <div class="mon-dt-donut-wrap">
+                  <div class="mon-dt-donut-box">
+                    <svg id="monDtTaskDonutSvg" viewBox="0 0 120 120" class="mon-dt-donut-svg"></svg>
+                    <div class="mon-dt-donut-center">
+                      <strong id="monDtTaskDonutPct">0%</strong>
+                      <span>Done Rate</span>
+                    </div>
+                  </div>
+                  <div class="mon-dt-legend">
+                    <div class="mon-dt-leg-row"><span><i class="dot y"></i> WIP</span><strong id="monDtLegendTaskWip">00</strong></div>
+                    <div class="mon-dt-leg-row"><span><i class="dot b"></i> Pending</span><strong id="monDtLegendTaskPending">00</strong></div>
+                    <div class="mon-dt-leg-row"><span><i class="dot r"></i> Expired</span><strong id="monDtLegendTaskExpired">00</strong></div>
+                  </div>
+                </div>
+
+                <div class="mon-dt-trend-wrap">
+                  <div class="mon-dt-trend-head">
+                    <span>Due Timeline</span>
+                    <span class="mon-dt-trend-leg"><i class="dot p"></i> Tasks</span>
+                  </div>
+                  <svg id="monDtTaskTrendSvg" viewBox="0 0 240 115" class="mon-dt-trend-svg"></svg>
+                </div>
+              </div>
+            </div>
+
+            <!-- 3. Audit Calendar -->
+            <div class="mon-dt-card">
+              <div class="mon-dt-card-head" style="margin-bottom:6px;">
+                <div class="mon-dt-card-title">📅 Audit Calendar</div>
+                <button type="button" class="mon-dt-link-btn" onclick="monDtCalGoToday()">Today</button>
+              </div>
+              <div class="mon-dt-cal-nav">
+                <button type="button" onclick="monDtCalShift(-1)">‹</button>
+                <strong id="monDtCalTitle">December 2026</strong>
+                <button type="button" onclick="monDtCalShift(1)">›</button>
+              </div>
+              <div class="mon-dt-cal-weekdays">
+                <span>Su</span><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span>
+              </div>
+              <div id="monDtCalGrid" class="mon-dt-cal-grid"></div>
+              <div id="monDtCalInfo" class="mon-dt-cal-info">No deadline</div>
+            </div>
+          </div>
+
+          <!-- ROW 4: AUDIT REPORTS / TESTING & TASK TRACKER (AUTO-ADJUST GRID) -->
+          <div class="mon-dt-tables-grid">
+
+            <!-- AUDIT REPORTS / TESTING -->
+            <div id="monDtAuditSection" class="mon-dt-card">
+              <div class="mon-dt-card-head wrap">
+                <div class="mon-dt-card-title">📑 Audit Reports / Testing <span id="monDtAuditCountBadge" class="mon-dt-count-pill">0</span></div>
+                <div class="mon-dt-toolbar mon-print-hide">
+                  <input id="monDtAuditSearch" type="text" placeholder="Search..." oninput="renderMonDesktopDashboard()">
+                  <select id="monDtAuditFilter" onchange="renderMonDesktopDashboard()">
+                    <option value="all">All</option>
+                    <option value="valid">Valid</option>
+                    <option value="due">Due Soon</option>
+                    <option value="expired">Expired</option>
+                  </select>
+                  <button type="button" class="mon-dt-btn blue" onclick="openMonDtAuditModal()">＋ Add</button>
+                  <button type="button" class="mon-dt-btn sec" onclick="exportAuditCSV()">📥 CSV</button>
+                  <button type="button" class="mon-dt-btn sec" onclick="showAuditReminder()">↗ Full</button>
+                </div>
+              </div>
+
+              <div class="mon-dt-table-wrap">
+                <table class="mon-dt-table">
+                  <thead>
+                    <tr>
+                      <th>Sl. No.</th>
+                      <th>Name of Report</th>
+                      <th>RSC ID</th>
+                      <th>Submission</th>
+                      <th>Expire</th>
+                      <th>Re-Test</th>
+                      <th>Day Left</th>
+                      <th>Status</th>
+                      <th class="mon-print-hide">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody id="monDtAuditBody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- TASK & WORK TRACKER -->
+            <div id="monDtTasksSection" class="mon-dt-card">
+              <div class="mon-dt-card-head wrap">
+                <div class="mon-dt-card-title">📌 Task &amp; Work Tracker <span id="monDtTasksCountBadge" class="mon-dt-count-pill">0</span></div>
+                <div class="mon-dt-toolbar mon-print-hide">
+                  <input id="monDtTaskSearch" type="text" placeholder="Search..." oninput="renderMonDesktopDashboard()">
+                  <select id="monDtTaskFilter" onchange="setMonFilter(this.value)">
+                    <option value="all_tasks">WIP + Pending</option>
+                    <option value="wip">Work in Progress</option>
+                    <option value="pending">Pending Tasks</option>
+                    <option value="overdue">Expired</option>
+                    <option value="completed">Completed</option>
+                    <option value="all_items">Show All</option>
+                  </select>
+                  <button type="button" class="mon-dt-btn green" onclick="openMonDtTaskModal()">＋ Add</button>
+                  <button type="button" class="mon-dt-btn sec" onclick="monExportCSV()">📥 CSV</button>
+                  <button type="button" class="mon-dt-btn blue" onclick="monExportPDF()">📄 PDF</button>
+                </div>
+              </div>
+
+              <div class="mon-dt-table-wrap">
+                <table class="mon-dt-table">
+                  <thead>
+                    <tr>
+                      <th>Sl. No.</th>
+                      <th>Title &amp; Details</th>
+                      <th>Category</th>
+                      <th>Priority</th>
+                      <th>Due Date</th>
+                      <th>Day Left</th>
+                      <th class="mon-print-hide">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody id="monDtTasksBody"></tbody>
+                </table>
+              </div>
+            </div>
+
+          </div><!-- /.mon-dt-tables-grid -->
+
+        </div><!-- /.mon-dt-content -->
+
+        <!-- FOOTER BAR -->
+        <footer class="mon-dt-footer mon-print-hide">
+          <span id="monDtFooterSync">● Monitoring Ready</span>
+          <span>Powered by <strong>EEEGPT</strong> ⚡</span>
+        </footer>
+
+      </div><!-- /.mon-dt-main -->
+    </div><!-- /.mon-dt-shell -->
+  </div><!-- /#monDesktopWrap -->
+
+  <!-- DESKTOP ADD/EDIT MODAL -->
+  <div id="monDtModal" class="mon-dt-modal-backdrop" onclick="if(event.target===this) closeMonDtModal()">
+    <div class="mon-dt-modal-box">
+      <div class="mon-dt-modal-head">
+        <h3 id="monDtModalTitle">Add Entry</h3>
+        <button type="button" class="home-modal-close" onclick="closeMonDtModal()">×</button>
+      </div>
+      <div id="monDtModalBody"></div>
     </div>
   </div>
 

@@ -1532,7 +1532,6 @@ function hideAllPages() {
     'upsPage',
    'electronicsPage',
     'automationPage',
-   'auditChecklistPage',
     'simulationLabPage',
     'automationToolsPage'
   ].forEach(id => {
@@ -3062,11 +3061,7 @@ if (state && state.page === 'ups') {
     renderAuditReports();
     return;
   }
-  if (state && state.page === 'auditChecklist') {
-    document.getElementById('auditChecklistPage').classList.add('on');
-    renderAuditChecklist();
-    return;
-  }
+  
   if (state && state.page === 'audit') {
     document.getElementById('auditPage').classList.add('on');
     return;
@@ -3138,9 +3133,7 @@ function openHomeModal(type) {
       <button class="tool" onclick="closeHomeModal(); showAuditReminder();">
           <span class="tool-icon">📅</span><span><b>Audit Report Reminder</b><small>Expiry &amp; Red Alert Tracker</small></span>
         </button>
-        <button class="tool" onclick="closeHomeModal(); showAuditChecklist();">
-          <span class="tool-icon">✅</span><span><b>Safety Audit Checklist</b><small>Pass/Fail Score &amp; PDF Report</small></span>
-        </button>
+        
         <button class="tool" onclick="closeHomeModal(); showMonitoring();">
           <span class="tool-icon">📊</span><span><b>Monitoring System</b><small>Audit / Testing • WIP • Pending Tasks</small></span>
         </button>
@@ -3262,13 +3255,7 @@ function openHomeModal(type) {
         </div>
       </details>
 
-      <details class="about-tool-item">
-        <summary>2.3 Factory Safety Audit Checklist</summary>
-        <div class="about-tool-body">
-          <strong>কাজ:</strong> BNBC, RSC, NFPA ও IEC রুলস অনুযায়ী ফ্যাক্টরি পরিদর্শনের সময় Pass / Fail / N/A টিক দিয়ে অটো Compliance Score (%) বের করা এবং CAP রিমার্কসসহ A4 PDF অডিট রিপোর্ট প্রিন্ট করা।<br>
-          <button type="button" class="about-tool-open" onclick="closeHomeModal(); showAuditChecklist();">Open Audit Checklist →</button>
-        </div>
-      </details>
+  
 
       <!-- CATEGORY 3: ELECTRONICS -->
       <div class="about-cat-head">3. 🎛️ Electronics Tools (3 Tabs)</div>
@@ -3397,8 +3384,6 @@ document.addEventListener('click', function (e) {
     gtag('event', 'open_substation_tool', { tool_name: 'Substation & Fault Sizing' });
   } else if (action.includes('showUpsCalculator')) {
     gtag('event', 'open_ups_calculator', { tool_name: 'IPS/UPS Backup' });
-  } else if (action.includes('showAuditChecklist')) {
-    gtag('event', 'open_audit_checklist', { tool_name: 'Safety Audit Checklist' });
   } else if (action.includes('showAuditReminder')) {
     gtag('event', 'open_audit_reminder', { tool_name: 'Audit Report Reminder' });
   } else if (action.includes('showAudit')) {
@@ -4190,182 +4175,4 @@ function calculateStarDelta() {
   document.getElementById('auSdStar').textContent = `${starCont} A (AC-3)`;
   document.getElementById('auSdOlrPhase').innerHTML = `<strong>OLR Setting (Under Main Contactor):</strong> ${phaseAmp.toFixed(1)} A (If placed on Main Line: ${lineAmp.toFixed(1)} A)`;
   document.getElementById('auSdBreaker').textContent = `Main Backup Breaker (125%): ${mccb} A ${mccb > 63 ? 'MCCB' : 'MCB'} | Star-Delta Timer: 5–10 sec`;
-}
-/* =========================================================
-   STEP 4: INTERACTIVE ELECTRICAL SAFETY AUDIT CHECKLIST
-========================================================= */
-const CHK_STORAGE_KEY = 'eeegpt_audit_checklist_v1';
-
-function getChecklistState() {
-  try {
-    const raw = localStorage.getItem(CHK_STORAGE_KEY);
-    return raw ? JSON.parse(raw) : { meta: {}, statuses: {}, remarks: {} };
-  } catch (e) {
-    return { meta: {}, statuses: {}, remarks: {} };
-  }
-}
-
-function saveChecklistState(state) {
-  localStorage.setItem(CHK_STORAGE_KEY, JSON.stringify(state));
-}
-
-function showAuditChecklist() {
-  hideAllPages();
-  document.getElementById('auditChecklistPage').classList.add('on');
-
-  const state = getChecklistState();
-  const m = state.meta || {};
-  if (document.getElementById('chkFacility')) document.getElementById('chkFacility').value = m.facility || '';
-  if (document.getElementById('chkRefId')) document.getElementById('chkRefId').value = m.refId || '';
-  if (document.getElementById('chkAuditor') && m.auditor) document.getElementById('chkAuditor').value = m.auditor;
-  if (document.getElementById('chkDate')) {
-    document.getElementById('chkDate').value = m.date || toInputDateStr(new Date());
-  }
-
-  renderAuditChecklist();
-  history.pushState({ page: 'auditChecklist' }, '', '#audit-checklist');
-}
-
-function backFromAuditChecklist() {
-  navBackTo('monitoring', '#monitoring', () => {
-    if (typeof showMonitoring === 'function') showMonitoring(false);
-  });
-}
-
-function saveChecklistMeta() {
-  const state = getChecklistState();
-  state.meta = {
-    facility: document.getElementById('chkFacility') ? document.getElementById('chkFacility').value : '',
-    refId: document.getElementById('chkRefId') ? document.getElementById('chkRefId').value : '',
-    auditor: document.getElementById('chkAuditor') ? document.getElementById('chkAuditor').value : '',
-    date: document.getElementById('chkDate') ? document.getElementById('chkDate').value : ''
-  };
-  saveChecklistState(state);
-}
-
-function setChecklistStatus(ruleId, status) {
-  const state = getChecklistState();
-  if (!state.statuses) state.statuses = {};
-  state.statuses[ruleId] = state.statuses[ruleId] === status ? '' : status;
-  saveChecklistState(state);
-  renderAuditChecklist();
-}
-
-function setChecklistRemark(ruleId, text) {
-  const state = getChecklistState();
-  if (!state.remarks) state.remarks = {};
-  state.remarks[ruleId] = text;
-  saveChecklistState(state);
-}
-
-function resetAuditChecklist() {
-  if (!confirm('Clear all Pass/Fail marks & remarks for a new audit?')) return;
-  localStorage.removeItem(CHK_STORAGE_KEY);
-  showAuditChecklist();
-}
-
-function renderAuditChecklist() {
-  const listEl = document.getElementById('chkItemsList');
-  if (!listEl) return;
-
-  const state = getChecklistState();
-  const statuses = state.statuses || {};
-  const remarks = state.remarks || {};
-  const filter = document.getElementById('chkFilterStatus') ? document.getElementById('chkFilterStatus').value : 'all';
-
-  let passCount = 0;
-  let failCount = 0;
-  let pendingOrNaCount = 0;
-
-  ACTIVE_STANDARDS_DB.forEach(rule => {
-    const st = statuses[rule.id] || '';
-    if (st === 'pass') passCount++;
-    else if (st === 'fail') failCount++;
-    else pendingOrNaCount++;
-  });
-
-  const applicable = passCount + failCount;
-  const scorePct = applicable > 0 ? Math.round((passCount / applicable) * 100) : 0;
-
-  document.getElementById('chkScorePct').textContent = `${scorePct}%`;
-  document.getElementById('chkPassCount').textContent = passCount;
-  document.getElementById('chkFailCount').textContent = failCount;
-  document.getElementById('chkPendingCount').textContent = pendingOrNaCount;
-
-  const filtered = ACTIVE_STANDARDS_DB.filter(rule => {
-    const st = statuses[rule.id] || '';
-    if (filter === 'fail') return st === 'fail';
-    if (filter === 'pass') return st === 'pass';
-    if (filter === 'pending') return st === '';
-    return true;
-  });
-
-  if (filtered.length === 0) {
-    listEl.innerHTML = '<div class="card" style="text-align:center; color:var(--m); padding:20px;">No checklist items match this filter.</div>';
-    return;
-  }
-
-  listEl.innerHTML = filtered.map((rule, idx) => {
-    const st = statuses[rule.id] || '';
-    const rem = remarks[rule.id] || '';
-    const cardCls = st === 'fail' ? 'chk-card is-fail' : (st === 'pass' ? 'chk-card is-pass' : 'chk-card');
-    const stdCls = rule.standard.toLowerCase();
-
-    return `
-      <div class="${cardCls}">
-        <div class="std-badges" style="margin-bottom:6px;">
-          <span class="std-badge ${stdCls}">${escapeHTML(rule.standard)}</span>
-          <span class="std-badge topic">${escapeHTML(rule.topic)}</span>
-        </div>
-        <div style="font-size:13.5px; font-weight:800; margin-bottom:3px;">${idx + 1}. ${escapeHTML(rule.title)}</div>
-        <div class="std-clause" style="margin-bottom:5px;">📖 ${escapeHTML(rule.clause)}</div>
-        <div style="font-size:12px; color:var(--m); line-height:1.5;"><strong>Check:</strong> ${escapeHTML(rule.auditCheck)}</div>
-
-        <div class="chk-btn-row chk-controls-hide">
-          <button type="button" class="chk-btn ${st === 'pass' ? 'pass-on' : ''}" onclick="setChecklistStatus('${rule.id}', 'pass')">✅ Pass</button>
-          <button type="button" class="chk-btn ${st === 'fail' ? 'fail-on' : ''}" onclick="setChecklistStatus('${rule.id}', 'fail')">❌ Fail</button>
-          <button type="button" class="chk-btn ${st === 'na' ? 'na-on' : ''}" onclick="setChecklistStatus('${rule.id}', 'na')">➖ N/A</button>
-        </div>
-
-        <input
-          type="text"
-          class="chk-remark"
-          value="${escapeHTML(rem)}"
-          placeholder="Observation / Corrective Action (CAP)..."
-          oninput="setChecklistRemark('${rule.id}', this.value)"
-        >
-      </div>
-    `;
-  }).join('');
-}
-
-function exportChecklistCSV() {
-  const state = getChecklistState();
-  const m = state.meta || {};
-  const statuses = state.statuses || {};
-  const remarks = state.remarks || {};
-
-  const headers = ['Standard', 'Topic', 'Checklist Item', 'Clause', 'Status', 'Observation / CAP'];
-  const rows = ACTIVE_STANDARDS_DB.map(rule => {
-    const st = (statuses[rule.id] || 'PENDING').toUpperCase();
-    const rem = remarks[rule.id] || '';
-    return [
-      `"${rule.standard}"`,
-      `"${rule.topic}"`,
-      `"${rule.title.replace(/"/g, '""')}"`,
-      `"${rule.clause.replace(/"/g, '""')}"`,
-      `"${st}"`,
-      `"${rem.replace(/"/g, '""')}"`
-    ].join(',');
-  });
-
-  const metaLine = `"Facility: ${(m.facility || '').replace(/"/g, '""')}","Ref: ${(m.refId || '').replace(/"/g, '""')}","Date: ${m.date || ''}"`;
-  const csv = [metaLine, headers.join(','), ...rows].join('\n');
-  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `EEEGPT_Safety_Audit_${toInputDateStr(new Date())}.csv`;
-  a.click();
-  URL.revokeObjectURL(url);
 }
