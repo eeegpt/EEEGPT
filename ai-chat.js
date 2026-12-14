@@ -259,6 +259,40 @@
     addMessage('bot', 'আসসালামু আলাইকুম! আমি **EEEGPT AI**। BNBC 2020, RSC, NFPA, IEC, কেবল সাইজিং বা যেকোনো ইলেকট্রিক্যাল ও অটোমেশন প্রশ্ন বাংলায় বা ইংরেজিতে জিজ্ঞেস করুন।');
   }
 
+   function findStdContext(query) {
+    try {
+      const db = (typeof ACTIVE_STANDARDS_DB !== 'undefined' && Array.isArray(ACTIVE_STANDARDS_DB)) ? ACTIVE_STANDARDS_DB : [];
+      if (db.length === 0) return [];
+      const stop = ['koto', 'kot', 'what', 'the', 'and', 'for', 'how', 'are', 'কত', 'কেন', 'আছে', 'হবে', 'করে', 'করতে', 'এবং', 'থেকে'];
+      const words = String(query || '').toLowerCase()
+        .split(/[^a-z0-9\u0980-\u09FF]+/)
+        .filter(w => w.length >= 3 && !stop.includes(w));
+      if (words.length === 0) return [];
+
+      const scored = db.map(r => {
+        const title = `${r.title} ${r.topic} ${r.standard}`.toLowerCase();
+        const keys = String(r.keywords || '').toLowerCase();
+        const body = `${r.clause} ${r.limits} ${r.summary} ${r.auditCheck}`.toLowerCase();
+        let score = 0;
+        words.forEach(w => {
+          if (title.includes(w)) score += 3;
+          if (keys.includes(w)) score += 3;
+          if (body.includes(w)) score += 1;
+        });
+        return { r, score };
+      }).filter(x => x.score >= 3).sort((a, b) => b.score - a.score).slice(0, 3);
+
+      return scored.map(({ r }) => ({
+        standard: r.standard,
+        title: r.title,
+        clause: r.clause,
+        limits: r.limits,
+        summary: r.summary
+      }));
+    } catch (e) {
+      return [];
+    }
+  }
   async function sendQuestion(text) {
     const q = String(text || '').trim();
     if (!q || isSending) return;
@@ -270,6 +304,7 @@
 
     addMessage('user', q);
     const loadingEl = addMessage('bot', 'উত্তর তৈরি হচ্ছে...');
+    const stdCtx = findStdContext(q);
 
     try {
         const apiUrl = (location.hostname === 'eeegpt.vercel.app' || location.hostname.endsWith('.vercel.app'))
@@ -279,7 +314,7 @@
         method: 'POST',
         cache: 'no-store',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: q, history })
+       body: JSON.stringify({ message: q, history, context: stdCtx })
       });
 
       const rawText = await res.text();
@@ -293,6 +328,10 @@
      if (!res.ok) throw new Error(data.error || ('HTTP ' + res.status + ' — অনুগ্রহ করে কয়েক সেকেন্ড পর আবার চেষ্টা করুন।'));
 
       loadingEl.innerHTML = formatText(data.reply);
+      const srcLine = stdCtx.length
+        ? '<div style="margin-top:8px;font-size:11px;color:#64748b;">📚 Sources: ' + stdCtx.map(c => formatText(c.standard + ' – ' + c.title)).join(' • ') + ' (server: ' + (data.ctxCount ?? '?') + ')</div>'
+        : '<div style="margin-top:8px;font-size:11px;color:#94a3b8;">📚 No matching rule in database</div>';
+      loadingEl.insertAdjacentHTML('beforeend', srcLine);
       history.push({ role: 'user', text: q });
       history.push({ role: 'model', text: data.reply });
     } catch (err) {

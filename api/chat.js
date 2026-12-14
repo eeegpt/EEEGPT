@@ -1,5 +1,10 @@
 module.exports = async function handler(req, res) {
-  res.setHeader('Access-Control-Allow-Origin', '*');
+  const ALLOWED_ORIGINS = ['https://eeegpt.vercel.app', 'http://localhost:3000'];
+const origin = req.headers.origin || '';
+if (ALLOWED_ORIGINS.includes(origin)) {
+  res.setHeader('Access-Control-Allow-Origin', origin);
+  res.setHeader('Vary', 'Origin');
+}
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
 
@@ -40,7 +45,11 @@ STRICT LANGUAGE RULES:
 STRICT FORMATTING & MATH RULES:
 1. NEVER use LaTeX syntax (NO $, $$, \\frac, \\sqrt, \\times, \\text).
 2. Write formulas and calculations in clear, step-by-step plain text using normal symbols (×, ÷, √, =, ², %) on separate lines.
-3. Keep answers concise, accurate, and easy to read on mobile.`;
+3. Keep answers concise, accurate, and easy to read on mobile.
+
+REFERENCE RULES:
+1. When "VERIFIED REFERENCE RULES" are included in the user message, use them as the primary source and give the clause reference exactly as written there.
+2. NEVER invent clause numbers, table numbers or limits. If the references do not cover the question or you are unsure, say that the clause must be verified in the original code.`;
 
     const contents = [];
     for (const item of history.slice(-6)) {
@@ -48,7 +57,18 @@ STRICT FORMATTING & MATH RULES:
       const role = item.role === 'model' ? 'model' : 'user';
       contents.push({ role, parts: [{ text: String(item.text).slice(0, 2000) }] });
     }
-    contents.push({ role: 'user', parts: [{ text: message.slice(0, 2000) }] });
+        const rawCtx = Array.isArray(body.context) ? body.context.slice(0, 3) : [];
+    const cut = v => String(v || '').slice(0, 450);
+    const ctxText = rawCtx
+      .map((c, i) => c
+        ? `${i + 1}. [${cut(c.standard)}] ${cut(c.title)}\nRef: ${cut(c.clause)}\nLimit: ${cut(c.limits)}\nRule: ${cut(c.summary)}`
+        : '')
+      .filter(Boolean)
+      .join('\n\n');
+    const finalUserText = ctxText
+      ? `VERIFIED REFERENCE RULES (EEEGPT database):\n${ctxText}\n\nUSER QUESTION:\n${message.slice(0, 2000)}`
+      : message.slice(0, 2000);
+    contents.push({ role: 'user', parts: [{ text: finalUserText }] });
 
     const models = ['gemini-3.6-flash', 'gemini-3.5-flash-lite', 'gemini-3.8-flash'];
     const startTime = Date.now();
@@ -91,7 +111,7 @@ STRICT FORMATTING & MATH RULES:
             .trim();
 
           if (reply) {
-            return res.status(200).json({ reply, model });
+            return res.status(200).json({ reply, model, ctxCount: rawCtx.length });
           }
         }
 

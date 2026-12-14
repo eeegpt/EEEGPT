@@ -1037,7 +1037,7 @@ function calculateCable() {
         breakerElement.textContent = 'Verification Required';
         breakerNoteElement.textContent = 'Protection checks & fault level verification required';
       } else {
-        const totalIz = (selectedCableSize.derated * ambientResult.factor) * selectedRuns;
+        const totalIz = (selectedCableSize.derated * totalDerating) * selectedRuns;
         const In = selectedBreakerIn || (STANDARD_BREAKERS.find(r => r >= current) || Math.ceil(current));
 
         let breakerType = 'MCB';
@@ -1321,14 +1321,14 @@ function calculateExistingCable() {
   }
 
   const basePerRun = record.derated;
-  const singleIz = basePerRun * ambFactor;
+  const singleIz = basePerRun * combinedFactor;
   const totalIz = singleIz * runs;
 
   if (ampacityEl) ampacityEl.textContent = `${cableFormat(totalIz)} A`;
   if (ampacityNoteEl) {
     ampacityNoteEl.textContent = runs > 1
-      ? `${runs} Runs × ${cableFormat(singleIz)} A (Base: ${basePerRun} A @ 35°C, Temp Factor: ${cableFormat(ambFactor, 2)})`
-      : `Single Run | Base: ${basePerRun} A @ 35°C | Temp Factor: ${cableFormat(ambFactor, 2)}`;
+      ? `${runs} Runs × ${cableFormat(singleIz)} A (Base: ${basePerRun} A @ 35°C, Derating Factor: ${cableFormat(combinedFactor, 2)})`
+      : `Single Run | Base: ${basePerRun} A @ 35°C | Derating Factor: ${cableFormat(combinedFactor, 2)}`;
   }
 
   const standardBreakers = [
@@ -3121,9 +3121,7 @@ function openHomeModal(type) {
         <button class="tool" onclick="closeHomeModal(); showPfiCalculator();">
           <span class="tool-icon">🔋</span><span><b>PFI / Capacitor Bank Sizing</b><small>IEC 60831 • kVAR &amp; APFI Steps</small></span>
         </button>
-        <button class="tool" onclick="closeHomeModal(); showPfiCalculator();">
-          <span class="tool-icon">🔋</span><span><b>PFI / Capacitor Bank</b><small>kVAR &amp; Current Savings</small></span>
-        </button>
+     
         <button class="tool" onclick="closeHomeModal(); showSubstationTool();">
           <span class="tool-icon">🏭</span><span><b>Substation &amp; Fault (kA)</b><small>Transformer • Gen • Isc</small></span>
         </button>
