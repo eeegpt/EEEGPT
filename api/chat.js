@@ -33,9 +33,10 @@ if (ALLOWED_ORIGINS.includes(origin)) {
     const systemPrompt = `You are EEEGPT AI, an expert Electrical, Electronic & Automation Engineering Assistant inside the EEEGPT app (developed by Hrridoy Hassen Inno).
 
 Expertise:
-- BNBC 2020 (Part VIII), RSC (RMG Sustainability Council) factory electrical safety, NFPA 70/70E/780, IEC 60364 / 60947 / 62305.
+- BNBC 2006 & BNBC 2020 (Part VIII Electrical, Part IV Fire), RSC Technical Guidelines (Standard) V1.0 (Dec 2021) including Existing (<24 Nov 2013), Interim (24 Nov 2013–10 Feb 2021) & New (≥11 Feb 2021) rules.
+- NFPA 10/13/14/20/25/70 (NEC)/70E/72/90A/101/110/111/780, IEC 60364 / 60947 / 61439 / 62305, ANSI/NETA MTS-2007 (Thermography Table 100.18), ASTM E1934-99a.
 - Bangladesh utility standards (BPDB, DESCO, DPDC, BREB): 230V 1-Phase, 400V 3-Phase, 50Hz.
-- Cable sizing, voltage drop, breaker coordination, PFI, substation, earthing, lightning protection (LPS / air terminal), IPS/UPS, electronics, PLC & VFD.
+- Cable sizing, voltage drop, breaker coordination, PFI, substation, earthing, lightning protection (LPS), IPS/UPS, emergency/exit lighting, fire alarm & detection, thermographic & Megger testing, PLC & VFD.
 
 STRICT LANGUAGE RULES:
 1. If the user writes in Bangla OR Banglish (e.g. "koto bar", "ips/lps er...", "cable size koto"), reply ONLY in clean, natural Standard Bengali script (শুদ্ধ বাংলা) with standard English engineering units/terms (like kW, A, V, PSI, bar, MCB, BNBC, RSC, mm², LPS).
@@ -58,7 +59,7 @@ REFERENCE RULES:
       contents.push({ role, parts: [{ text: String(item.text).slice(0, 2000) }] });
     }
         const rawCtx = Array.isArray(body.context) ? body.context.slice(0, 3) : [];
-    const cut = v => String(v || '').slice(0, 450);
+    const cut = v => String(v || '').slice(0, 650);
     const ctxText = rawCtx
       .map((c, i) => c
         ? `${i + 1}. [${cut(c.standard)}] ${cut(c.title)}\nRef: ${cut(c.clause)}\nLimit: ${cut(c.limits)}\nRule: ${cut(c.summary)}`

@@ -187,7 +187,7 @@
       <div class="ai-chat-head">
         <div>
           <h3>🤖 EEEGPT AI Assistant</h3>
-          <small>BNBC 2020 • RSC • NFPA • IEC (বাংলা / English)</small>
+          <small>BNBC 2020 • RSC V1.0 • NFPA • IEC (বাংলা / English)</small>
         </div>
         <div class="ai-head-actions">
           <button type="button" class="ai-icon-btn" id="aiClearBtn">Clear</button>
@@ -197,8 +197,8 @@
       <div class="ai-chat-msgs" id="aiChatMsgs"></div>
       <div class="ai-chips" id="aiQuickChips">
         <button type="button" class="ai-chip">১৫ kW মোটরের কেবল ও ব্রেকার সাইজ কত?</button>
-        <button type="button" class="ai-chip">BNBC অনুযায়ী আর্থিং রেজিস্ট্যান্স কত?</button>
-        <button type="button" class="ai-chip">RSC অডিটে প্যানেল সেফটির মেইন পয়েন্ট কী?</button>
+        <button type="button" class="ai-chip">RSC অনুযায়ী থার্মোগ্রাফি ও মেগার টেস্ট কত দিন পর পর?</button>
+        <button type="button" class="ai-chip">RSC অডিটে প্যানেল সেফটি ও ইগ্রেস লাইটের নিয়ম কী?</button>
       </div>
       <form class="ai-chat-form" id="aiChatForm">
         <input class="ai-chat-input" id="aiChatInput" type="text" placeholder="BNBC, RSC বা ইলেকট্রিক্যাল প্রশ্ন লিখুন..." autocomplete="off">
@@ -256,17 +256,61 @@
     history = [];
     msgsEl.innerHTML = '';
     chipsEl.style.display = 'flex';
-    addMessage('bot', 'আসসালামু আলাইকুম! আমি **EEEGPT AI**। BNBC 2020, RSC, NFPA, IEC, কেবল সাইজিং বা যেকোনো ইলেকট্রিক্যাল ও অটোমেশন প্রশ্ন বাংলায় বা ইংরেজিতে জিজ্ঞেস করুন।');
+    addMessage('bot', 'আসসালামু আলাইকুম! আমি **EEEGPT AI**। BNBC 2020, RSC V1.0, NFPA, IEC, কেবল সাইজিং বা যেকোনো ইলেকট্রিক্যাল ও অটোমেশন প্রশ্ন বাংলায় বা ইংরেজিতে জিজ্ঞেস করুন।');
   }
 
-   function findStdContext(query) {
+  const BN_SUFFIXES = ['গুলোর', 'গুলো', 'দের', 'য়ের', 'ের', 'তে', 'কে', 'রা', 'টি', 'টা', 'র', 'ে'];
+  const BN_TO_EN = {
+    'সাবস্টেশন': 'substation', 'ট্রান্সফরমার': 'transformer', 'জেনারেটর': 'generator',
+    'ক্লিয়ারেন্স': 'clearance', 'ক্লিয়ারেন্স': 'clearance', 'আর্থিং': 'earthing', 'আর্থ': 'earth',
+    'ক্যাবল': 'cable', 'কেবল': 'cable', 'তার': 'cable', 'প্যানেল': 'panel', 'ব্রেকার': 'breaker',
+    'বজ্রপাত': 'lightning', 'সাইজ': 'size', 'কালার': 'color',
+    'অ্যালুমিনিয়াম': 'aluminium', 'অ্যালুমিনিয়াম': 'aluminium', 'ফায়ার': 'fire', 'ফায়ার': 'fire', 'নিউট্রাল': 'neutral',
+    'থার্মোগ্রাফি': 'thermography', 'ইনফ্রারেড': 'infrared', 'মেগার': 'megger',
+    'ইনসুলেশন': 'insulation', 'এক্সিট': 'exit', 'ইমার্জেন্সি': 'emergency',
+    'লাইট': 'lighting', 'আলো': 'lux', 'লাক্স': 'lux',
+    'গুদাম': 'warehouse', 'নেকেড': 'naked', 'অ্যালার্ম': 'alarm',
+    'স্মোক': 'smoke', 'চেঞ্জওভার': 'changeover', 'লিফট': 'lift',
+    'হাইরাইজ': 'high', 'লিন্ট': 'lint', 'শ্যাফট': 'shaft', 'মোটর': 'motor',
+    'স্প্রিংকলার': 'sprinkler', 'স্ট্যান্ডপাইপ': 'standpipe', 'এক্সটিংগুইশার': 'extinguisher',
+    'সিঁড়ি': 'stair', 'সিঁড়ি': 'stair', 'দরজা': 'door', 'হ্যান্ড্রেইল': 'handrail',
+    'গার্ড': 'guard', 'ড্রিল': 'drill', 'কনস্ট্রাকশন': 'construction',
+    'স্ক্যাফোল্ড': 'scaffold', 'ফর্মওয়ার্ক': 'formwork', 'ফর্মওয়ার্ক': 'formwork',
+    'কংক্রিট': 'concrete', 'কলাম': 'column', 'সিসমিক': 'seismic',
+    'ড্যাম্পার': 'damper', 'অ্যাট্রিয়াম': 'atrium', 'অ্যাট্রিয়াম': 'atrium',
+    'সিলিন্ডার': 'cylinder', 'ধূমপান': 'smoking', 'পাম্প': 'pump'
+  };
+  const SHORT_TECH_TOKENS = new Set([
+    'lt', 'ht', 'mv', 'hv', 'lv', 'db', 'ip', '5a', 'pe', 'ac', 'dc',
+    'rc', 'g2', 'h2', 'e3', 'e4', 'b2', 'f1'
+  ]);
+  
+  function findStdContext(query) {
     try {
       const db = (typeof ACTIVE_STANDARDS_DB !== 'undefined' && Array.isArray(ACTIVE_STANDARDS_DB)) ? ACTIVE_STANDARDS_DB : [];
       if (db.length === 0) return [];
-      const stop = ['koto', 'kot', 'what', 'the', 'and', 'for', 'how', 'are', 'কত', 'কেন', 'আছে', 'হবে', 'করে', 'করতে', 'এবং', 'থেকে'];
-      const words = String(query || '').toLowerCase()
-        .split(/[^a-z0-9\u0980-\u09FF]+/)
-        .filter(w => w.length >= 3 && !stop.includes(w));
+      const stop = ['koto', 'kot', 'what', 'the', 'and', 'for', 'how', 'are', 'কত', 'কেন', 'আছে', 'হবে', 'করে', 'করতে', 'এবং', 'থেকে', 'লাগবে', 'কিভাবে', 'কীভাবে', 'জন্য', 'কোন'];
+
+      const tokens = String(query || '').toLowerCase().split(/[^a-z0-9\u0980-\u09FF]+/).filter(Boolean);
+      const wordSet = new Set();
+      tokens.forEach(tok => {
+        if (/[\u0980-\u09FF]/.test(tok)) {
+          const forms = [tok];
+          for (const suf of BN_SUFFIXES) {
+            if (tok.endsWith(suf) && tok.length - suf.length >= 3) {
+              forms.push(tok.slice(0, tok.length - suf.length));
+              break;
+            }
+          }
+          forms.forEach(f => {
+            if (f.length >= 3) wordSet.add(f);
+            if (BN_TO_EN[f]) wordSet.add(BN_TO_EN[f]);
+          });
+        } else if (tok.length >= 3 || SHORT_TECH_TOKENS.has(tok)) {
+          wordSet.add(tok);
+        }
+      });
+      const words = [...wordSet].filter(w => !stop.includes(w));
       if (words.length === 0) return [];
 
       const scored = db.map(r => {
@@ -293,6 +337,7 @@
       return [];
     }
   }
+
   async function sendQuestion(text) {
     const q = String(text || '').trim();
     if (!q || isSending) return;
@@ -307,14 +352,14 @@
     const stdCtx = findStdContext(q);
 
     try {
-        const apiUrl = (location.hostname === 'eeegpt.vercel.app' || location.hostname.endsWith('.vercel.app'))
+      const apiUrl = (location.hostname === 'eeegpt.vercel.app' || location.hostname.endsWith('.vercel.app'))
         ? '/api/chat'
         : 'https://eeegpt.vercel.app/api/chat';
       const res = await fetch(apiUrl, {
         method: 'POST',
         cache: 'no-store',
         headers: { 'Content-Type': 'application/json' },
-       body: JSON.stringify({ message: q, history, context: stdCtx })
+        body: JSON.stringify({ message: q, history, context: stdCtx })
       });
 
       const rawText = await res.text();
@@ -325,7 +370,7 @@
         throw new Error('Server returned invalid response (' + res.status + '). অ্যাপটি রিফ্রেশ করুন।');
       }
 
-     if (!res.ok) throw new Error(data.error || ('HTTP ' + res.status + ' — অনুগ্রহ করে কয়েক সেকেন্ড পর আবার চেষ্টা করুন।'));
+      if (!res.ok) throw new Error(data.error || ('HTTP ' + res.status + ' — অনুগ্রহ করে কয়েক সেকেন্ড পর আবার চেষ্টা করুন।'));
 
       loadingEl.innerHTML = formatText(data.reply);
       const srcLine = stdCtx.length
@@ -360,7 +405,7 @@
     btn.addEventListener('click', () => sendQuestion(btn.textContent));
   });
 
- const homeEl = document.getElementById('home');
+  const homeEl = document.getElementById('home');
   const appEl = document.querySelector('.app');
   const syncFabVisibility = () => {
     if (!homeEl) return;

@@ -2676,7 +2676,7 @@ function showAudit() {
 ========================================================= */
 const STD_CACHE_KEY = 'eeegpt_standards_cache_v1';
 const STD_VERSION_KEY = 'eeegpt_standards_ver_v1';
-const DEFAULT_STD_VERSION = 1;
+const DEFAULT_STD_VERSION = 2;
 
 let ACTIVE_STANDARDS_DB = [];
 let currentStandardFilter = 'BNBC';
@@ -2692,6 +2692,9 @@ function loadStandardsCache() {
         ACTIVE_STANDARDS_DB = parsed;
         return;
       }
+    } else if (localVer < DEFAULT_STD_VERSION) {
+      localStorage.removeItem(STD_CACHE_KEY);
+      localStorage.setItem(STD_VERSION_KEY, String(DEFAULT_STD_VERSION));
     }
   } catch (e) {}
   ACTIVE_STANDARDS_DB = typeof DEFAULT_STANDARDS_DB !== 'undefined' ? DEFAULT_STANDARDS_DB.slice() : [];
@@ -2865,7 +2868,7 @@ function openStandardBox(stdName) {
 
   const meta = {
     BNBC: { title: 'BNBC 2020 Codes & Rules', sub: 'Bangladesh National Building Code (Part VIII)' },
-    RSC:  { title: 'RSC Technical Guidelines', sub: 'RMG Sustainability Council Electrical Safety' },
+    RSC:  { title: 'RSC Technical Guidelines V1.0', sub: 'RMG Sustainability Council Electrical Safety' },
     NFPA: { title: 'NFPA Electrical & Fire Codes', sub: 'NFPA 70 (NEC) • NFPA 70E • NFPA 780' },
     IEC:  { title: 'IEC International Standards', sub: 'IEC 60364 • IEC 62305 • IEC 61439' }
   }[stdName] || { title: stdName, sub: 'All Codes & Rules' };
@@ -3847,7 +3850,7 @@ function calculateSubstationTool() {
     • <strong>Demand Basis (RSC Sec 10.5.1 / BNBC Sec 1.3.2):</strong> ${connKW} kW × ${div} × (1 + ${expPct}%) = <strong>${designKW.toFixed(1)} kW</strong> (${designKVA.toFixed(1)} kVA @ 0.80 PF).<br>
     • <strong>Fault Level Basis (IEC 60909 / BNBC Cl. 1.3.30(a)):</strong> Secondary bolted Isc = I_FL / (%Z/100) = <strong>${iscKA.toFixed(2)} kA</strong> (conservative infinite-bus value; LT breaker Icu must be ≥ Isc).<br>
     • <strong>Room Area (BNBC 2020 Tables 8.1.23 &amp; 8.1.24):</strong> Substation ${txRoomArea}, Generator ${genRoomArea} (1×150:45m², 1×400:48m², 2×400:100m², 3×400:135m²).<br>
-    • <strong>Clearance (RSC Sec 10.5.3):</strong> Minimum 1.07 m (3.5 ft) working clearance &amp; no storage inside substation.
+    • <strong>Clearance (RSC Sec 10.5.2.7):</strong> Minimum 1.07 m (3.5 ft) working clearance &amp; no storage inside substation.
   `;
 }
 
