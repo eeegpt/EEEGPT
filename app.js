@@ -2676,7 +2676,7 @@ function showAudit() {
 ========================================================= */
 const STD_CACHE_KEY = 'eeegpt_standards_cache_v1';
 const STD_VERSION_KEY = 'eeegpt_standards_ver_v1';
-const DEFAULT_STD_VERSION = 2;
+const DEFAULT_STD_VERSION = 3;
 
 let ACTIVE_STANDARDS_DB = [];
 let currentStandardFilter = 'BNBC';

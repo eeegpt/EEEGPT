@@ -1,4 +1,4 @@
-const CACHE_NAME = 'EEEGPT-cache-v18';
+const CACHE_NAME = 'EEEGPT-cache-v19';
 
 const FILES_TO_CACHE = [
   './',
