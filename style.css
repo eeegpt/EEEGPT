@@ -3534,7 +3534,7 @@ select.unit option {
 #monitoringPage .mon-table th:nth-child(2),
 #monitoringPage .mon-table td:nth-child(2) {
   text-align: left !important;
-  min-width: 115px;
+  min-width: 175px;
 }
 
 #monitoringPage .mon-table td:nth-child(5),

@@ -527,7 +527,7 @@ filtered.sort(sortTasksByDayLeft);
         completed: '<span class="mon-pill done">Completed</span>'
       };
 
-      tbody.innerHTML = filtered.map((item, idx) => `
+     tbody.innerHTML = filtered.map((item, idx) => `
         <tr>
           <td>${idx + 1}</td>
           <td style="text-align:left;">
@@ -539,7 +539,7 @@ filtered.sort(sortTasksByDayLeft);
           <td><span class="mon-prio ${String(item.priority || 'Normal').toLowerCase()}">${monEsc(item.priority || 'Normal')}</span></td>
           <td>${monFormatShortDate(item.dueDate)}</td>
           <td>${renderMonDayLeftBadge(item.dueDate, item.status)}</td>
-         <td>
+          <td class="mon-print-hide">
             <div class="mon-row-act">
               ${item.status !== 'completed'
                 ? `<button type="button" onclick="monChangeStatus('${item.id}', 'completed')" title="Mark Done" style="background:#ecfdf5; border-color:#10b981; color:#059669; font-weight:800;">✓</button>`
@@ -552,14 +552,6 @@ filtered.sort(sortTasksByDayLeft);
               <button type="button" onclick="monEditEntry('${item.id}')" title="Edit">✏️</button>
               <button type="button" class="del" onclick="monDeleteEntry('${item.id}')" title="Delete">🗑️</button>
             </div>
-          </td>
-            <select onchange="monChangeStatus('${item.id}', this.value)" style="height:28px; width:auto; font-size:11px; padding:0 4px;">
-              <option value="wip" ${item.status === 'wip' ? 'selected' : ''}>WIP</option>
-              <option value="pending" ${item.status === 'pending' ? 'selected' : ''}>Pending</option>
-              <option value="completed" ${item.status === 'completed' ? 'selected' : ''}>Done</option>
-            </select>
-            <button type="button" onclick="monEditEntry('${item.id}')" title="Edit">✏️</button>
-            <button type="button" class="del" onclick="monDeleteEntry('${item.id}')" title="Delete">🗑️</button>
           </td>
         </tr>
       `).join('');
