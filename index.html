@@ -2561,9 +2561,6 @@ document.addEventListener("DOMContentLoaded", () => {
   <div id="monMobileWrap">
     <div id="monAuthBar" class="cloud-auth-bar mon-print-hide"></div>
     <div class="top" onclick="backFromMonitoring()">
-      <button type="button" class="mon-notif-bell-btn mon-print-hide" onclick="event.stopPropagation(); openMonActivityLogModal();" title="Activity Log">
-        <span>🕘</span>
-      </button>
       <img class="mini" src="assets/icon.webp" alt="EEEGPT">
       <div style="flex:1; min-width:0;">
         <div class="title">Monitoring System</div>
@@ -2585,14 +2582,19 @@ document.addEventListener("DOMContentLoaded", () => {
         <span>Desktop</span>
       </button>
     </div>
-<div class="mon-mob-unit-bar mon-print-hide">
-      <span class="mon-mob-unit-ico">🏭</span>
-      <select id="monMobUnitSelect" onchange="setMonActiveUnit(this.value)" title="Filter by Factory Unit"></select>
-      <button type="button" class="mon-mob-unit-btn" onclick="openMonAnalyticsModal()" title="Analytics &amp; Reports">📈 Analytics</button>
-      <button type="button" class="mon-mob-unit-btn" onclick="openMonUnitsOverviewModal()" title="All Units Overview">📊 Units</button>
-      <button type="button" class="mon-mob-unit-btn" onclick="openMonBackupModal()" title="Backup &amp; Restore">💾</button>
-      <button type="button" class="mon-mob-unit-btn" onclick="openMonSettingsHubModal()" title="Monitoring Settings">⚙️</button>
-      <button type="button" class="mon-mob-unit-btn" onclick="openMonUnitsManager()" title="Manage Units">⚙️</button>
+
+    <div class="mon-mob-unit-bar mon-print-hide">
+      <div class="mon-mob-unit-row">
+        <span class="mon-mob-unit-ico">🏭</span>
+        <select id="monMobUnitSelect" onchange="setMonActiveUnit(this.value)" title="Filter by Factory Unit"></select>
+      </div>
+      <div class="mon-mob-quick-btns">
+        <button type="button" class="mon-mob-unit-btn" onclick="openMonUnitsOverviewModal()" title="All Units Overview">📊 Units</button>
+        <button type="button" class="mon-mob-unit-btn" onclick="openMonAnalyticsModal()" title="Analytics &amp; Reports">📈 Analytics</button>
+        <button type="button" class="mon-mob-unit-btn" onclick="openMonActivityLogModal()" title="Activity Log">🕘 Log</button>
+        <button type="button" class="mon-mob-unit-btn" onclick="openMonBackupModal()" title="Backup &amp; Restore">💾</button>
+        <button type="button" class="mon-mob-unit-btn" onclick="openMonSettingsHubModal()" title="Monitoring Settings">⚙️</button>
+      </div>
     </div>
 
     <div class="mon-kpi-grid">
