@@ -1555,162 +1555,6 @@ function backFromBreaker() {
   });
 }
 
-function showPfiCalculator() {
-  hideAllPages();
-  const page = document.getElementById('pfiPage');
-  if (page) page.classList.add('on');
-  calculatePfi();
-  history.pushState({ page: 'pfi' }, '', '#pfi');
-}
-
-function backFromPfi() {
-  navBackTo('electrical', '#electrical', () => {
-  hideAllPages();
-  document.getElementById('electricalPage').classList.add('on');
-  history.pushState({ page: 'electrical' }, '', '#electrical');
-});
-}
-
-function pfiPhaseChange() {
-  const ph = document.getElementById('pfiPhase').value;
-  document.getElementById('pfiVoltage').value = ph === '3' ? '415' : '230';
-  calculatePfi();
-}
-
-function generatePfiSteps(kvar) {
-  const preset = {
-    5: '1 × 5 kVAR (Fixed)',
-    10: '5 + 5 kVAR (2 Steps)',
-    15: '5 + 10 kVAR (2 Steps)',
-    20: '5 + 5 + 10 kVAR (3 Steps)',
-    25: '5 + 10 + 10 kVAR (3 Steps)',
-    30: '5 + 10 + 15 kVAR (3 Steps)',
-    40: '5 + 10 + 10 + 15 kVAR (4 Steps)',
-    50: '5 + 10 + 10 + 25 kVAR (4 Steps)',
-    60: '5 + 10 + 20 + 25 kVAR (4 Steps)',
-    75: '5 + 10 + 10 + 25 + 25 kVAR (5 Steps)',
-    100: '5 + 10 + 15 + 20 + 25 + 25 kVAR (6 Steps)',
-    125: '5 + 10 + 10 + 25 + 25 + 50 kVAR (6 Steps)',
-    150: '5 + 10 + 10 + 25 + 50 + 50 kVAR (6 Steps)',
-    175: '5 + 10 + 10 + 25 + 25 + 50 + 50 kVAR (7 Steps)',
-    200: '10 + 15 + 25 + 50 + 50 + 50 kVAR (6 Steps)',
-    250: '10 + 15 + 25 + 50 + 50 + 50 + 50 kVAR (7 Steps)',
-    300: '10 + 15 + 25 + 50×5 kVAR (8 Steps)'
-  };
-  if (preset[kvar]) return preset[kvar];
-  const rem = kvar - 50;
-  const fiftyCount = Math.floor(rem / 50);
-  return `10 + 15 + 25 + ${fiftyCount}×50 kVAR (${fiftyCount + 3} Steps)`;
-}
-
-function calculatePfi() {
-  const val = Number(document.getElementById('pfiLoadVal').value);
-  const unit = document.getElementById('pfiLoadUnit').value;
-  const ph = document.getElementById('pfiPhase').value;
-  const volt = Number(document.getElementById('pfiVoltage').value);
-  const pf1 = Number(document.getElementById('pfiCurrentPf').value);
-  const pf2 = Number(document.getElementById('pfiTargetPf').value);
-
-  const valid = Number.isFinite(val) && val > 0 &&
-    Number.isFinite(volt) && volt > 0 &&
-    Number.isFinite(pf1) && pf1 > 0 && pf1 < 1 &&
-    Number.isFinite(pf2) && pf2 > 0 && pf2 <= 1;
-
-  if (!valid) {
-    document.getElementById('pfiMainResult').textContent = '—';
-    document.getElementById('pfiPanelSub').textContent = 'Enter valid Load, Voltage, and PF (0.1–1.0)';
-    return;
-  }
-
-  const phFactor = ph === '3' ? Math.sqrt(3) : 1;
-  let kw = val;
-  if (unit === 'kva') kw = val * pf1;
-  else if (unit === 'amp') kw = (phFactor * volt * val * pf1) / 1000;
-
-  const iBefore = (kw * 1000) / (phFactor * volt * pf1);
-  const iAfter = (kw * 1000) / (phFactor * volt * pf2);
-  const kvaBefore = kw / pf1;
-  const kvaAfter = kw / pf2;
-
-  if (pf1 >= pf2) {
-    document.getElementById('pfiMainResult').textContent = '0 kVAR (Not Needed)';
-    document.getElementById('pfiPanelSub').textContent = `Current PF (${pf1}) is already ≥ Target PF (${pf2})`;
-    document.getElementById('pfiStepsResult').textContent = 'None';
-    document.getElementById('pfiCurrentSave').textContent = `${iBefore.toFixed(1)} A (Unchanged)`;
-    document.getElementById('pfiKvaFree').textContent = '0 kVA freed';
-    document.getElementById('pfiBreaker').textContent = '—';
-    document.getElementById('pfiCable').textContent = '—';
-    return;
-  }
-
-  const phi1 = Math.acos(pf1);
-  const phi2 = Math.acos(pf2);
-  const tan1 = Math.tan(phi1);
-  const tan2 = Math.tan(phi2);
-  const exactKvar = kw * (tan1 - tan2);
-
-  const STD_BANKS = [5, 10, 15, 20, 25, 30, 40, 50, 60, 75, 100, 125, 150, 175, 200, 250, 300, 350, 400, 450, 500, 600, 750, 1000];
-  const stdKvar = STD_BANKS.find(k => k >= exactKvar) || Math.ceil(exactKvar / 50) * 50;
-
-  const capCurrent = (stdKvar * 1000) / (phFactor * volt);
-  const designCurrent = capCurrent * 1.35;
-
-  const STD_BREAKERS = [6, 10, 16, 20, 25, 32, 40, 50, 63, 80, 100, 125, 160, 200, 250, 315, 400, 500, 630, 800, 1000, 1250, 1600, 2000];
-  const In = STD_BREAKERS.find(r => r >= designCurrent) || Math.ceil(designCurrent);
-  const brkType = In > 630 ? 'ACB' : (In > 63 ? 'MCCB' : 'MCB');
-
-  const COPPER_CAPS = [
-    { size: 1.5, cap: 14 }, { size: 2.5, cap: 20 }, { size: 4, cap: 26 },
-    { size: 6, cap: 33 }, { size: 10, cap: 44 }, { size: 16, cap: 60 },
-    { size: 25, cap: 77 }, { size: 35, cap: 95 }, { size: 50, cap: 130 },
-    { size: 70, cap: 166 }, { size: 95, cap: 202 }, { size: 120, cap: 232 },
-    { size: 150, cap: 266 }, { size: 185, cap: 305 }, { size: 240, cap: 360 },
-    { size: 300, cap: 420 }, { size: 400, cap: 511 }
-  ];
-
-  let cableTxt = 'Verification Required';
-  let cableNote = 'Verify busbar / parallel feeder';
-  const singleCap = COPPER_CAPS.find(c => c.cap >= In);
-  if (singleCap) {
-    cableTxt = `${singleCap.size} mm² Cu`;
-    cableNote = `Ampacity: ${singleCap.cap} A ≥ ${In} A Breaker`;
-  } else {
-    for (let r = 2; r <= 6; r++) {
-      const match = COPPER_CAPS.find(c => c.cap >= (In / r));
-      if (match) {
-        cableTxt = `${r} × (${match.size} mm²) Cu`;
-        cableNote = `${r} Parallel Runs | Total: ${match.cap * r} A ≥ ${In} A`;
-        break;
-      }
-    }
-  }
-
-  const savedAmps = iBefore - iAfter;
-  const savedPct = ((kvaBefore - kvaAfter) / kvaBefore) * 100;
-
-  document.getElementById('pfiMainResult').textContent = `${exactKvar.toFixed(1)} kVAR → ${stdKvar} kVAR Panel`;
-  document.getElementById('pfiPanelSub').textContent = `Active Load: ${kw.toFixed(1)} kW | Capacitor Rated Current: ${capCurrent.toFixed(1)} A @ ${volt} V`;
-  document.getElementById('pfiStepsResult').textContent = generatePfiSteps(stdKvar);
-  document.getElementById('pfiStepsNote').textContent = 'Detuned 7% Reactor recommended if VFD/Harmonics > 15%';
-  document.getElementById('pfiCurrentSave').textContent = `${iBefore.toFixed(1)} A → ${iAfter.toFixed(1)} A (-${savedAmps.toFixed(1)} A)`;
-  document.getElementById('pfiKvaFree').textContent = `${(kvaBefore - kvaAfter).toFixed(1)} kVA freed (${savedPct.toFixed(1)}% Transformer relief)`;
-  document.getElementById('pfiBreaker').textContent = `${In} A ${brkType} (${ph === '3' ? '3P' : '2P'})`;
-  document.getElementById('pfiBreakerNote').textContent = `135% Design Current = ${designCurrent.toFixed(1)} A (IEC 60831)`;
-  document.getElementById('pfiCable').textContent = cableTxt;
-  document.getElementById('pfiCableNote').textContent = cableNote;
-
-  document.getElementById('pfiFormulaDetails').innerHTML = `
-    <strong>1. Reactive Power Formula:</strong><br>
-    Qc = P × (tan φ₁ − tan φ₂)<br>
-    • cos φ₁ = ${pf1} → tan φ₁ = <strong>${tan1.toFixed(3)}</strong><br>
-    • cos φ₂ = ${pf2} → tan φ₂ = <strong>${tan2.toFixed(3)}</strong><br>
-    • Qc = ${kw.toFixed(1)} × (${tan1.toFixed(3)} − ${tan2.toFixed(3)}) = <strong>${exactKvar.toFixed(2)} kVAR</strong><br><br>
-    <strong>2. Bangladesh Utility Standard (DESCO / DPDC / BPDB / BREB):</strong><br>
-    • Minimum required Power Factor is <strong>0.95</strong> (below 0.95 triggers monthly PF Penalty surcharge).<br>
-    • Recommended APFI relay target setting: <strong>0.97 – 0.98 Lag</strong> (avoids leading PF penalty at light load).<br>
-    • Note: Use capacitor-duty contactors with damping resistors for each stage.
-  `;
-}
 
 function brkTypeChange() {
   const type = document.getElementById('brkLoadType').value;
@@ -2226,10 +2070,13 @@ function getDayLeft(expStr) {
 }
 
 function getAlertThresholdDays(freq) {
-  if (freq === '1m') return 7;
-  if (freq === '3m') return 14;
-  if (freq === '6m') return 21;
-  return 30;
+  const cfg = (typeof window.getMonSettings === 'function') ? window.getMonSettings() : null;
+  const baseDays = (cfg && Number(cfg.auditDueDays) > 0) ? Number(cfg.auditDueDays) : 30;
+  if (cfg && cfg.useFixedAuditThreshold) return baseDays;
+  if (freq === '1m') return Math.min(7, baseDays);
+  if (freq === '3m') return Math.min(14, baseDays);
+  if (freq === '6m') return Math.min(21, baseDays);
+  return baseDays;
 }
 
 function evaluateReportStatus(report) {
@@ -2241,6 +2088,18 @@ function evaluateReportStatus(report) {
   if (dayLeft <= threshold) return { dayLeft, level: 'due', label: 'Due Soon', isRed: true };
   if (dayLeft <= threshold * 2) return { dayLeft, level: 'upcoming', label: 'Good', isRed: false };
   return { dayLeft, level: 'excellent', label: 'Excellent', isRed: false };
+}
+
+function autoUpdateAuditNextRetest() {
+  const expEl = document.getElementById('auditExpDate');
+  const freqEl = document.getElementById('auditRetestFreq');
+  const nextEl = document.getElementById('auditNextRetestDate');
+  if (!expEl || !nextEl) return;
+  const expVal = expEl.value;
+  if (!expVal) { nextEl.value = ''; return; }
+  if (typeof computeNextRetestDate === 'function') {
+    nextEl.value = computeNextRetestDate(expVal, freqEl ? freqEl.value : '1y');
+  }
 }
 
 function autoCalculateExpireDate() {
@@ -2263,14 +2122,19 @@ function autoCalculateExpireDate() {
 
   d.setDate(d.getDate() - 1);
   expInput.value = toInputDateStr(d);
+  autoUpdateAuditNextRetest();
 }
 
 function saveAuditReport() {
   const name = document.getElementById('auditReportName').value.trim();
+  const category = document.getElementById('auditCategory')?.value || 'audit';
+  const unit = (document.getElementById('auditUnit')?.value || '').trim();
   const rscId = document.getElementById('auditRscId').value.trim();
   const freq = document.getElementById('auditRetestFreq').value;
   const subDate = document.getElementById('auditSubDate').value;
   const expDate = document.getElementById('auditExpDate').value;
+  const nextRetestDate = (document.getElementById('auditNextRetestDate')?.value || '').trim() ||
+    (typeof computeNextRetestDate === 'function' ? computeNextRetestDate(expDate, freq) : '');
   const remarks = document.getElementById('auditRemarks').value.trim();
   const editId = document.getElementById('auditEditId').value;
 
@@ -2282,9 +2146,67 @@ function saveAuditReport() {
   const list = getAuditReports();
   if (editId) {
     const idx = list.findIndex(item => item.id === editId);
-    if (idx !== -1) list[idx] = { ...list[idx], name, rscId, freq, subDate, expDate, remarks };
+    if (idx !== -1) {
+      const prev = list[idx];
+      const history = Array.isArray(prev.history) ? [...prev.history] : [];
+      if (prev.subDate !== subDate || prev.expDate !== expDate || prev.name !== name) {
+        history.unshift({
+          id: 'hist_' + Date.now(),
+          date: Date.now(),
+          action: 'Updated',
+          subDate: prev.subDate,
+          expDate: prev.expDate,
+          rscId: prev.rscId || '',
+          remarks: prev.remarks || ''
+        });
+      }
+      list[idx] = { ...prev, name, category, unit, rscId, freq, subDate, expDate, nextRetestDate, remarks, history };
+
+      if (typeof window.logMonActivity === 'function') {
+        window.logMonActivity({
+          actionType: 'report_updated',
+          actionLabel: 'Report Updated',
+          recordType: 'audit',
+          recordId: editId,
+          recordTitle: name
+        });
+        if (prev.expDate !== expDate) {
+          window.logMonActivity({
+            actionType: 'deadline_changed',
+            actionLabel: 'Expiry Date Changed',
+            recordType: 'audit',
+            recordId: editId,
+            recordTitle: name,
+            prevValue: prev.expDate || 'None',
+            newValue: expDate
+          });
+        }
+      }
+    }
   } else {
-    list.push({ id: 'rep_' + Date.now(), name, rscId, freq, subDate, expDate, remarks });
+    const newRepId = 'rep_' + Date.now();
+    list.push({
+      id: newRepId,
+      name, category, unit, rscId, freq, subDate, expDate, nextRetestDate, remarks,
+      attachments: [],
+      history: [{
+        id: 'hist_' + Date.now(),
+        date: Date.now(),
+        action: 'Created',
+        subDate, expDate, rscId, remarks
+      }]
+    });
+
+    if (typeof window.logMonActivity === 'function') {
+      window.logMonActivity({
+        actionType: 'report_added',
+        actionLabel: 'New Report Added',
+        recordType: 'audit',
+        recordId: newRepId,
+        recordTitle: name,
+        newValue: `Exp: ${expDate}`
+      });
+    }
   }
 
   saveAuditReportsToStorage(list);
@@ -2299,6 +2221,18 @@ function openAuditForm() {
   const body = document.getElementById('auditFormBody');
   const btn = document.getElementById('auditFormToggleBtn');
   const chev = document.getElementById('auditFormChevron');
+  const catSel = document.getElementById('auditCategory');
+  const unitSel = document.getElementById('auditUnit');
+  const isEditing = Boolean(document.getElementById('auditEditId')?.value);
+
+  if (catSel && typeof renderMonCategoryOptions === 'function' && !isEditing) {
+    catSel.innerHTML = renderMonCategoryOptions(catSel.value || 'audit');
+  }
+  if (unitSel && typeof window.renderMonUnitOptions === 'function' && !isEditing) {
+    const defUnit = (typeof window.getMonActiveUnit === 'function' && window.getMonActiveUnit() !== 'ALL')
+      ? window.getMonActiveUnit() : '';
+    unitSel.innerHTML = window.renderMonUnitOptions(unitSel.value || defUnit, true);
+  }
   if (body) body.classList.remove('hidden');
   if (btn) btn.setAttribute('aria-expanded', 'true');
   if (chev) chev.textContent = '▴';
@@ -2327,12 +2261,26 @@ function editAuditReport(id) {
 
   openAuditForm();
 
+  const catSel = document.getElementById('auditCategory');
+  if (catSel && typeof renderMonCategoryOptions === 'function') {
+    catSel.innerHTML = renderMonCategoryOptions(item.category || 'audit');
+  }
+  const unitSel = document.getElementById('auditUnit');
+  if (unitSel && typeof window.renderMonUnitOptions === 'function') {
+    unitSel.innerHTML = window.renderMonUnitOptions(item.unit || '', true);
+  }
+
   document.getElementById('auditEditId').value = item.id;
   document.getElementById('auditReportName').value = item.name;
+  if (unitSel) unitSel.value = item.unit || '';
   document.getElementById('auditRscId').value = item.rscId || '';
   document.getElementById('auditRetestFreq').value = item.freq || '1y';
   document.getElementById('auditSubDate').value = item.subDate;
   document.getElementById('auditExpDate').value = item.expDate;
+  if (document.getElementById('auditNextRetestDate')) {
+    document.getElementById('auditNextRetestDate').value = item.nextRetestDate ||
+      (typeof computeNextRetestDate === 'function' ? computeNextRetestDate(item.expDate, item.freq || '1y') : '');
+  }
   document.getElementById('auditRemarks').value = item.remarks || '';
 
   document.getElementById('auditFormTitle').textContent = '✏️ EDIT AUDIT REPORT';
@@ -2348,7 +2296,17 @@ function cancelAuditEdit() {
   document.getElementById('auditRetestFreq').value = '1y';
   document.getElementById('auditSubDate').value = '';
   document.getElementById('auditExpDate').value = '';
+  if (document.getElementById('auditNextRetestDate')) document.getElementById('auditNextRetestDate').value = '';
   document.getElementById('auditRemarks').value = '';
+
+  const catSel = document.getElementById('auditCategory');
+  if (catSel && typeof renderMonCategoryOptions === 'function') {
+    catSel.innerHTML = renderMonCategoryOptions('audit');
+  }
+  const unitSel = document.getElementById('auditUnit');
+  if (unitSel && typeof window.renderMonUnitOptions === 'function') {
+    unitSel.innerHTML = window.renderMonUnitOptions('', true);
+  }
 
   document.getElementById('auditFormTitle').textContent = '＋ ADD / UPDATE AUDIT REPORT';
   document.getElementById('auditSaveBtn').textContent = '＋ Save Report';
@@ -2358,8 +2316,22 @@ function cancelAuditEdit() {
 
 function deleteAuditReport(id) {
   if (!confirm('Are you sure you want to delete this report?')) return;
-  const list = getAuditReports().filter(r => r.id !== id);
+  const all = getAuditReports();
+  const target = all.find(r => r.id === id);
+  const list = all.filter(r => r.id !== id);
   saveAuditReportsToStorage(list);
+
+  if (target && typeof window.logMonActivity === 'function') {
+    window.logMonActivity({
+      actionType: 'record_deleted',
+      actionLabel: 'Audit Report Deleted',
+      recordType: 'audit',
+      recordId: id,
+      recordTitle: target.name,
+      prevValue: `Exp: ${target.expDate || '—'}`
+    });
+  }
+
   syncAuditToFirebase();
   closeAuditForm();
   renderAuditReports();
@@ -2424,42 +2396,52 @@ function renderAuditReports() {
 
   if (filtered.length === 0) {
     tbody.innerHTML = '<tr><td colspan="9" style="text-align:center; color:var(--m); padding:20px;">No matching audit reports found.</td></tr>';
-    return;
+  } else {
+    tbody.innerHTML = filtered.map(r => {
+      const st = r.st;
+      let rowClass = '';
+      let statusHtml = `<span class="audit-status-excellent">${st.label}</span>`;
+
+      if (st.level === 'expired') {
+        rowClass = 'row-red';
+        statusHtml = `<span class="audit-status-red">${st.label}</span>`;
+      } else if (st.level === 'due') {
+        rowClass = 'row-yellow';
+        statusHtml = `<span class="audit-status-yellow">${st.label}</span>`;
+      } else if (st.level === 'upcoming') {
+        statusHtml = `<span class="audit-status-warning">${st.label}</span>`;
+      }
+      const dayText = (typeof st.dayLeft === 'number' && st.dayLeft < 0) ? `${st.dayLeft} (Overdue)` : st.dayLeft;
+      const attCount = Array.isArray(r.attachments) ? r.attachments.length : 0;
+      const catTxt = (typeof getMonCategoryLabel === 'function' && r.category) ? getMonCategoryLabel(r.category) : '';
+
+      return `
+        <tr class="${rowClass}">
+          <td>
+            <span class="mon-dt-rep-link" onclick="if(typeof openAuditReportDetail==='function') openAuditReportDetail('${r.id}')">${escapeHTML(r.name)}</span>
+            ${attCount > 0 ? `<span class="mon-att-pill" title="${attCount} document(s)">📎 ${attCount}</span>` : ''}
+            ${(catTxt || r.unit) ? `<div style="font-size:10.5px; color:var(--m); font-weight:500;">${[catTxt, r.unit].filter(Boolean).map(escapeHTML).join(' • ')}</div>` : ''}
+          </td>
+          <td>${escapeHTML(r.rscId || '—')}</td>
+          <td style="color:#059669; font-weight:700;">${formatShortDate(r.subDate)}</td>
+          <td style="color:#1d4ed8; font-weight:700;">${formatShortDate(r.expDate)}</td>
+          <td>${AUDIT_FREQ_LABELS[r.freq] || r.freq}</td>
+          <td style="font-weight:800;">${dayText}</td>
+          <td>${statusHtml}</td>
+          <td>${escapeHTML(r.remarks || '')}</td>
+          <td class="audit-row-act">
+            <button type="button" onclick="if(typeof openAuditReportDetail==='function') openAuditReportDetail('${r.id}')" title="Details &amp; Docs">👁️</button>
+            <button type="button" onclick="editAuditReport('${r.id}')" title="Edit">✏️</button>
+            <button type="button" class="del" onclick="deleteAuditReport('${r.id}')" title="Delete">🗑️</button>
+          </td>
+        </tr>
+      `;
+    }).join('');
   }
 
-  tbody.innerHTML = filtered.map(r => {
-    const st = r.st;
-    let rowClass = '';
-    let statusHtml = `<span class="audit-status-excellent">${st.label}</span>`;
-
-    if (st.level === 'expired') {
-      rowClass = 'row-red';
-      statusHtml = `<span class="audit-status-red">${st.label}</span>`;
-    } else if (st.level === 'due') {
-      rowClass = 'row-yellow';
-      statusHtml = `<span class="audit-status-yellow">${st.label}</span>`;
-    } else if (st.level === 'upcoming') {
-      statusHtml = `<span class="audit-status-warning">${st.label}</span>`;
-    }
-    const dayText = st.dayLeft < 0 ? `${st.dayLeft} (Overdue)` : st.dayLeft;
-
-    return `
-      <tr class="${rowClass}">
-        <td>${escapeHTML(r.name)}</td>
-        <td>${escapeHTML(r.rscId || '—')}</td>
-        <td style="color:#059669; font-weight:700;">${formatShortDate(r.subDate)}</td>
-        <td style="color:#1d4ed8; font-weight:700;">${formatShortDate(r.expDate)}</td>
-        <td>${AUDIT_FREQ_LABELS[r.freq] || r.freq}</td>
-        <td style="font-weight:800;">${dayText}</td>
-        <td>${statusHtml}</td>
-        <td>${escapeHTML(r.remarks || '')}</td>
-        <td class="audit-row-act">
-          <button type="button" onclick="editAuditReport('${r.id}')" title="Edit">✏️</button>
-          <button type="button" class="del" onclick="deleteAuditReport('${r.id}')" title="Delete">🗑️</button>
-        </td>
-      </tr>
-    `;
-  }).join('');
+  if (typeof window.refreshMonNotifications === 'function') {
+    window.refreshMonNotifications();
+  }
 }
 
 const VAPID_PUBLIC_KEY = 'BPJ1PJUFFAYMWdcwWuXHDVP-yjag-Bhru2gW7VS46wCn8uOawg6zpNrloMs7MyoAZ_rZHiJIcG70h8RfYpcKKZ8';
@@ -3005,12 +2987,8 @@ window.addEventListener('popstate', function () {
     document.getElementById('cablePage').classList.add('on');
     return;
   }
-if (state && state.page === 'breaker') {
+  if (state && state.page === 'breaker') {
     document.getElementById('breakerPage').classList.add('on');
-    return;
-  }
-  if (state && state.page === 'pfi') {
-    document.getElementById('pfiPage').classList.add('on');
     return;
   }
   if (state && state.page === 'pfi') {
@@ -3023,7 +3001,7 @@ if (state && state.page === 'breaker') {
     calculateSubstationTool();
     return;
   }
-if (state && state.page === 'ups') {
+  if (state && state.page === 'ups') {
     document.getElementById('upsPage').classList.add('on');
     calculateUps();
     return;
@@ -3064,13 +3042,8 @@ if (state && state.page === 'ups') {
     renderAuditReports();
     return;
   }
-  
   if (state && state.page === 'audit') {
     document.getElementById('auditPage').classList.add('on');
-    return;
-  }
-  if (state && state.page === 'monitoring') {
-    if (typeof showMonitoring === 'function') showMonitoring(false);
     return;
   }
   if (state && state.page === 'monitoring') {

@@ -99,6 +99,7 @@ window.firebaseSet = set;
 window.firebaseOnValue = onValue;
 window.firebaseAuth = auth;
 window.currentCloudUser = null;
+window.eeegptCloudStatus = { state: "local", lastSyncAt: null, lastError: "" };
 
 let unsubUserCloud = null;
 
@@ -120,20 +121,88 @@ function mergeById(cloudList, localList) {
   return Array.from(map.values());
 }
 
+window.setCloudSyncState = function (state, errMsg = "") {
+  window.eeegptCloudStatus = {
+    state,
+    lastSyncAt: state === "synced" ? Date.now() : window.eeegptCloudStatus.lastSyncAt,
+    lastError: errMsg || ""
+  };
+  if (state === "synced") {
+    try { localStorage.setItem("eeegpt_last_cloud_sync_v1", String(window.eeegptCloudStatus.lastSyncAt)); } catch (e) {}
+  }
+  if (typeof window.updateMonSyncUI === "function") window.updateMonSyncUI();
+};
+
 window.pushCloudMonitoring = function (items) {
+  if (typeof window.saveMonAutoBackupSnapshot === "function") window.saveMonAutoBackupSnapshot(false);
   if (!auth.currentUser) return;
+  window.setCloudSyncState("syncing");
   set(ref(db, "users/" + auth.currentUser.uid + "/monitoring"), {
     items: Array.isArray(items) ? items : [],
     updatedAt: Date.now()
-  }).catch(err => console.warn("Monitoring sync failed:", err));
+  })
+    .then(() => window.setCloudSyncState("synced"))
+    .catch(err => {
+      console.warn("Monitoring sync failed:", err);
+      window.setCloudSyncState("error", err.message);
+    });
 };
 
 window.pushCloudAuditReports = function (reports) {
+  if (typeof window.saveMonAutoBackupSnapshot === "function") window.saveMonAutoBackupSnapshot(false);
   if (!auth.currentUser) return;
+  window.setCloudSyncState("syncing");
   set(ref(db, "users/" + auth.currentUser.uid + "/auditReports"), {
     items: Array.isArray(reports) ? reports : [],
     updatedAt: Date.now()
-  }).catch(err => console.warn("Audit sync failed:", err));
+  })
+    .then(() => window.setCloudSyncState("synced"))
+    .catch(err => {
+      console.warn("Audit sync failed:", err);
+      window.setCloudSyncState("error", err.message);
+    });
+};
+
+window.pushCloudSuiteMeta = function () {
+  if (typeof window.saveMonAutoBackupSnapshot === "function") window.saveMonAutoBackupSnapshot(false);
+  if (!auth.currentUser) return;
+  try {
+    const payload = {
+      schedules: JSON.parse(localStorage.getItem("eeegpt_mon_schedules_v1") || "[]"),
+      units: JSON.parse(localStorage.getItem("eeegpt_mon_units_v1") || "null"),
+      categories: JSON.parse(localStorage.getItem("eeegpt_mon_categories_v1") || "null"),
+      settings: JSON.parse(localStorage.getItem("eeegpt_mon_settings_v1") || "null"),
+      activityLog: JSON.parse(localStorage.getItem("eeegpt_mon_activity_log_v1") || "[]").slice(0, 250),
+      customName: localStorage.getItem("eeegpt_mon_custom_name_v1") || "",
+      updatedAt: Date.now()
+    };
+    window.setCloudSyncState("syncing");
+    set(ref(db, "users/" + auth.currentUser.uid + "/monitoringSuite"), payload)
+      .then(() => window.setCloudSyncState("synced"))
+      .catch(err => {
+        console.warn("Suite sync failed:", err);
+        window.setCloudSyncState("error", err.message);
+      });
+  } catch (e) {}
+};
+
+window.forceCloudSyncNow = async function () {
+  if (!auth.currentUser) {
+    window.eeegptGoogleLogin();
+    return;
+  }
+  window.setCloudSyncState("syncing");
+  try {
+    const tasks = JSON.parse(localStorage.getItem("eeegpt_monitoring_items_v1") || "[]");
+    const audits = JSON.parse(localStorage.getItem("eeegpt_audit_reports_v1") || "[]");
+    await set(ref(db, "users/" + auth.currentUser.uid + "/monitoring"), { items: tasks, updatedAt: Date.now() });
+    await set(ref(db, "users/" + auth.currentUser.uid + "/auditReports"), { items: audits, updatedAt: Date.now() });
+    window.pushCloudSuiteMeta();
+    window.setCloudSyncState("synced");
+  } catch (err) {
+    window.setCloudSyncState("error", err.message);
+    alert("Cloud sync failed: " + err.message);
+  }
 };
 
 window.eeegptGoogleLogin = async function () {
@@ -185,7 +254,6 @@ window.renderCloudAuthBars = function () {
     </div>
     <button type="button" class="cloud-login-btn" onclick="eeegptGoogleLogin()">${googleSvg}<span>Sign in</span></button>`;
 
-  // লগইন থাকলে Monitoring ও Audit পেজের ওপরের বার একদম হাইড থাকবে
   ["monAuthBar", "auditAuthBar"].forEach(id => {
     const el = document.getElementById(id);
     if (!el) return;
@@ -198,7 +266,6 @@ window.renderCloudAuthBars = function () {
     }
   });
 
-  // Home -> Settings-এর ভেতরে সবসময় দেখাবে (এখান থেকেই Sign Out করা যাবে)
   const settingsBox = document.getElementById("settingsAuthBox");
   if (settingsBox) {
     settingsBox.style.display = "flex";
@@ -217,8 +284,12 @@ onAuthStateChanged(auth, (user) => {
     unsubUserCloud = null;
   }
 
-  if (!user) return;
+  if (!user) {
+    window.setCloudSyncState("local");
+    return;
+  }
 
+  window.setCloudSyncState("syncing");
   const userRef = ref(db, "users/" + user.uid);
   unsubUserCloud = onValue(userRef, (snap) => {
     const val = snap.val() || {};
@@ -242,8 +313,6 @@ onAuthStateChanged(auth, (user) => {
         localStorage.setItem(monMergeKey, "1");
         localStorage.setItem("eeegpt_monitoring_items_v1", JSON.stringify(cloudMon));
       }
-      if (typeof window.renderMonDashboard === "function") window.renderMonDashboard();
-      if (typeof window.updateMonHomeBadge === "function") window.updateMonHomeBadge();
     }
 
     // 2. Audit Reports Sync
@@ -265,15 +334,35 @@ onAuthStateChanged(auth, (user) => {
         localStorage.setItem(audMergeKey, "1");
         localStorage.setItem("eeegpt_audit_reports_v1", JSON.stringify(cloudAud));
       }
-      if (typeof window.renderAuditReports === "function") window.renderAuditReports();
-      if (typeof window.updateAuditBadges === "function") window.updateAuditBadges(false);
-      if (typeof window.renderMonDashboard === "function") window.renderMonDashboard();
     }
+
+    // 3. Suite Metadata Sync (Schedules, Units, Categories, Settings, Activity Log)
+    if (!val.monitoringSuite) {
+      window.pushCloudSuiteMeta();
+    } else {
+      const ms = val.monitoringSuite;
+      if (Array.isArray(ms.schedules)) localStorage.setItem("eeegpt_mon_schedules_v1", JSON.stringify(ms.schedules));
+      if (Array.isArray(ms.units) && ms.units.length > 0) localStorage.setItem("eeegpt_mon_units_v1", JSON.stringify(ms.units));
+      if (Array.isArray(ms.categories) && ms.categories.length > 0) localStorage.setItem("eeegpt_mon_categories_v1", JSON.stringify(ms.categories));
+      if (ms.settings && typeof ms.settings === "object") localStorage.setItem("eeegpt_mon_settings_v1", JSON.stringify(ms.settings));
+      if (Array.isArray(ms.activityLog)) localStorage.setItem("eeegpt_mon_activity_log_v1", JSON.stringify(ms.activityLog));
+      if (typeof ms.customName === "string" && ms.customName) localStorage.setItem("eeegpt_mon_custom_name_v1", ms.customName);
+    }
+
+    window.setCloudSyncState("synced");
+    if (typeof window.renderAuditReports === "function") window.renderAuditReports();
+    if (typeof window.updateAuditBadges === "function") window.updateAuditBadges(false);
+    if (typeof window.renderMonDashboard === "function") window.renderMonDashboard();
+    if (typeof window.updateMonHomeBadge === "function") window.updateMonHomeBadge();
+  }, (err) => {
+    console.warn("Cloud listener error:", err);
+    window.setCloudSyncState("error", err.message);
   });
 });
 
 document.addEventListener("DOMContentLoaded", () => {
   window.renderCloudAuthBars();
+  if (typeof window.updateMonSyncUI === "function") window.updateMonSyncUI();
 });
 </script>
 </head>
@@ -783,6 +872,19 @@ document.addEventListener("DOMContentLoaded", () => {
         </div>
 
         <div>
+          <label for="auditCategory">Category</label>
+          <select id="auditCategory">
+            <option value="audit">Audit &amp; Compliance</option>
+            <option value="testing">Testing Schedule</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="auditUnit">Unit / Department</label>
+          <select id="auditUnit"></select>
+        </div>
+
+        <div>
           <label for="auditRscId">RSC ID / Ref No</label>
           <input id="auditRscId" type="text" placeholder="e.g. 25557">
         </div>
@@ -809,10 +911,15 @@ document.addEventListener("DOMContentLoaded", () => {
 
         <div>
           <label for="auditExpDate">Expire Date * (Auto / Editable)</label>
-          <input id="auditExpDate" type="date">
+          <input id="auditExpDate" type="date" onchange="autoUpdateAuditNextRetest()">
         </div>
 
-        <div class="full">
+        <div>
+          <label for="auditNextRetestDate">Next Retest Date (Auto / Editable)</label>
+          <input id="auditNextRetestDate" type="date">
+        </div>
+
+        <div>
           <label for="auditRemarks">Remarks (Optional)</label>
           <input id="auditRemarks" type="text" placeholder="e.g. Submitted to RSC Portal / Next testing vendor...">
         </div>
@@ -2454,11 +2561,21 @@ document.addEventListener("DOMContentLoaded", () => {
   <div id="monMobileWrap">
     <div id="monAuthBar" class="cloud-auth-bar mon-print-hide"></div>
     <div class="top" onclick="backFromMonitoring()">
+      <button type="button" class="mon-notif-bell-btn mon-print-hide" onclick="event.stopPropagation(); openMonActivityLogModal();" title="Activity Log">
+        <span>🕘</span>
+      </button>
       <img class="mini" src="assets/icon.webp" alt="EEEGPT">
       <div style="flex:1; min-width:0;">
         <div class="title">Monitoring System</div>
         <div class="sub">Audit / Testing &amp; Task Tracker (<span id="monPrintDate">—</span>)</div>
       </div>
+      <button type="button" class="mon-notif-bell-btn mon-print-hide" onclick="event.stopPropagation(); openMonAdvCalendar('month');" title="Advanced Calendar">
+        <span>📅</span>
+      </button>
+      <button type="button" id="monMobNotifBtn" class="mon-notif-bell-btn mon-print-hide" onclick="event.stopPropagation(); toggleMonNotifPanel();" title="Notifications">
+        <span>🔔</span>
+        <span id="monMobNotifBadge" class="mon-notif-badge" style="display:none;">0</span>
+      </button>
       <button type="button" class="mon-desktop-switch-btn mon-print-hide" onclick="event.stopPropagation(); setMonViewMode('desktop')" title="Open Desktop Dashboard">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
           <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
@@ -2467,6 +2584,15 @@ document.addEventListener("DOMContentLoaded", () => {
         </svg>
         <span>Desktop</span>
       </button>
+    </div>
+<div class="mon-mob-unit-bar mon-print-hide">
+      <span class="mon-mob-unit-ico">🏭</span>
+      <select id="monMobUnitSelect" onchange="setMonActiveUnit(this.value)" title="Filter by Factory Unit"></select>
+      <button type="button" class="mon-mob-unit-btn" onclick="openMonAnalyticsModal()" title="Analytics &amp; Reports">📈 Analytics</button>
+      <button type="button" class="mon-mob-unit-btn" onclick="openMonUnitsOverviewModal()" title="All Units Overview">📊 Units</button>
+      <button type="button" class="mon-mob-unit-btn" onclick="openMonBackupModal()" title="Backup &amp; Restore">💾</button>
+      <button type="button" class="mon-mob-unit-btn" onclick="openMonSettingsHubModal()" title="Monitoring Settings">⚙️</button>
+      <button type="button" class="mon-mob-unit-btn" onclick="openMonUnitsManager()" title="Manage Units">⚙️</button>
     </div>
 
     <div class="mon-kpi-grid">
@@ -2511,27 +2637,68 @@ document.addEventListener("DOMContentLoaded", () => {
             <input id="monTitle" type="text" placeholder="e.g. Earth Pit Resistance Test / MCCB Replacement">
           </div>
 
+          <div class="full">
+            <label for="monDescription">Description (Optional)</label>
+            <input id="monDescription" type="text" placeholder="Work scope, instructions or checklist details...">
+          </div>
+
           <div>
-            <label for="monStatus">Category / Status *</label>
+            <label for="monStatus">Status *</label>
             <select id="monStatus">
               <option value="wip">Work in Progress</option>
               <option value="pending">Pending Tasks</option>
+              <option value="on_hold">On Hold</option>
               <option value="completed">Completed (Done)</option>
             </select>
           </div>
 
           <div>
-            <label for="monLocation">Site / Panel / Location</label>
-            <input id="monLocation" type="text" placeholder="e.g. Main LT Panel / Building A">
+            <label for="monCategory">Category</label>
+            <select id="monCategory">
+              <option value="testing">Testing Schedule</option>
+              <option value="audit">Audit &amp; Compliance</option>
+              <option value="maintenance">PM / Inspection</option>
+              <option value="electrical">Electrical Safety</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="monAssignedTo">Assigned Person</label>
+            <input id="monAssignedTo" type="text" placeholder="e.g. Engr. Rahim / Electrician">
+          </div>
+
+          <div>
+             <div>
+            <label for="monUnit">Factory Unit</label>
+            <select id="monUnit"></select>
+          </div>
+
+          <div>
+            <label for="monLocation">Panel / Floor / Location</label>
+            <input id="monLocation" type="text" placeholder="e.g. Main LT Panel / 2nd Floor">
+          </div>
+            <label for="monLocation">Department / Unit / Panel</label>
+            <input id="monLocation" type="text" placeholder="e.g. KPL Unit-1 / Main LT Panel">
           </div>
 
           <div>
             <label for="monPriority">Priority</label>
             <select id="monPriority">
-              <option value="Normal" selected>Normal</option>
-              <option value="High">High</option>
               <option value="Urgent">Urgent</option>
+              <option value="High">High</option>
+              <option value="Normal" selected>Normal</option>
+              <option value="Low">Low</option>
             </select>
+          </div>
+
+          <div>
+            <label for="monProgress">Progress (%)</label>
+            <input id="monProgress" type="number" min="0" max="100" value="0" placeholder="0 - 100">
+          </div>
+
+          <div>
+            <label for="monStartDate">Start Date</label>
+            <input id="monStartDate" type="date">
           </div>
 
           <div>
@@ -2558,10 +2725,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
         <div class="mon-print-hide" style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
           <input id="monSearchInput" type="text" placeholder="Search..." oninput="renderMonDashboard()" style="height:32px; width:125px; font-size:11.5px; padding:0 8px;">
-          <select id="monFilterSelect" onchange="setMonFilter(this.value)" style="height:32px; width:auto; font-size:11px; padding:0 6px;">
-            <option value="all_tasks">Tasks (WIP + Pending)</option>
+         <select id="monFilterSelect" onchange="setMonFilter(this.value)" style="height:32px; width:auto; font-size:11px; padding:0 6px;">
+            <option value="all_tasks">Tasks (WIP + Pending + Hold)</option>
             <option value="wip">Work in Progress</option>
             <option value="pending">Pending Tasks</option>
+            <option value="on_hold">On Hold</option>
+            <option value="overdue">Overdue (Expired)</option>
             <option value="completed">Completed</option>
             <option value="all_items">Show Everything</option>
           </select>
@@ -2608,34 +2777,39 @@ document.addEventListener("DOMContentLoaded", () => {
           <span class="mon-dt-ico">🏠</span><span>Dashboard</span>
         </button>
         <button type="button" class="mon-dt-nav-btn" onclick="monDtScrollTo('monDtAuditSection', this); toggleMonDtSidebar(false);">
-          <span class="mon-dt-ico">📋</span><span>Audit Reports / Testing</span>
+          <span class="mon-dt-ico">📋</span><span>Audit &amp; Testing</span>
         </button>
         <button type="button" class="mon-dt-nav-btn" onclick="monDtScrollTo('monDtTasksSection', this); toggleMonDtSidebar(false);">
-          <span class="mon-dt-ico">✅</span><span>Task &amp; Work Tracker</span>
+          <span class="mon-dt-ico">✅</span><span>Task Manager</span>
         </button>
-        <button type="button" class="mon-dt-nav-btn" onclick="toggleMonDtSidebar(false); openMonDtAuditModal();">
-          <span class="mon-dt-ico">🛡️</span><span>＋ Add Audit Report</span>
+        <button type="button" class="mon-dt-nav-btn" onclick="toggleMonDtSidebar(false); openMonAdvCalendar('month');">
+          <span class="mon-dt-ico">📅</span><span>Calendar &amp; Schedule</span>
         </button>
-        <button type="button" class="mon-dt-nav-btn" onclick="toggleMonDtSidebar(false); openMonDtTaskModal();">
-          <span class="mon-dt-ico">➕</span><span>＋ Add New Task</span>
+        <button type="button" class="mon-dt-nav-btn" onclick="toggleMonDtSidebar(false); openMonAnalyticsModal();">
+          <span class="mon-dt-ico">📈</span><span>Analytics &amp; Reports</span>
         </button>
-        <button type="button" class="mon-dt-nav-btn" onclick="toggleMonDtSidebar(false); monExportPDF();">
-          <span class="mon-dt-ico">📄</span><span>Export PDF Report</span>
+        <button type="button" class="mon-dt-nav-btn" onclick="toggleMonDtSidebar(false); toggleMonNotifPanel(true);">
+          <span class="mon-dt-ico">🔔</span><span>Notifications</span>
+          <span id="monSideNotifBadge" class="mon-notif-side-badge" style="display:none;">0</span>
         </button>
-        <button type="button" class="mon-dt-nav-btn" onclick="toggleMonDtSidebar(false); openHomeModal('settings');">
-          <span class="mon-dt-ico">⚙️</span><span>Settings &amp; Cloud Sync</span>
+        <button type="button" class="mon-dt-nav-btn" onclick="toggleMonDtSidebar(false); openMonActivityLogModal();">
+          <span class="mon-dt-ico">🕘</span><span>Activity Log</span>
         </button>
-        <button type="button" class="mon-dt-nav-btn" onclick="toggleMonDtSidebar(false); setMonViewMode('mobile');">
-          <span class="mon-dt-ico">📱</span><span>Switch to Mobile UI</span>
-        </button>
-        <button type="button" class="mon-dt-nav-btn" onclick="toggleMonDtSidebar(false); backFromMonitoring();">
-          <span class="mon-dt-ico">↩️</span><span>Back to Hub</span>
+        <button type="button" class="mon-dt-nav-btn" onclick="toggleMonDtSidebar(false); openMonSettingsHubModal();">
+          <span class="mon-dt-ico">⚙️</span><span>Settings</span>
         </button>
       </nav>
 
       <div class="mon-dt-sidebar-foot">
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-bottom:8px;">
+          <button type="button" class="mon-dt-side-mini" onclick="toggleMonDtSidebar(false); openMonBackupModal();">💾 Backup</button>
+          <button type="button" class="mon-dt-side-mini" onclick="toggleMonDtSidebar(false); monExportPDF();">📄 PDF</button>
+          <button type="button" class="mon-dt-side-mini" onclick="toggleMonDtSidebar(false); setMonViewMode('mobile');">📱 Mobile</button>
+          <button type="button" class="mon-dt-side-mini" onclick="toggleMonDtSidebar(false); backFromMonitoring();">↩️ Exit</button>
+        </div>
         <em>Smarter Audit. Better Compliance.</em>
       </div>
+        
     </aside>
 
     <div class="mon-dt-shell">
@@ -2653,6 +2827,20 @@ document.addEventListener("DOMContentLoaded", () => {
           </div>
 
           <div class="mon-dt-top-right">
+            <div class="mon-dt-gsearch-wrap">
+              <span>🔍</span>
+              <input id="monDtGlobalSearch" type="text" placeholder="Quick search reports &amp; tasks..." oninput="renderMonDesktopDashboard()">
+              <button type="button" id="monDtGlobalClear" onclick="clearMonDtGlobalSearch()" title="Clear Search" style="display:none;">×</button>
+            </div>
+              <div class="mon-dt-unit-wrap">
+              <span>🏭</span>
+              <select id="monDtUnitSelect" onchange="setMonActiveUnit(this.value)" title="Filter by Factory Unit"></select>
+              <button type="button" class="mon-dt-unit-mgr-btn" onclick="openMonUnitsManager()" title="Manage Units">⚙️</button>
+            </div>
+            <button type="button" id="monDtNotifBtn" class="mon-notif-bell-btn mon-print-hide" onclick="event.stopPropagation(); toggleMonNotifPanel();" title="Notification Center">
+              <span>🔔</span>
+              <span id="monDtNotifBadge" class="mon-notif-badge" style="display:none;">0</span>
+            </button>
             <span id="monDtOnlinePill" class="mon-dt-online-pill" onclick="openHomeModal('settings')" title="Cloud Sync Settings">● System Online</span>
             <span id="monDtClock" class="mon-dt-clock">—</span>
             <button type="button" id="monDtUserPill" class="mon-dt-user-pill" onclick="openMonDtNameModal()" title="Click to edit Name / Company">
@@ -2753,7 +2941,8 @@ document.addEventListener("DOMContentLoaded", () => {
               <svg class="mon-dt-kpi-wave" viewBox="0 0 120 44" preserveAspectRatio="none"><path d="M0 36 Q 30 16, 60 28 T 120 8 L 120 44 L 0 44 Z" fill="currentColor" opacity="0.08"/></svg>
             </div>
           </div>
-
+ <!-- ALL UNITS OVERVIEW STRIP -->
+          <div id="monDtUnitsStrip" class="mon-dt-units-strip mon-print-hide"></div>
           <!-- ROW 3: AUDIT OVERVIEW | TASK OVERVIEW | AUDIT CALENDAR -->
           <div class="mon-dt-mid-3grid mon-print-hide">
             <!-- 1. Audit Overview -->
@@ -2826,7 +3015,10 @@ document.addEventListener("DOMContentLoaded", () => {
             <div class="mon-dt-card">
               <div class="mon-dt-card-head" style="margin-bottom:6px;">
                 <div class="mon-dt-card-title">📅 Audit Calendar</div>
-                <button type="button" class="mon-dt-link-btn" onclick="monDtCalGoToday()">Today</button>
+                <div style="display:flex; align-items:center; gap:8px;">
+                  <button type="button" class="mon-dt-link-btn" onclick="monDtCalGoToday()">Today</button>
+                  <button type="button" class="mon-dt-link-btn" onclick="openMonAdvCalendar('month')" title="Open Advanced Calendar">⤢ Full</button>
+                </div>
               </div>
               <div class="mon-dt-cal-nav">
                 <button type="button" onclick="monDtCalShift(-1)">‹</button>
@@ -2888,10 +3080,11 @@ document.addEventListener("DOMContentLoaded", () => {
                 <div class="mon-dt-card-title">📌 Task &amp; Work Tracker <span id="monDtTasksCountBadge" class="mon-dt-count-pill">0</span></div>
                 <div class="mon-dt-toolbar mon-print-hide">
                   <input id="monDtTaskSearch" type="text" placeholder="Search..." oninput="renderMonDesktopDashboard()">
-                  <select id="monDtTaskFilter" onchange="setMonFilter(this.value)">
-                    <option value="all_tasks">WIP + Pending</option>
+                 <select id="monDtTaskFilter" onchange="setMonFilter(this.value)">
+                    <option value="all_tasks">WIP + Pending + Hold</option>
                     <option value="wip">Work in Progress</option>
                     <option value="pending">Pending Tasks</option>
+                    <option value="on_hold">On Hold</option>
                     <option value="overdue">Expired</option>
                     <option value="completed">Completed</option>
                     <option value="all_items">Show All</option>
@@ -2934,6 +3127,160 @@ document.addEventListener("DOMContentLoaded", () => {
     </div><!-- /.mon-dt-shell -->
   </div><!-- /#monDesktopWrap -->
 
+<!-- SMART NOTIFICATION CENTER PANEL (MOBILE + DESKTOP) -->
+  <div id="monNotifBackdrop" class="mon-notif-backdrop mon-print-hide" onclick="toggleMonNotifPanel(false)"></div>
+  <aside id="monNotifPanel" class="mon-notif-panel mon-print-hide" aria-label="Notification Center">
+    <div class="mon-notif-head">
+      <div class="mon-notif-title-wrap">
+        <strong>🔔 Notifications</strong>
+        <span id="monNotifUnreadPill" class="mon-notif-unread-pill">0 Unread</span>
+      </div>
+      <div class="mon-notif-head-actions">
+        <button type="button" onclick="markAllMonNotifsRead()" title="Mark all as read">✓ Read All</button>
+        <button type="button" onclick="openMonNotifSettingsModal()" title="Notification Settings">⚙️</button>
+        <button type="button" onclick="toggleMonNotifPanel(false)" title="Close">×</button>
+      </div>
+    </div>
+
+    <div class="mon-notif-tabs">
+      <button type="button" class="mon-notif-tab active" data-tab="all" onclick="setMonNotifTab('all')">All</button>
+      <button type="button" class="mon-notif-tab" data-tab="unread" onclick="setMonNotifTab('unread')">Unread</button>
+      <button type="button" class="mon-notif-tab" data-tab="audit" onclick="setMonNotifTab('audit')">Audit</button>
+      <button type="button" class="mon-notif-tab" data-tab="task" onclick="setMonNotifTab('task')">Tasks</button>
+    </div>
+
+    <div id="monNotifList" class="mon-notif-list"></div>
+  </aside>
+
+  <!-- ADVANCED AUDIT CALENDAR MODAL (MONTH / WEEK / AGENDA) -->
+  <div id="monAdvCalModal" class="mon-adv-cal-backdrop mon-print-hide" onclick="if(event.target===this) closeMonAdvCalendar()">
+    <div class="mon-adv-cal-box">
+      <div class="mon-adv-cal-head">
+        <div class="mon-adv-cal-head-left">
+          <h3>📅 Audit &amp; Testing Calendar</h3>
+          <div class="mon-adv-cal-views">
+            <button type="button" class="mon-adv-view-btn active" data-view="month" onclick="setMonAdvCalView('month')">Month</button>
+            <button type="button" class="mon-adv-view-btn" data-view="week" onclick="setMonAdvCalView('week')">Week</button>
+            <button type="button" class="mon-adv-view-btn" data-view="agenda" onclick="setMonAdvCalView('agenda')">Daily / Agenda</button>
+          </div>
+        </div>
+        <div class="mon-adv-cal-head-right">
+          <button type="button" class="mon-dt-btn green" onclick="openMonScheduleModal('', monAdvCalSelectedDate)">＋ Schedule</button>
+          <button type="button" class="home-modal-close" onclick="closeMonAdvCalendar()">×</button>
+        </div>
+      </div>
+
+      <div class="mon-adv-cal-toolbar">
+        <div class="mon-adv-cal-nav">
+          <button type="button" onclick="shiftMonAdvCal(-1)">‹</button>
+          <strong id="monAdvCalRangeLabel">December 2026</strong>
+          <button type="button" onclick="shiftMonAdvCal(1)">›</button>
+          <button type="button" class="mon-dt-btn sec" onclick="goTodayMonAdvCal()">Today</button>
+        </div>
+ <div class="mon-adv-cal-unit-wrap">
+          <select id="monAdvCalUnitSelect" onchange="setMonActiveUnit(this.value)" title="Calendar Unit Filter"></select>
+        </div>
+        <div class="mon-adv-cal-filters">
+          <button type="button" class="mon-adv-chip active" data-cat="all" onclick="setMonAdvCalFilter('all')">All</button>
+          <button type="button" class="mon-adv-chip" data-cat="audit" onclick="setMonAdvCalFilter('audit')">Audit Expiry</button>
+          <button type="button" class="mon-adv-chip" data-cat="retest" onclick="setMonAdvCalFilter('retest')">Retest</button>
+          <button type="button" class="mon-adv-chip" data-cat="testing" onclick="setMonAdvCalFilter('testing')">Testing</button>
+          <button type="button" class="mon-adv-chip" data-cat="task" onclick="setMonAdvCalFilter('task')">Tasks</button>
+        </div>
+      </div>
+
+      <div class="mon-adv-cal-legend">
+        <span><i class="c-dot c-red"></i> Expired / Overdue</span>
+        <span><i class="c-dot c-amber"></i> Due Soon / Retest</span>
+        <span><i class="c-dot c-purple"></i> Testing Schedule</span>
+        <span><i class="c-dot c-blue"></i> Task Deadline</span>
+        <span><i class="c-dot c-green"></i> Valid / Done</span>
+      </div>
+
+      <div id="monAdvCalBody" class="mon-adv-cal-body"></div>
+      <div id="monAdvCalDayPanel" class="mon-adv-cal-daypanel"></div>
+    </div>
+  </div>
+<!-- ADVANCED ANALYTICS & REPORTS MODAL -->
+  <div id="monAnalyticsModal" class="mon-adv-cal-backdrop mon-print-hide-bg" onclick="if(event.target===this) closeMonAnalyticsModal()">
+    <div class="mon-adv-cal-box mon-an-box">
+      <div class="mon-adv-cal-head">
+        <div class="mon-adv-cal-head-left">
+          <h3>📈 Advanced Analytics &amp; Reports</h3>
+          <span id="monAnScopeBadge" class="mon-dt-count-pill">All Units • 2026</span>
+        </div>
+        <div class="mon-adv-cal-head-right">
+          <button type="button" class="mon-dt-btn sec" onclick="exportMonAnalyticsCSV()">📥 CSV</button>
+          <button type="button" class="mon-dt-btn blue" onclick="printMonAnalyticsPDF()">📄 Export PDF</button>
+          <button type="button" class="home-modal-close" onclick="closeMonAnalyticsModal()">×</button>
+        </div>
+      </div>
+
+      <div class="mon-an-toolbar">
+        <div>
+          <label for="monAnUnitSelect">Factory Unit</label>
+          <select id="monAnUnitSelect" onchange="onMonAnalyticsFilterChange()"></select>
+        </div>
+        <div>
+          <label for="monAnYearSelect">Year</label>
+          <select id="monAnYearSelect" onchange="renderMonAnalyticsModal()"></select>
+        </div>
+        <div>
+          <label for="monAnMonthSelect">Month</label>
+          <select id="monAnMonthSelect" onchange="renderMonAnalyticsModal()"></select>
+        </div>
+      </div>
+
+      <div id="monAnBody" class="mon-an-body"></div>
+    </div>
+  </div>
+<!-- BACKUP & RESTORE MODAL -->
+  <div id="monBackupModal" class="mon-adv-cal-backdrop mon-print-hide" onclick="if(event.target===this) closeMonBackupModal()">
+    <div class="mon-adv-cal-box mon-bk-box">
+      <div class="mon-adv-cal-head">
+        <div class="mon-adv-cal-head-left">
+          <h3>💾 Backup, Restore &amp; Cloud Sync</h3>
+        </div>
+        <div class="mon-adv-cal-head-right">
+          <button type="button" class="home-modal-close" onclick="closeMonBackupModal()">×</button>
+        </div>
+      </div>
+      <div id="monBackupBody" class="mon-an-body"></div>
+    </div>
+  </div>
+
+</section>
+
+<!-- ACTIVITY LOG MODAL -->
+  <div id="monActLogModal" class="mon-adv-cal-backdrop mon-print-hide" onclick="if(event.target===this) closeMonActivityLogModal()">
+    <div class="mon-adv-cal-box mon-actlog-box">
+      <div class="mon-adv-cal-head">
+        <div class="mon-adv-cal-head-left">
+          <h3>🕘 System Activity Log</h3>
+          <span id="monActLogCountPill" class="mon-dt-count-pill">0 Events</span>
+        </div>
+        <div class="mon-adv-cal-head-right">
+          <button type="button" class="mon-dt-btn sec" onclick="exportMonActivityLogCSV()">📥 CSV</button>
+          <button type="button" class="mon-dt-btn sec" style="color:#dc2626;" onclick="clearMonActivityLog()">🗑️ Clear</button>
+          <button type="button" class="home-modal-close" onclick="closeMonActivityLogModal()">×</button>
+        </div>
+      </div>
+
+      <div class="mon-actlog-toolbar">
+        <input id="monActLogSearch" type="text" placeholder="Search record, user, or action..." oninput="renderMonActivityLogModal()">
+        <select id="monActLogFilter" onchange="renderMonActivityLogModal()">
+          <option value="all">All Activities</option>
+          <option value="report">Audit Reports (Add / Update / Renew)</option>
+          <option value="task">Tasks (Create / Assign / Complete)</option>
+          <option value="deadline">Deadline Changes</option>
+          <option value="document">Document Uploads</option>
+          <option value="deleted">Deleted Records</option>
+        </select>
+      </div>
+
+      <div id="monActLogList" class="mon-actlog-list"></div>
+    </div>
+  </div>
   <!-- DESKTOP ADD/EDIT MODAL -->
   <div id="monDtModal" class="mon-dt-modal-backdrop" onclick="if(event.target===this) closeMonDtModal()">
     <div class="mon-dt-modal-box">
@@ -2945,7 +3292,7 @@ document.addEventListener("DOMContentLoaded", () => {
     </div>
   </div>
 
-</section>
+
 </div><!-- /.app -->
 
 <!-- =========================================================
@@ -2964,3 +3311,14 @@ document.addEventListener("DOMContentLoaded", () => {
 <script defer src="/_vercel/insights/script.js"></script>
 </body>
 </html>
+
+<!-- Vercel Analytics (Only loads on live server, not localhost) -->
+<script>
+  window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+  if (!['127.0.0.1', 'localhost'].includes(location.hostname)) {
+    const s = document.createElement('script');
+    s.defer = true;
+    s.src = '/_vercel/insights/script.js';
+    document.head.appendChild(s);
+  }
+</script>
