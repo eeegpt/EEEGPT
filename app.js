@@ -1530,6 +1530,11 @@ function hideAllPages() {
    'pfiPage',
     'substationToolPage',
     'upsPage',
+    'acPage',
+    'txLoadPage',
+    'genSizingPage',
+    'luxPage',
+    'earthingPage',
    'electronicsPage',
     'automationPage',
     'simulationLabPage',
@@ -3006,6 +3011,32 @@ window.addEventListener('popstate', function () {
     calculateUps();
     return;
   }
+  if (state && state.page === 'ac') {
+    document.getElementById('acPage').classList.add('on');
+    if (typeof calculateAcLoad === 'function') calculateAcLoad();
+    return;
+  }
+  if (state && state.page === 'txLoad') {
+    document.getElementById('txLoadPage').classList.add('on');
+    if (typeof populateTxPresets === 'function') populateTxPresets();
+    if (typeof calculateTxLoading === 'function') calculateTxLoading();
+    return;
+  }
+  if (state && state.page === 'genSizing') {
+    document.getElementById('genSizingPage').classList.add('on');
+    if (typeof calculateGenSizing === 'function') calculateGenSizing();
+    return;
+  }
+  if (state && state.page === 'lux') {
+    document.getElementById('luxPage').classList.add('on');
+    if (typeof calculateLux === 'function') calculateLux();
+    return;
+  }
+  if (state && state.page === 'earthing') {
+    document.getElementById('earthingPage').classList.add('on');
+    if (typeof calculateEarthing === 'function') calculateEarthing();
+    return;
+  }
   if (state && state.page === 'electronics') {
     document.getElementById('electronicsPage').classList.add('on');
     return;
@@ -3103,6 +3134,21 @@ function openHomeModal(type) {
         </button>
         <button class="tool" onclick="closeHomeModal(); showUpsCalculator();">
           <span class="tool-icon">🔌</span><span><b>IPS / UPS Backup</b><small>Battery Time &amp; VA Sizing</small></span>
+        </button>
+        <button class="tool" onclick="closeHomeModal(); showAcCalculator();">
+          <span class="tool-icon">❄️</span><span><b>AC Capacity &amp; Cooling</b><small>ASHRAE Heat Load • BTU/hr &amp; Ton</small></span>
+        </button>
+        <button class="tool" onclick="closeHomeModal(); showTxLoadingCalculator();">
+          <span class="tool-icon">⚖️</span><span><b>Transformer Loading</b><small>% Loading • Remaining kVA • Alert</small></span>
+        </button>
+        <button class="tool" onclick="closeHomeModal(); showGenSizingCalculator();">
+          <span class="tool-icon">⚡</span><span><b>Generator Sizing</b><small>Motor Starting • Sequence • BNBC</small></span>
+        </button>
+        <button class="tool" onclick="closeHomeModal(); showLuxCalculator();">
+          <span class="tool-icon">💡</span><span><b>Lighting / Lux Calculator</b><small>BNBC Lumen Method • Grid Layout</small></span>
+        </button>
+        <button class="tool" onclick="closeHomeModal(); showEarthingCalculator();">
+          <span class="tool-icon">⏚</span><span><b>Earthing Calculator</b><small>Resistance • BS 7430 • BNBC ECC</small></span>
         </button>
       <button class="tool" onclick="closeHomeModal(); showAuditReminder();">
           <span class="tool-icon">📅</span><span><b>Audit Report Reminder</b><small>Expiry &amp; Red Alert Tracker</small></span>
@@ -3208,6 +3254,53 @@ function openHomeModal(type) {
         </div>
       </details>
 
+      <details class="about-tool-item">
+        <summary>1.8 AC Capacity &amp; Room Cooling</summary>
+        <div class="about-tool-body">
+          <strong>কাজ:</strong> রুমের মাপ, ছাদ, দেয়াল, জানালা, মানুষ ও যন্ত্রপাতির হিট লোড হিসাব করে সঠিক AC টনেজ (BTU/hr, Ton ও আনুমানিক বিদ্যুৎ খরচ) নির্ণয়।<br>
+          <strong>ব্যবহার:</strong> দ্রুত ধারণার জন্য <em>Quick Estimate</em> এবং সঠিক ইঞ্জিনিয়ারিং সিলেকশনের জন্য <em>Detailed Heat Load</em> ট্যাব ব্যবহার করুন।<br>
+          <strong>রেফারেন্স:</strong> ASHRAE Handbook — Fundamentals &amp; BNBC 2020 Part VIII Chapter 2।<br>
+          <button type="button" class="about-tool-open" onclick="closeHomeModal(); showAcCalculator();">Open AC Calculator →</button>
+        </div>
+      </details>
+
+      <details class="about-tool-item">
+        <summary>1.9 Transformer Loading Calculator</summary>
+        <div class="about-tool-body">
+          <strong>কাজ:</strong> বিদ্যমান 1-Phase বা 3-Phase ট্রান্সফরমারের প্রকৃত লোডিং %, অবশিষ্ট kVA/kW/Ampere ক্ষমতা ও ওভারলোড অ্যালার্ট নির্ণয়।<br>
+          <strong>ব্যবহার:</strong> ট্রান্সফরমারের kVA, ভোল্টেজ, বর্তমান লোড (kW, kVA বা ক্ল্যাম্প-মিটারের Ampere) ও Power Factor দিলে নিরাপদ লোড হেডরুম ও PFI অপটিমাইজেশন দেখাবে।<br>
+          <strong>রেফারেন্স:</strong> IEC 60076-7, IEEE C57.91, BNBC 2020 &amp; RSC Sec 10.5–10.6।<br>
+          <button type="button" class="about-tool-open" onclick="closeHomeModal(); showTxLoadingCalculator();">Open Transformer Loading →</button>
+        </div>
+      </details>
+
+      <details class="about-tool-item">
+        <summary>1.10 Generator Sizing Calculator</summary>
+        <div class="about-tool-body">
+          <strong>কাজ:</strong> কানেক্টেড লোড, ডাইভার্সিটি ফ্যাক্টর এবং একাধিক মোটরের স্টার্টিং মেথড (DOL, Star-Delta, Soft-Starter, VFD) ও সিকোয়েন্স অনুযায়ী সঠিক জেনারেটর kVA নির্ণয়।<br>
+          <strong>BNBC ও RSC রুলস:</strong> Table 8.1.24 ন্যূনতম রুম এরিয়া, RSC Sec 10.8.7 (1.25× ATS), Sec 10.8.2 (ডুয়েল আর্থিং) ও Sec 3.4.2.1.3 (≤2,500 L ফুয়েল ও ২-ঘণ্টা সেপারেশন) অটোমেটিক দেখায়।<br>
+          <button type="button" class="about-tool-open" onclick="closeHomeModal(); showGenSizingCalculator();">Open Generator Sizing →</button>
+        </div>
+      </details>
+
+      <details class="about-tool-item">
+        <summary>1.11 Lighting / Lux Calculator</summary>
+        <div class="about-tool-body">
+          <strong>কাজ:</strong> রুমের মাপ, প্রয়োজনীয় Lux লেভেল, লুমিনেয়ারের Lumen ও UF/MF অনুযায়ী কয়টি লাইট লাগবে, সিমেট্রিক গ্রিড (Rows × Cols) এবং স্পেসিং নির্ণয়।<br>
+          <strong>BNBC ও RSC রুলস:</strong> BNBC 2020 Part VIII Sec 1.2.3.1 (Lumen Method) ও Tables 8.1.5–8.1.14 এবং RSC Sec 10.12 (Egress) / 10.15 (Warehouse Enclosure)।<br>
+          <button type="button" class="about-tool-open" onclick="closeHomeModal(); showLuxCalculator();">Open Lighting / Lux →</button>
+        </div>
+      </details>
+
+      <details class="about-tool-item">
+        <summary>1.12 Earthing Calculator</summary>
+        <div class="about-tool-body">
+          <strong>কাজ:</strong> Copper Rod, GI Pipe ও Plate ইলেকট্রোডের তাত্ত্বিক আর্থ রেজিস্ট্যান্স (প্যারালাল স্পেসিংসহ) এবং BNBC Table 8.1.26 ও ফল্ট কারেন্ট অনুযায়ী আর্থিং কন্ডাক্টর সাইজ নির্ণয়।<br>
+          <strong>নোট:</strong> সাইটে আসল আর্থ রেজিস্ট্যান্স নিশ্চিত করতে অবশ্যই ক্যালিব্রেটেড Earth Tester দিয়ে পরীক্ষা করতে হবে।<br>
+          <button type="button" class="about-tool-open" onclick="closeHomeModal(); showEarthingCalculator();">Open Earthing Calculator →</button>
+        </div>
+      </details>
+      
       <!-- CATEGORY 2: AUDIT & STANDARDIZATION -->
       <div class="about-cat-head">2. 📋 Audit &amp; Standardization (2)</div>
 
@@ -3358,6 +3451,16 @@ document.addEventListener('click', function (e) {
     gtag('event', 'open_substation_tool', { tool_name: 'Substation & Fault Sizing' });
   } else if (action.includes('showUpsCalculator')) {
     gtag('event', 'open_ups_calculator', { tool_name: 'IPS/UPS Backup' });
+    } else if (action.includes('showAcCalculator')) {
+    gtag('event', 'open_ac_calculator', { tool_name: 'AC Capacity & Room Cooling' });
+    } else if (action.includes('showTxLoadingCalculator')) {
+    gtag('event', 'open_tx_loading', { tool_name: 'Transformer Loading Calculator' });
+  } else if (action.includes('showGenSizingCalculator')) {
+    gtag('event', 'open_gen_sizing', { tool_name: 'Generator Sizing Calculator' });
+    } else if (action.includes('showLuxCalculator')) {
+    gtag('event', 'open_lux_calculator', { tool_name: 'Lighting / Lux Calculator' });
+    } else if (action.includes('showEarthingCalculator')) {
+    gtag('event', 'open_earthing_calculator', { tool_name: 'Earthing Calculator' });
   } else if (action.includes('showAuditReminder')) {
     gtag('event', 'open_audit_reminder', { tool_name: 'Audit Report Reminder' });
   } else if (action.includes('showAudit')) {

@@ -642,6 +642,46 @@ document.addEventListener("DOMContentLoaded", () => {
       </span>
     </button>
 
+    <button class="tool" onclick="showAcCalculator()">
+      <span class="tool-icon">❄️</span>
+      <span>
+        <b>AC Capacity &amp; Room Cooling</b>
+        <small>ASHRAE Heat Load • Quick Estimate • BTU/hr &amp; Ton</small>
+      </span>
+    </button>
+
+    <button class="tool" onclick="showTxLoadingCalculator()">
+      <span class="tool-icon">⚖️</span>
+      <span>
+        <b>Transformer Loading Calculator</b>
+        <small>% Loading • Remaining kVA • Overload Alert (1-Ph / 3-Ph)</small>
+      </span>
+    </button>
+
+<button class="tool" onclick="showGenSizingCalculator()">
+      <span class="tool-icon">⚡</span>
+      <span>
+        <b>Generator Sizing Calculator</b>
+        <small>Steady Load • Motor Starting Sequence • BNBC &amp; RSC</small>
+      </span>
+    </button>
+
+    <button class="tool" onclick="showLuxCalculator()">
+      <span class="tool-icon">💡</span>
+      <span>
+        <b>Lighting / Lux Calculator</b>
+        <small>BNBC 2020 Lumen Method • Fixture Count • Grid Layout</small>
+      </span>
+    </button>
+
+    <button class="tool" onclick="showEarthingCalculator()">
+      <span class="tool-icon">⏚</span>
+      <span>
+        <b>Earthing Calculator</b>
+        <small>Earth Resistance • BS 7430 • BNBC ECC &amp; RSC ≤1 Ω</small>
+      </span>
+    </button>
+
     <button class="tool" onclick="showUpsCalculator()">
       <span class="tool-icon">🔌</span>
       <span>
@@ -2049,6 +2089,846 @@ document.addEventListener("DOMContentLoaded", () => {
 </section>
 
 <!-- =========================================================
+     HTML: AC CAPACITY & ROOM COOLING CALCULATOR
+========================================================= -->
+<section class="page" id="acPage">
+  <div class="print-watermark" style="display:none;">
+    <img src="assets/android-icon.webp" alt="EEEGPT Watermark">
+  </div>
+
+  <div class="top" onclick="backFromElectricalTool()">
+    <img class="mini" src="assets/icon.webp" alt="EEEGPT">
+    <div>
+      <div class="title">AC Capacity &amp; Room Cooling</div>
+      <div class="sub">ASHRAE Heat Load • BNBC 2020 • BTU/hr &amp; Tonnage</div>
+    </div>
+  </div>
+
+  <div class="load-tabs" style="margin-bottom:14px;">
+    <button type="button" class="load-tab active" id="acModeDetailed" onclick="setAcMode('detailed')">
+      Detailed Heat Load
+    </button>
+    <button type="button" class="load-tab" id="acModeQuick" onclick="setAcMode('quick')">
+      Quick Estimate
+    </button>
+  </div>
+
+  <!-- MODE 1: DETAILED HEAT LOAD -->
+  <div id="acDetailedPanel">
+    <div class="card" style="margin-bottom:12px;">
+      <div class="label">01. ROOM GEOMETRY &amp; CLIMATE CONDITIONS</div>
+      <div class="ac-grid">
+        <div>
+          <label for="acDimUnit">Dimension Unit</label>
+          <select id="acDimUnit" onchange="onAcUnitChange()">
+            <option value="ft" selected>Feet (ft)</option>
+            <option value="m">Meters (m)</option>
+          </select>
+        </div>
+        <div>
+          <label for="acClimate">Design Climate Preset</label>
+          <select id="acClimate" onchange="calculateAcLoad()">
+            <option value="peak_bd" selected>BD Peak Summer (38°C / 24°C)</option>
+            <option value="humid_bd">BD Humid Monsoon (34°C / 24°C)</option>
+            <option value="precision">Server / Precision (38°C / 21°C)</option>
+            <option value="mild">Moderate Climate (32°C / 24°C)</option>
+          </select>
+        </div>
+        <div>
+          <label for="acLength">Room Length (<span class="ac-det-unit-lbl">ft</span>)</label>
+          <input id="acLength" type="number" min="0.1" step="any" value="14" oninput="calculateAcLoad()">
+        </div>
+        <div>
+          <label for="acWidth">Room Width (<span class="ac-det-unit-lbl">ft</span>)</label>
+          <input id="acWidth" type="number" min="0.1" step="any" value="12" oninput="calculateAcLoad()">
+        </div>
+        <div>
+          <label for="acHeight">Ceiling Height (<span class="ac-det-unit-lbl">ft</span>)</label>
+          <input id="acHeight" type="number" min="0.1" step="any" value="10" oninput="calculateAcLoad()">
+        </div>
+        <div>
+          <label for="acRoof">Roof / Floor Condition</label>
+          <select id="acRoof" onchange="calculateAcLoad()">
+            <option value="mid_cond" selected>Mid-Floor (Conditioned Above)</option>
+            <option value="mid_uncond">Mid-Floor (Unconditioned Above)</option>
+            <option value="top_ins">Top Floor (Insulated / False Ceiling)</option>
+            <option value="top_bare">Top Floor (Bare Concrete Roof)</option>
+            <option value="metal_tin">Tin / Metal Sheet Roof</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:12px;">
+      <div class="label">02. EXTERIOR WALLS, SUN EXPOSURE &amp; WINDOWS</div>
+      <div class="ac-grid">
+        <div>
+          <label for="acWallCount">Exposed Exterior Walls</label>
+          <select id="acWallCount" onchange="calculateAcLoad()">
+            <option value="1">1 Wall (Interior Zone)</option>
+            <option value="2" selected>2 Walls (Corner — Typical)</option>
+            <option value="3">3 Walls Exposed</option>
+            <option value="4">4 Walls (Standalone Room)</option>
+          </select>
+        </div>
+        <div>
+          <label for="acWallMat">Wall Construction</label>
+          <select id="acWallMat" onchange="calculateAcLoad()">
+            <option value="brick" selected>Standard Brick (Plastered)</option>
+            <option value="curtain">Glass Curtain / Light Partition</option>
+            <option value="insulated">Insulated / Cavity Wall</option>
+          </select>
+        </div>
+        <div>
+          <label for="acSun">Sun Exposure</label>
+          <select id="acSun" onchange="calculateAcLoad()">
+            <option value="shaded">Shaded / North-Facing</option>
+            <option value="moderate" selected>Moderate (East / South)</option>
+            <option value="heavy">Heavy Direct Sun (West / SW)</option>
+          </select>
+        </div>
+        <div>
+          <label for="acGlassType">Window Glass &amp; Shading</label>
+          <select id="acGlassType" onchange="calculateAcLoad()">
+            <option value="clear_curtain" selected>Single Glass + Curtains/Blinds</option>
+            <option value="clear_none">Single Clear Glass (No Curtain)</option>
+            <option value="double_tinted">Double Glazed / Tinted Glass</option>
+          </select>
+        </div>
+        <div>
+          <label for="acWinQty">Number of Exterior Windows</label>
+          <input id="acWinQty" type="number" min="0" step="1" value="2" oninput="calculateAcLoad()">
+        </div>
+        <div class="ac-subpair">
+          <div>
+            <label for="acWinWidth">Win W (<span class="ac-det-unit-lbl">ft</span>)</label>
+            <input id="acWinWidth" type="number" min="0" step="any" value="4" oninput="calculateAcLoad()">
+          </div>
+          <div>
+            <label for="acWinHeight">Win H (<span class="ac-det-unit-lbl">ft</span>)</label>
+            <input id="acWinHeight" type="number" min="0" step="any" value="4" oninput="calculateAcLoad()">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:12px;">
+      <div class="label">03. OCCUPANTS, EQUIPMENT &amp; VENTILATION</div>
+      <div class="ac-grid">
+        <div>
+          <label for="acOccupants">Number of Occupants</label>
+          <input id="acOccupants" type="number" min="0" step="1" value="2" oninput="calculateAcLoad()">
+        </div>
+        <div>
+          <label for="acOccActivity">Occupant Activity</label>
+          <select id="acOccActivity" onchange="calculateAcLoad()">
+            <option value="seated" selected>Seated / Rest / Bedroom</option>
+            <option value="office">Office / Light Work</option>
+            <option value="moderate">Moderate Work / Shop / Factory</option>
+            <option value="heavy">Gym / Heavy Physical Work</option>
+          </select>
+        </div>
+        <div>
+          <label for="acLightWatt">Lighting Heat Load (Watts)</label>
+          <input id="acLightWatt" type="number" min="0" step="any" value="60" oninput="calculateAcLoad()">
+        </div>
+        <div>
+          <label for="acEquipWatt">Electrical Equipment Load (Watts)</label>
+          <input id="acEquipWatt" type="number" min="0" step="any" value="150" oninput="calculateAcLoad()">
+        </div>
+        <div>
+          <label for="acAch">Infiltration / Door Opening</label>
+          <select id="acAch" onchange="calculateAcLoad()">
+            <option value="0.5" selected>Tight / Sealed Room (0.5 ACH)</option>
+            <option value="1.0">Normal / Frequent Door (1.0 ACH)</option>
+            <option value="1.5">Commercial / Shop (1.5 ACH)</option>
+            <option value="2.0">High Fresh Air / Heavy Traffic (2.0 ACH)</option>
+          </select>
+        </div>
+        <div>
+          <label for="acSafetyPct">Design Safety Margin (%)</label>
+          <input id="acSafetyPct" type="number" min="0" max="30" step="1" value="10" oninput="calculateAcLoad()">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODE 2: QUICK ESTIMATE -->
+  <div id="acQuickPanel" class="hidden">
+    <div class="card" style="margin-bottom:12px;">
+      <div class="label">QUICK ROOM ESTIMATE (PRELIMINARY)</div>
+      <div class="ac-grid">
+        <div>
+          <label for="acQUnit">Dimension Unit</label>
+          <select id="acQUnit" onchange="onAcQuickUnitChange()">
+            <option value="ft" selected>Feet (ft)</option>
+            <option value="m">Meters (m)</option>
+          </select>
+        </div>
+        <div>
+          <label for="acQPreset">Room Cooling Intensity</label>
+          <select id="acQPreset" onchange="calculateAcLoad()">
+            <option value="75">Shaded / Mid-Floor Residential (75 BTU/ft²)</option>
+            <option value="85" selected>Standard Residential / Office (85 BTU/ft²)</option>
+            <option value="100">Hot / Top-Floor / Sunlit Shop (100 BTU/ft²)</option>
+          </select>
+        </div>
+        <div>
+          <label for="acQLength">Room Length (<span class="ac-q-unit-lbl">ft</span>)</label>
+          <input id="acQLength" type="number" min="0.1" step="any" value="15" oninput="calculateAcLoad()">
+        </div>
+        <div>
+          <label for="acQWidth">Room Width (<span class="ac-q-unit-lbl">ft</span>)</label>
+          <input id="acQWidth" type="number" min="0.1" step="any" value="12" oninput="calculateAcLoad()">
+        </div>
+        <div>
+          <label for="acQHeight">Ceiling Height (<span class="ac-q-unit-lbl">ft</span>)</label>
+          <input id="acQHeight" type="number" min="0.1" step="any" value="10" oninput="calculateAcLoad()">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="ac-actions mon-print-hide">
+    <button type="button" class="audit-btn-primary" onclick="calculateAcLoad()">❄️ Calculate Cooling Load</button>
+    <button type="button" class="audit-btn-sec" onclick="window.print()">🖨️ Print / Save PDF</button>
+    <button type="button" class="audit-btn-sec" onclick="resetAcCalculator()">Reset</button>
+  </div>
+
+  <!-- RESULTS -->
+  <div class="result" id="acResultPanel">
+    <div class="label">COOLING CAPACITY &amp; AC SELECTION</div>
+
+    <div class="ac-highlight-box">
+      <div class="ac-hl-k">RECOMMENDED STANDARD AC CAPACITY</div>
+      <div class="ac-hl-v" id="acRecUnit">—</div>
+      <div class="ac-hl-note" id="acRecNote">—</div>
+      <div class="ac-hl-req" id="acReqLoadLine">—</div>
+    </div>
+
+    <div class="ac-kpi-grid">
+      <div class="ac-kpi-card">
+        <small>ROOM FLOOR AREA</small>
+        <strong id="acResArea">—</strong>
+      </div>
+      <div class="ac-kpi-card">
+        <small>SENSIBLE / LATENT SPLIT</small>
+        <strong id="acResSplit">—</strong>
+      </div>
+      <div class="ac-kpi-card">
+        <small>MARGIN / HEIGHT FACTOR</small>
+        <strong id="acResMargin">—</strong>
+      </div>
+      <div class="ac-kpi-card">
+        <small>EST. ELECTRICAL DEMAND</small>
+        <strong id="acResElec">—</strong>
+        <span id="acResElecSub">—</span>
+      </div>
+    </div>
+
+    <div id="acStatusWarning" class="ac-warning-box" style="display:none;"></div>
+
+    <div id="acBreakdownWrap" class="ac-bd-wrap">
+      <div class="label" style="margin-top:12px;">HEAT LOAD COMPONENT BREAKDOWN</div>
+      <div class="audit-table-wrap" style="margin-top:6px;">
+        <table class="audit-table ac-bd-table">
+          <thead>
+            <tr>
+              <th>Heat Gain Source</th>
+              <th>Heat Type</th>
+              <th>BTU/hr</th>
+              <th>Share</th>
+            </tr>
+          </thead>
+          <tbody id="acBreakdownBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <details class="load-details" style="margin-top:12px;">
+      <summary>Calculation Breakdown, Standards &amp; Assumptions</summary>
+      <div id="acFormulaDetails" class="formula" style="padding-top:8px;">—</div>
+    </details>
+  </div>
+</section>
+
+<!-- =========================================================
+     HTML: TRANSFORMER LOADING CALCULATOR
+========================================================= -->
+<section class="page" id="txLoadPage">
+  <div class="print-watermark" style="display:none;">
+    <img src="assets/android-icon.webp" alt="EEEGPT Watermark">
+  </div>
+
+  <div class="top" onclick="backFromElectricalTool()">
+    <img class="mini" src="assets/icon.webp" alt="EEEGPT">
+    <div>
+      <div class="title">Transformer Loading</div>
+      <div class="sub">IEC 60076-7 • IEEE C57.91 • 1-Ph &amp; 3-Ph Capacity Check</div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom:12px;">
+    <div class="label">01. TRANSFORMER NAMEPLATE &amp; SUPPLY</div>
+    <div class="ac-grid">
+      <div>
+        <label for="txPhase">Phase Configuration</label>
+        <select id="txPhase" onchange="onTxPhaseChange()">
+          <option value="3" selected>Three Phase (3-Ph)</option>
+          <option value="1">Single Phase (1-Ph)</option>
+        </select>
+      </div>
+      <div>
+        <label for="txPresetSelect">Quick Standard Rating</label>
+        <select id="txPresetSelect" onchange="onTxPresetChange()"></select>
+      </div>
+      <div>
+        <label for="txRatedKva">Rated Capacity (kVA)</label>
+        <input id="txRatedKva" type="number" min="0.1" step="any" value="500" oninput="onTxCustomKvaInput()">
+      </div>
+      <div>
+        <label for="txRatedVolt">Rated Secondary Voltage (V)</label>
+        <input id="txRatedVolt" type="number" min="1" step="any" value="400" oninput="calculateTxLoading()">
+      </div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom:12px;">
+    <div class="label">02. ACTUAL MEASURED LOAD &amp; SAFE LIMIT</div>
+    <div class="ac-grid">
+      <div>
+        <label for="txLoadVal">Actual Load Value</label>
+        <input id="txLoadVal" type="number" min="0" step="any" value="340" oninput="calculateTxLoading()">
+      </div>
+      <div>
+        <label for="txLoadUnit">Load Unit</label>
+        <select id="txLoadUnit" class="unit" onchange="calculateTxLoading()">
+          <option value="kw" selected>kW (Active Power)</option>
+          <option value="kva">kVA (Apparent Power)</option>
+          <option value="amp">Ampere (A — Line Current)</option>
+        </select>
+      </div>
+      <div>
+        <label for="txPf">Power Factor (Cos φ)</label>
+        <input id="txPf" type="number" min="0.1" max="1" step="0.01" value="0.85" oninput="calculateTxLoading()">
+      </div>
+      <div>
+        <label for="txSafeLimitPct">Continuous Safe Limit (%)</label>
+        <input id="txSafeLimitPct" type="number" min="10" max="100" step="5" value="80" oninput="calculateTxLoading()">
+      </div>
+    </div>
+  </div>
+
+  <div class="ac-actions mon-print-hide">
+    <button type="button" class="audit-btn-primary" onclick="calculateTxLoading()">⚖️ Check Transformer Loading</button>
+    <button type="button" class="audit-btn-sec" onclick="window.print()">🖨️ Print / Save PDF</button>
+    <button type="button" class="audit-btn-sec" onclick="resetTxLoading()">Reset</button>
+  </div>
+
+  <div class="result" id="txResultPanel">
+    <div class="label">LOADING STATUS &amp; REMAINING CAPACITY</div>
+
+    <div id="txAlertBanner" class="tx-alert safe">—</div>
+
+    <div class="tx-gauge-box">
+      <div class="tx-gauge-head">
+        <div>
+          <small>TRANSFORMER PERCENTAGE LOADING</small>
+          <div class="tx-pct-val" id="txLoadingPct">—%</div>
+        </div>
+      </div>
+      <div class="tx-gauge-track">
+        <div id="txGaugeFill" class="tx-gauge-fill safe" style="width:0%;"></div>
+      </div>
+      <div class="tx-gauge-sub" id="txLoadingSub">—</div>
+    </div>
+
+    <div class="ac-kpi-grid">
+      <div class="ac-kpi-card">
+        <small>LOAD vs RATED CURRENT</small>
+        <strong id="txCurrentCompare">—</strong>
+        <span id="txCurrentNote">—</span>
+      </div>
+      <div class="ac-kpi-card">
+        <small>ACTIVE &amp; REACTIVE LOAD</small>
+        <strong id="txPowerBreakdown">—</strong>
+        <span id="txPowerNote">—</span>
+      </div>
+      <div class="ac-kpi-card">
+        <small>REMAINING CAPACITY (100%)</small>
+        <strong id="txRemNameplate">—</strong>
+        <span id="txRemNameplateSub">—</span>
+      </div>
+      <div class="ac-kpi-card">
+        <small>SAFE HEADROOM (LIMIT)</small>
+        <strong id="txRemSafe">—</strong>
+        <span id="txRemSafeSub">—</span>
+      </div>
+    </div>
+
+    <div id="txPfiTip" class="tx-pfi-tip hidden"></div>
+
+    <details class="load-details" style="margin-top:12px;">
+      <summary>Calculation Breakdown, Standards &amp; Assumptions</summary>
+      <div id="txFormulaDetails" class="formula" style="padding-top:8px;">—</div>
+    </details>
+  </div>
+</section>
+
+<!-- =========================================================
+     HTML: GENERATOR SIZING CALCULATOR
+========================================================= -->
+<section class="page" id="genSizingPage">
+  <div class="print-watermark" style="display:none;">
+    <img src="assets/android-icon.webp" alt="EEEGPT Watermark">
+  </div>
+
+  <div class="top" onclick="backFromElectricalTool()">
+    <img class="mini" src="assets/icon.webp" alt="EEEGPT">
+    <div>
+      <div class="title">Generator Sizing</div>
+      <div class="sub">Steady-State • Motor Starting Sequence • BNBC &amp; RSC</div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom:12px;">
+    <div class="label">01. BASE CONNECTED LOAD &amp; SYSTEM</div>
+    <div class="ac-grid">
+      <div>
+        <label for="genPhase">System Phase</label>
+        <select id="genPhase" onchange="onGenPhaseChange()">
+          <option value="3" selected>Three Phase (3-Ph)</option>
+          <option value="1">Single Phase (1-Ph)</option>
+        </select>
+      </div>
+      <div>
+        <label for="genVoltage">Supply Voltage (V)</label>
+        <input id="genVoltage" type="number" min="100" step="any" value="400" oninput="calculateGenSizing()">
+      </div>
+      <div>
+        <label for="genBaseKw">Base Connected Load (kW)</label>
+        <input id="genBaseKw" type="number" min="0" step="any" value="40" oninput="calculateGenSizing()">
+      </div>
+      <div>
+        <label for="genDiversity">Demand / Diversity Factor</label>
+        <select id="genDiversity" onchange="calculateGenSizing()">
+          <option value="1.00">1.00 (100% Continuous)</option>
+          <option value="0.85">0.85 (Commercial / Office)</option>
+          <option value="0.80" selected>0.80 (Standard Industrial)</option>
+          <option value="0.75">0.75 (BNBC Residential)</option>
+          <option value="0.70">0.70 (RSC Sec 10.5.1 Factory)</option>
+        </select>
+      </div>
+      <div>
+        <label for="genBasePf">Base Load Power Factor</label>
+        <input id="genBasePf" type="number" min="0.1" max="1" step="0.01" value="0.85" oninput="calculateGenSizing()">
+      </div>
+      <div class="ac-subpair">
+        <div>
+          <label for="genTargetPct">Target Load (%)</label>
+          <input id="genTargetPct" type="number" min="30" max="100" step="5" value="80" oninput="calculateGenSizing()">
+        </div>
+        <div>
+          <label for="genMaxDip">Max Dip (%)</label>
+          <input id="genMaxDip" type="number" min="5" max="35" step="1" value="15" oninput="calculateGenSizing()">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom:12px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
+      <div class="label" style="margin:0;">02. MOTOR STARTING LOADS &amp; SEQUENCE</div>
+      <button type="button" class="add-load" style="width:auto; margin:0; padding:0 12px; height:32px;" onclick="addGenMotorRow()">＋ Add Motor</button>
+    </div>
+
+    <div id="genMotorRows" class="gen-motor-list">
+      <div class="gen-motor-row">
+        <input type="text" class="gm-name" value="Fire / Water Pump" placeholder="Motor name (e.g. Fire Pump)" oninput="calculateGenSizing()">
+        <div class="gm-val-wrap">
+          <input type="number" class="gm-val" min="0" step="any" value="15" placeholder="Power" oninput="calculateGenSizing()">
+          <select class="gm-unit" onchange="calculateGenSizing()">
+            <option value="kw" selected>kW</option>
+            <option value="hp">HP</option>
+          </select>
+        </div>
+        <select class="gm-starter" onchange="calculateGenSizing()">
+          <option value="dol" selected>DOL (6×)</option>
+          <option value="star_delta">Star-Delta (2.2×)</option>
+          <option value="soft_start">Soft Starter (3×)</option>
+          <option value="vfd">VFD (1.2×)</option>
+        </select>
+        <select class="gm-seq" onchange="calculateGenSizing()">
+          <option value="1" selected>Step 1</option>
+          <option value="2">Step 2</option>
+          <option value="3">Step 3</option>
+          <option value="0">Base (Simul.)</option>
+        </select>
+        <button type="button" class="remove-load gm-del" onclick="removeGenMotorRow(this)" title="Remove Motor">×</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="ac-actions mon-print-hide">
+    <button type="button" class="audit-btn-primary" onclick="calculateGenSizing()">⚡ Calculate Generator Size</button>
+    <button type="button" class="audit-btn-sec" onclick="window.print()">🖨️ Print / Save PDF</button>
+    <button type="button" class="audit-btn-sec" onclick="resetGenSizing()">Reset</button>
+  </div>
+
+  <div class="result" id="genResultPanel">
+    <div class="label">GENERATOR CAPACITY &amp; BNBC / RSC COMPLIANCE</div>
+
+    <div class="ac-highlight-box">
+      <div class="ac-hl-k">RECOMMENDED GENERATOR CAPACITY (@ 0.80 PF)</div>
+      <div class="ac-hl-v" id="genRecRating">— kVA</div>
+      <div class="ac-hl-note" id="genRecSub">—</div>
+      <div class="ac-hl-req" id="genReqKva">—</div>
+    </div>
+
+    <div class="ac-kpi-grid">
+      <div class="ac-kpi-card">
+        <small>STEADY-STATE RUNNING LOAD</small>
+        <strong id="genSteadyVal">—</strong>
+        <span id="genSteadySub">—</span>
+      </div>
+      <div class="ac-kpi-card">
+        <small>MOTOR STARTING TRANSIENT</small>
+        <strong id="genStartVal">—</strong>
+        <span id="genStartSub">—</span>
+      </div>
+      <div class="ac-kpi-card">
+        <small>GENERATOR LOAD PERCENTAGE</small>
+        <strong id="genLoadPct">—</strong>
+        <span id="genLoadPctSub">—</span>
+      </div>
+      <div class="ac-kpi-card">
+        <small>BNBC 2020 &amp; RSC SPECS</small>
+        <strong id="genBnbcSpec">—</strong>
+        <span id="genBnbcSub">—</span>
+      </div>
+    </div>
+
+    <div id="genWarnBox" class="ac-warning-box" style="display:none;"></div>
+
+    <div id="genStepTableWrap" class="ac-bd-wrap">
+      <div class="label" style="margin-top:12px;">STARTING SEQUENCE TRANSIENT ANALYSIS</div>
+      <div class="audit-table-wrap" style="margin-top:6px;">
+        <table class="audit-table gen-step-table">
+          <thead>
+            <tr>
+              <th>Step</th>
+              <th>Motors Starting</th>
+              <th>Pre-Load (kVA)</th>
+              <th>Start Surge (kVA)</th>
+              <th>Peak Step (kVA)</th>
+              <th>Req. Gen (kVA)</th>
+            </tr>
+          </thead>
+          <tbody id="genStepTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <details class="load-details" style="margin-top:12px;">
+      <summary>Calculation Breakdown, BNBC / RSC Rules &amp; Assumptions</summary>
+      <div id="genFormulaDetails" class="formula" style="padding-top:8px;">—</div>
+    </details>
+  </div>
+</section>
+
+<!-- =========================================================
+     HTML: LIGHTING / LUX CALCULATOR
+========================================================= -->
+<section class="page" id="luxPage">
+  <div class="print-watermark" style="display:none;">
+    <img src="assets/android-icon.webp" alt="EEEGPT Watermark">
+  </div>
+
+  <div class="top" onclick="backFromElectricalTool()">
+    <img class="mini" src="assets/icon.webp" alt="EEEGPT">
+    <div>
+      <div class="title">Lighting / Lux Calculator</div>
+      <div class="sub">BNBC 2020 Lumen Method • Fixture Grid • RSC Rules</div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom:12px;">
+    <div class="label">01. ROOM DIMENSIONS &amp; BNBC ILLUMINATION TARGET</div>
+    <div class="ac-grid">
+      <div>
+        <label for="luxDimUnit">Dimension Unit</label>
+        <select id="luxDimUnit" onchange="calculateLux()">
+          <option value="m" selected>Meter (m)</option>
+          <option value="ft">Feet (ft)</option>
+        </select>
+      </div>
+      <div class="ac-subpair">
+        <div>
+          <label for="luxLength">Room Length</label>
+          <input id="luxLength" type="number" min="0.1" step="any" value="10" oninput="calculateLux()">
+        </div>
+        <div>
+          <label for="luxWidth">Room Width</label>
+          <input id="luxWidth" type="number" min="0.1" step="any" value="8" oninput="calculateLux()">
+        </div>
+      </div>
+      <div>
+        <label for="luxSpacePreset">Space / Activity Preset (BNBC 2020)</label>
+        <select id="luxSpacePreset" onchange="onLuxSpacePresetChange()">
+          <option value="custom">Custom Lux Level</option>
+          <option value="office_gen" selected>Office — General Desk (350 Lux, Table 8.1.6)</option>
+          <option value="rmg_sewing">RMG Sewing / Inspection (500 Lux)</option>
+          <option value="ind_general">Factory / Boiler House (150 Lux, Table 8.1.10)</option>
+          <option value="warehouse">Warehouse / Storage (100 Lux)</option>
+          <option value="res_living">Residential Living / Drawing (200 Lux, Table 8.1.5)</option>
+          <option value="res_bedroom">Residential Bedroom (150 Lux, Table 8.1.5)</option>
+          <option value="res_kitchen">Kitchen / Study Table (250 Lux, Table 8.1.5)</option>
+          <option value="corridor">Corridor / Staircase (100 Lux; ≥10 Emergency)</option>
+        </select>
+      </div>
+      <div>
+        <label for="luxTarget">Required Illumination (Lux)</label>
+        <input id="luxTarget" type="number" min="1" step="any" value="300" oninput="calculateLux()">
+      </div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom:12px;">
+    <div class="label">02. LUMINAIRE SPECS &amp; DESIGN FACTORS</div>
+    <div class="ac-grid">
+      <div>
+        <label for="luxFixturePreset">Fixture Preset (Quick Fill)</label>
+        <select id="luxFixturePreset" onchange="onLuxFixturePresetChange()">
+          <option value="custom">Custom Fixture</option>
+          <option value="led_18w">18W LED Tube (1,800 lm)</option>
+          <option value="led_20w">20W LED Batten (2,200 lm)</option>
+          <option value="led_36w" selected>36W LED Panel 2×2 (3,600 lm)</option>
+          <option value="led_45w">45W LED Linear (4,500 lm)</option>
+          <option value="hb_50w">50W LED High-Bay (6,500 lm)</option>
+          <option value="hb_100w">100W LED High-Bay (13,000 lm)</option>
+          <option value="hb_150w">150W LED High-Bay (19,500 lm)</option>
+        </select>
+      </div>
+      <div class="ac-subpair">
+        <div>
+          <label for="luxLumens">Lumen / Fixture (lm)</label>
+          <input id="luxLumens" type="number" min="1" step="any" value="3600" oninput="calculateLux()">
+        </div>
+        <div>
+          <label for="luxWatts">Watt / Fixture (W)</label>
+          <input id="luxWatts" type="number" min="0" step="any" value="36" oninput="calculateLux()">
+        </div>
+      </div>
+      <div>
+        <label for="luxUf">Utilization Factor (UF: 0.40–0.85)</label>
+        <input id="luxUf" type="number" min="0.05" max="1" step="0.01" value="0.65" oninput="calculateLux()">
+      </div>
+      <div>
+        <label for="luxMf">Maintenance Factor (MF: 0.60–0.90)</label>
+        <input id="luxMf" type="number" min="0.05" max="1" step="0.01" value="0.80" oninput="calculateLux()">
+      </div>
+    </div>
+  </div>
+
+  <div class="ac-actions mon-print-hide">
+    <button type="button" class="audit-btn-primary" onclick="calculateLux()">💡 Calculate Luminaires</button>
+    <button type="button" class="audit-btn-sec" onclick="window.print()">🖨️ Print / Save PDF</button>
+    <button type="button" class="audit-btn-sec" onclick="resetLux()">Reset</button>
+  </div>
+
+  <div class="result" id="luxResultPanel">
+    <div class="label">REQUIRED LUMINAIRES &amp; LAYOUT</div>
+
+    <div class="ac-highlight-box">
+      <div class="ac-hl-k">NUMBER OF REQUIRED LUMINAIRES</div>
+      <div class="ac-hl-v" id="luxCountOut">—</div>
+      <div class="ac-hl-note" id="luxCountSub">—</div>
+      <div class="ac-hl-req" id="luxExactOut">—</div>
+    </div>
+
+    <div class="ac-kpi-grid">
+      <div class="ac-kpi-card">
+        <small>ROOM WORKING AREA</small>
+        <strong id="luxAreaOut">—</strong>
+        <span id="luxAreaSub">—</span>
+      </div>
+      <div class="ac-kpi-card">
+        <small>SUGGESTED GRID &amp; SPACING</small>
+        <strong id="luxGridOut">—</strong>
+        <span id="luxGridSub">—</span>
+      </div>
+      <div class="ac-kpi-card">
+        <small>ACHIEVED ILLUMINANCE</small>
+        <strong id="luxAchievedOut">—</strong>
+        <span id="luxAchievedSub">—</span>
+      </div>
+      <div class="ac-kpi-card">
+        <small>TOTAL LIGHTING LOAD &amp; LPD</small>
+        <strong id="luxPowerOut">—</strong>
+        <span id="luxPowerSub">—</span>
+      </div>
+    </div>
+
+   <details class="load-details" style="margin-top:12px;">
+      <summary>Calculation Breakdown, BNBC 2020 &amp; RSC Standards</summary>
+      <div id="luxFormulaDetails" class="formula" style="padding-top:8px;">—</div>
+    </details>
+  </div>
+</section>
+
+<!-- =========================================================
+     HTML: EARTHING CALCULATOR
+========================================================= -->
+<section class="page" id="earthingPage">
+  <div class="print-watermark" style="display:none;">
+    <img src="assets/android-icon.webp" alt="EEEGPT Watermark">
+  </div>
+
+  <div class="top" onclick="backFromElectricalTool()">
+    <img class="mini" src="assets/icon.webp" alt="EEEGPT">
+    <div>
+      <div class="title">Earthing Calculator</div>
+      <div class="sub">BS 7430 • IEEE 80/142 • BNBC 2020 &amp; RSC Sec 10.10</div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom:12px;">
+    <div class="label">01. EARTH ELECTRODE &amp; SOIL PARAMETERS</div>
+    <div class="ac-grid">
+      <div>
+        <label for="earthType">Earth Electrode Type</label>
+        <select id="earthType" onchange="onEarthTypeChange(true)">
+          <option value="cu_rod" selected>Copper Rod / Copper-Bonded Rod</option>
+          <option value="gi_pipe">GI Pipe Electrode</option>
+          <option value="plate">Copper / GI Plate Electrode</option>
+        </select>
+      </div>
+      <div>
+        <label for="earthTargetStd">Target Standard Limit</label>
+        <select id="earthTargetStd" onchange="calculateEarthing()">
+          <option value="rsc_sub" selected>Substation / RSC Factory (≤ 1.0 Ω)</option>
+          <option value="gen_eqp">Generator / Equipment Pit (≤ 1.0 Ω)</option>
+          <option value="dom_tt">General Residential / TT (≤ 5.0 Ω)</option>
+          <option value="lps">Lightning Protection LPS (≤ 10.0 Ω)</option>
+        </select>
+      </div>
+      <div>
+        <label id="earthLenLabel" for="earthLen">Rod Buried Length (m)</label>
+        <input id="earthLen" type="number" min="0.2" step="any" value="3.33" oninput="calculateEarthing()">
+      </div>
+      <div>
+        <label id="earthDiaLabel" for="earthDia">Rod Diameter (mm)</label>
+        <input id="earthDia" type="number" min="4" step="any" value="16" oninput="calculateEarthing()">
+      </div>
+      <div>
+        <label for="earthSoilPreset">Soil Type Preset</label>
+        <select id="earthSoilPreset" onchange="onEarthSoilPresetChange()">
+          <option value="custom">Custom Resistivity</option>
+          <option value="marshy">Wet Clay / Marshy (25 Ω·m)</option>
+          <option value="alluvial" selected>Alluvial / Typical BD Soil (50 Ω·m)</option>
+          <option value="loam">Loam / Garden Soil (100 Ω·m)</option>
+          <option value="clay_dry">Dry Clay / Silt (150 Ω·m)</option>
+          <option value="sand">Dry Sand / Gravel (250 Ω·m)</option>
+          <option value="rocky">Rocky / High Resistivity (500 Ω·m)</option>
+        </select>
+      </div>
+      <div>
+        <label for="earthRho">Soil Resistivity ρ (Ω·m)</label>
+        <input id="earthRho" type="number" min="1" step="any" value="50" oninput="calculateEarthing()">
+      </div>
+      <div>
+        <label for="earthQty">Electrode Quantity (Parallel)</label>
+        <input id="earthQty" type="number" min="1" max="50" step="1" value="4" oninput="calculateEarthing()">
+      </div>
+      <div>
+        <label for="earthSpacing">Electrode Spacing (m)</label>
+        <input id="earthSpacing" type="number" min="0.5" step="0.5" value="4" oninput="calculateEarthing()">
+      </div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom:12px;">
+    <div class="label">02. EARTHING CONDUCTOR &amp; FAULT SIZING (BNBC / IEC)</div>
+    <div class="ac-grid">
+      <div>
+        <label for="earthPhaseCable">Phase Cable Size (mm²)</label>
+        <input id="earthPhaseCable" type="number" min="1.5" step="any" value="150" oninput="calculateEarthing()">
+      </div>
+      <div>
+        <label for="earthCondMat">Earthing Conductor Type</label>
+        <select id="earthCondMat" onchange="calculateEarthing()">
+          <option value="cu_bare" selected>Bare Copper Strip/Wire (k=167)</option>
+          <option value="cu_xlpe">XLPE Insulated Cu (k=143)</option>
+          <option value="cu_pvc">PVC Insulated Cu (k=115)</option>
+          <option value="gi_steel">GI Steel Strip/Wire (k=80)</option>
+        </select>
+      </div>
+      <div>
+        <label for="earthFaultKa">Earth Fault Current (kA)</label>
+        <input id="earthFaultKa" type="number" min="0" step="any" value="15" oninput="calculateEarthing()">
+      </div>
+      <div>
+        <label for="earthFaultTime">Fault Clearing Time (sec)</label>
+        <input id="earthFaultTime" type="number" min="0.05" max="5" step="0.05" value="0.5" oninput="calculateEarthing()">
+      </div>
+    </div>
+  </div>
+
+  <div class="ac-actions mon-print-hide">
+    <button type="button" class="audit-btn-primary" onclick="calculateEarthing()">⏚ Calculate Earth Resistance</button>
+    <button type="button" class="audit-btn-sec" onclick="window.print()">🖨️ Print / Save PDF</button>
+    <button type="button" class="audit-btn-sec" onclick="resetEarthing()">Reset</button>
+  </div>
+
+  <div class="result" id="earthResultPanel">
+    <div class="label">THEORETICAL EARTH RESISTANCE &amp; CONDUCTOR SIZING</div>
+
+    <div class="ac-highlight-box">
+      <div class="ac-hl-k">ESTIMATED COMBINED EARTH RESISTANCE</div>
+      <div class="ac-hl-v" id="earthTotalRes">— Ω</div>
+      <div class="ac-hl-note" id="earthTotalSub">—</div>
+      <div class="ac-hl-req" id="earthStatusLine">—</div>
+    </div>
+
+    <div class="ac-kpi-grid">
+      <div class="ac-kpi-card">
+        <small>SINGLE ELECTRODE RESISTANCE (R₁)</small>
+        <strong id="earthSingleRes">— Ω</strong>
+        <span id="earthSingleSub">—</span>
+      </div>
+      <div class="ac-kpi-card">
+        <small>REQUIRED EARTHING CONDUCTOR</small>
+        <strong id="earthCondSize">— mm²</strong>
+        <span id="earthCondSub">—</span>
+      </div>
+      <div class="ac-kpi-card">
+        <small>PIT EARTH LEAD (RSC SEC 10.10.3.3)</small>
+        <strong id="earthLeadSpec">—</strong>
+        <span id="earthLeadSub">—</span>
+      </div>
+      <div class="ac-kpi-card">
+        <small>PARALLEL ARRAY EFFICIENCY</small>
+        <strong id="earthArrayEff">—</strong>
+        <span id="earthArraySub">—</span>
+      </div>
+    </div>
+
+    <div id="earthWarnBox" class="ac-warning-box" style="display:none;"></div>
+
+    <div class="earth-disclaimer">
+      ⚠️ <strong>Field Verification Notice:</strong> This value is a <strong>theoretical estimate</strong> assuming uniform soil resistivity. It does <strong>NOT guarantee actual site earth resistance</strong>—verify installed pits with a calibrated <strong>Fall-of-Potential Earth Resistance Tester</strong> (BS 7430 / IEEE 81).
+    </div>
+
+    <details class="load-details" style="margin-top:12px;">
+      <summary>Formulas, BNBC / RSC Rules &amp; Limitations</summary>
+      <div id="earthFormulaDetails" class="formula" style="padding-top:8px;">—</div>
+    </details>
+  </div>
+</section>
+
+
+
+<!-- =========================================================
      HTML: ELECTRONICS PAGE
 ========================================================= -->
 <section class="page" id="electronicsPage">
@@ -3303,14 +4183,11 @@ document.addEventListener("DOMContentLoaded", () => {
 <script src="./standards-db.js"></script>
 <script src="./sim-lab.js"></script>
 <script src="./ai-chat.js"></script>
+<script src="./electrical-tools.js"></script>
 <script src="./app.js"></script>
 <script src="./monitoring.js"></script>
 
-<!-- Vercel Analytics -->
-<script>
-  window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
-</script>
-<script defer src="/_vercel/insights/script.js"></script>
+
 </body>
 </html>
 

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'EEEGPT-cache-v22';
+const CACHE_NAME = 'EEEGPT-cache-v23';
 
 const FILES_TO_CACHE = [
   './',
@@ -6,6 +6,7 @@ const FILES_TO_CACHE = [
   './style.css',
  './standards-db.js',
   './sim-lab.js',
+  './electrical-tools.js',
   './app.js',
   './ai-chat.js',
   './monitoring.js',
