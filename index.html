@@ -1827,28 +1827,52 @@ document.addEventListener("DOMContentLoaded", () => {
 </section>
 
 <!-- =========================================================
-     HTML: PFI / CAPACITOR BANK CALCULATOR
+     HTML: PFI / CAPACITOR BANK CALCULATOR (UPGRADED)
 ========================================================= -->
 <section class="page" id="pfiPage">
+  <div class="print-watermark" style="display:none;">
+    <img src="assets/android-icon.webp" alt="EEEGPT Watermark">
+  </div>
 
   <div class="top" onclick="backFromElectricalTool()">
     <img class="mini" src="assets/icon.webp" alt="EEEGPT">
     <div>
       <div class="title">PFI / Capacitor Bank</div>
-      <div class="sub">Power Factor Improvement • IEC 60831 • APFI</div>
+      <div class="sub">IEC 60831 • IEC 61921 • Auto/Manual Stage &amp; Reactor Sizing</div>
     </div>
   </div>
 
-  <div class="card">
-    <div class="label">SYSTEM &amp; LOAD PARAMETERS</div>
+  <div class="load-tabs" style="margin-bottom:14px;">
+    <button type="button" class="load-tab active" id="pfiModeAuto" onclick="setPfiMode('auto')">
+      Auto Stage Design
+    </button>
+    <button type="button" class="load-tab" id="pfiModeManual" onclick="setPfiMode('manual')">
+      Manual Stage Check
+    </button>
+  </div>
 
-    <div class="row" style="margin-bottom:12px;">
+  <!-- 01. SYSTEM, LOAD & HARMONIC PARAMETERS -->
+  <div class="card" style="margin-bottom:12px;">
+    <div class="label">01. SYSTEM, LOAD &amp; ENGINEERING PARAMETERS</div>
+
+    <div style="margin-bottom:10px;">
+      <label for="pfiLoadProfile" style="display:block; font-size:11px; color:var(--m); margin-bottom:4px; font-weight:600;">Facility Status / PF Preset (Optional)</label>
+      <select id="pfiLoadProfile" onchange="onPfiLoadProfileChange()">
+        <option value="custom" selected>Measured / Custom PF (Running Plant or Manual Entry)</option>
+        <option value="new_motor">New Factory: Heavy Motors / Pumps / Chiller (Est. PF 0.75)</option>
+        <option value="new_rmg">New Factory: RMG / Mixed Textile (Est. PF 0.80)</option>
+        <option value="new_vfd">New Factory: VFD / Servo / Modern Plant (Est. PF 0.85 + 7% Reactor)</option>
+        <option value="new_comm">New Building: Commercial / Office / Residential (Est. PF 0.85)</option>
+      </select>
+    </div>
+
+    <div class="row" style="margin-bottom:10px;">
       <div>
-        <label style="display:block; font-size:11px; color:var(--m); margin-bottom:5px;">Load Value</label>
+        <label for="pfiLoadVal" style="display:block; font-size:11px; color:var(--m); margin-bottom:4px; font-weight:600;">Load Value</label>
         <input id="pfiLoadVal" type="number" value="100" min="0" step="any" oninput="calculatePFI()">
       </div>
       <div>
-        <label style="display:block; font-size:11px; color:var(--m); margin-bottom:5px;">Unit</label>
+        <label for="pfiLoadUnit" style="display:block; font-size:11px; color:var(--m); margin-bottom:4px; font-weight:600;">Unit</label>
         <select id="pfiLoadUnit" class="unit" onchange="calculatePFI()">
           <option value="kw" selected>kW</option>
           <option value="kva">kVA</option>
@@ -1857,58 +1881,160 @@ document.addEventListener("DOMContentLoaded", () => {
       </div>
     </div>
 
-    <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap:10px; margin-bottom:12px;">
+    <div class="ac-grid">
       <div>
-        <label style="display:block; font-size:11px; color:var(--m); margin-bottom:5px;">Phase</label>
-      <select id="pfiPhase" onchange="pfiPhaseChange()">
+        <label for="pfiPhase">System Phase</label>
+        <select id="pfiPhase" onchange="pfiPhaseChange()">
           <option value="3" selected>3 Phase (400V)</option>
           <option value="1">1 Phase (230V)</option>
         </select>
       </div>
       <div>
-        <label style="display:block; font-size:11px; color:var(--m); margin-bottom:5px;">Voltage (V)</label>
+        <label for="pfiVoltage">Supply Voltage (V)</label>
         <input id="pfiVoltage" type="number" value="400" min="1" step="any" oninput="calculatePFI()">
       </div>
       <div>
-        <label style="display:block; font-size:11px; color:var(--m); margin-bottom:5px;">Current PF (Cos φ1)</label>
-        <input id="pfiCurrentPf" type="number" value="0.78" min="0.1" max="0.99" step="0.01" oninput="calculatePFI()">
+        <label for="pfiCurrentPf">Current PF (Cos φ1)</label>
+        <input id="pfiCurrentPf" type="number" value="0.78" min="0.1" max="0.99" step="0.01" oninput="onPfiManualInputChange()">
       </div>
       <div>
-        <label style="display:block; font-size:11px; color:var(--m); margin-bottom:5px;">Target PF (Cos φ2)</label>
+        <label for="pfiTargetPf">Target PF (Cos φ2)</label>
         <input id="pfiTargetPf" type="number" value="0.98" min="0.5" max="1" step="0.01" oninput="calculatePFI()">
+      </div>
+      <div>
+        <label for="pfiLoadVarPct">Min Operating Load (%)</label>
+        <input id="pfiLoadVarPct" type="number" value="25" min="5" max="100" step="5" oninput="calculatePFI()">
+      </div>
+      <div>
+        <label for="pfiHarmonic">Harmonic &amp; Detuned Reactor</label>
+        <select id="pfiHarmonic" onchange="onPfiManualInputChange()">
+          <option value="low" selected>Low THD-i (&lt;15%) — Standard 440V (No Reactor)</option>
+          <option value="moderate">Moderate VFD/SMPS (15–25%) — 7% Reactor (480V)</option>
+          <option value="high">Heavy Rectifier/Weld (&gt;25%) — 14% Reactor (525V)</option>
+        </select>
       </div>
     </div>
 
-    <div class="result">
-      <div class="label">REQUIRED CAPACITOR BANK &amp; SAVINGS</div>
-
-      <div style="background:#10231b; border:1px solid var(--g); border-radius:12px; padding:14px; margin-top:6px;">
-        <div style="font-size:11px; color:var(--m); font-weight:700;">REQUIRED REACTIVE POWER (Qc)</div>
-        <div id="pfiKvarRes" style="font-size:26px; font-weight:800; color:var(--g); margin:4px 0;">— kVAR</div>
-        <div id="pfiStagePlan" style="font-size:12px; color:var(--t); font-weight:600;">—</div>
+  <!-- 02A. AUTO MODE STAGE CONFIGURATION -->
+  <div class="card" id="pfiAutoPanel" style="margin-bottom:12px;">
+    <div class="label">02. AUTO STAGE CONFIGURATION</div>
+    <div class="ac-grid">
+      <div>
+        <label for="pfiRatioPattern">Stage Ratio Pattern</label>
+        <select id="pfiRatioPattern" onchange="calculatePFI()">
+          <option value="auto_opt" selected>Auto Optimal (e.g. 1:1:2:2:4)</option>
+          <option value="1:1:2:2">Industrial (1:1:2:2...)</option>
+          <option value="1:2:2:4">Fine-to-Coarse (1:2:2:4...)</option>
+          <option value="1:2:4:4">High Resolution (1:2:4:4...)</option>
+          <option value="1:1:1">Equal Steps (1:1:1...)</option>
+        </select>
       </div>
-
-      <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap:10px; margin-top:12px;">
-        <div style="background:#0c1214; border:1px solid var(--l); border-radius:10px; padding:12px;">
-          <div style="font-size:10.5px; color:var(--m);">LINE CURRENT REDUCTION</div>
-          <div id="pfiAfterCurrent" style="font-size:16px; font-weight:800; color:#55a8ff; margin-top:3px;">—</div>
-          <div id="pfiSavingsPct" style="font-size:11px; color:var(--g); margin-top:3px; font-weight:700;">—</div>
-        </div>
-
-        <div style="background:#0c1214; border:1px solid var(--l); border-radius:10px; padding:12px;">
-          <div style="font-size:10.5px; color:var(--m);">PFI MAIN BREAKER (1.35×)</div>
-          <div id="pfiBreakerCable" style="font-size:16px; font-weight:800; color:var(--t); margin-top:3px;">—</div>
-          <div style="font-size:10.5px; color:var(--m); margin-top:3px;">IEC 60831 Harmonic Duty</div>
-        </div>
+      <div>
+        <label for="pfiMinStepKvar">Min Switching Step (kVAR)</label>
+        <select id="pfiMinStepKvar" onchange="calculatePFI()">
+          <option value="auto" selected>Auto (Match Min Load)</option>
+          <option value="2.5">2.5 kVAR</option>
+          <option value="5">5 kVAR</option>
+          <option value="10">10 kVAR</option>
+          <option value="12.5">12.5 kVAR</option>
+          <option value="25">25 kVAR</option>
+        </select>
       </div>
-
-      <details class="load-details" style="margin-top:12px;">
-        <summary>PFI Formula &amp; Harmonic Note / হিসাবের বিস্তারিত</summary>
-        <div id="pfiDetails" class="formula" style="padding-top:8px;">—</div>
-      </details>
+      <div>
+        <label for="pfiRelayPref">APFC Relay Steps</label>
+        <select id="pfiRelayPref" onchange="calculatePFI()">
+          <option value="auto" selected>Auto Recommend (4/6/8/12/16)</option>
+          <option value="4">4-Step Relay</option>
+          <option value="6">6-Step Relay</option>
+          <option value="8">8-Step Relay</option>
+          <option value="12">12-Step Relay</option>
+          <option value="16">16-Step Relay</option>
+        </select>
+      </div>
+      <div style="display:flex; align-items:flex-end;">
+        <button type="button" class="audit-btn-sec" style="width:100%; height:42px;" onclick="copyAutoToManualStages()">
+          ✏️ Edit These Stages Manually
+        </button>
+      </div>
     </div>
   </div>
 
+  <!-- 02B. MANUAL MODE STAGE CONFIGURATION -->
+  <div class="card hidden" id="pfiManualPanel" style="margin-bottom:12px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
+      <div class="label" style="margin:0;">02. MANUAL STAGE CONFIGURATION (1–16 STEPS)</div>
+      <button type="button" class="add-load" style="width:auto; margin:0; padding:0 12px; height:32px;" onclick="addPfiManualStage()">＋ Add Stage</button>
+    </div>
+    <div id="pfiManualStageRows" class="pfi-manual-grid"></div>
+  </div>
+
+  <div class="ac-actions mon-print-hide">
+    <button type="button" class="audit-btn-primary" onclick="calculatePFI()">🔋 Calculate PFI Bank</button>
+    <button type="button" class="audit-btn-sec" onclick="window.print()">🖨️ Print / Save PDF</button>
+    <button type="button" class="audit-btn-sec" onclick="resetPfiCalculator()">Reset</button>
+  </div>
+
+  <!-- RESULTS -->
+  <div class="result" id="pfiResultPanel">
+    <div class="label">CAPACITOR BANK &amp; STAGE SIZING SUMMARY</div>
+
+    <div class="ac-highlight-box">
+      <div class="ac-hl-k">REQUIRED REACTIVE POWER (Qc) &amp; BANK CONFIGURATION</div>
+      <div class="ac-hl-v" id="pfiKvarRes">— kVAR</div>
+      <div class="ac-hl-note" id="pfiBankSummary">—</div>
+      <div class="ac-hl-req" id="pfiStagePlan">—</div>
+    </div>
+
+    <div class="ac-kpi-grid">
+      <div class="ac-kpi-card">
+        <small>LINE CURRENT REDUCTION</small>
+        <strong id="pfiAfterCurrent">—</strong>
+        <span id="pfiSavingsPct">—</span>
+      </div>
+      <div class="ac-kpi-card">
+        <small>MAIN PFI BREAKER &amp; CABLE (1.35×)</small>
+        <strong id="pfiBreakerCable">—</strong>
+        <span id="pfiBreakerNote">IEC 60831 Continuous Duty</span>
+      </div>
+      <div class="ac-kpi-card">
+        <small>APFC RELAY &amp; LOAD VARIATION</small>
+        <strong id="pfiRelayCompat">—</strong>
+        <span id="pfiRelayNote">—</span>
+      </div>
+      <div class="ac-kpi-card">
+        <small>CAPACITOR VOLTAGE &amp; REACTOR</small>
+        <strong id="pfiHarmonicSpec">—</strong>
+        <span id="pfiHarmonicNote">—</span>
+      </div>
+    </div>
+<div id="pfiNameplateBox" class="pfi-nameplate-box" style="display:none;"></div>
+    <div id="pfiWarnBox" class="ac-warning-box" style="display:none;"></div>
+
+    <div id="pfiStageTableWrap" class="ac-bd-wrap">
+      <div class="label" style="margin-top:12px;">STAGE-WISE CAPACITOR BANK &amp; PROTECTION SCHEDULE</div>
+      <div class="audit-table-wrap" style="margin-top:6px;">
+        <table class="audit-table pfi-stage-table">
+          <thead>
+            <tr>
+              <th>Stage</th>
+              <th>kVAR</th>
+              <th>Cap Current (Ic)</th>
+              <th>Contactor (AC-6b)</th>
+              <th>MCB / MCCB (1.5×)</th>
+              <th>Cu Cable</th>
+              <th>Reactor / Cap V</th>
+            </tr>
+          </thead>
+          <tbody id="pfiStageTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <details class="load-details" style="margin-top:12px;">
+      <summary>PFI Formula, Stage Ratio &amp; Harmonic Guidelines / সূত্র ও বিস্তারিত</summary>
+      <div id="pfiDetails" class="formula" style="padding-top:8px;">—</div>
+    </details>
+  </div>
 </section>
 
 <!-- =========================================================
@@ -3556,13 +3682,10 @@ document.addEventListener("DOMContentLoaded", () => {
           </div>
 
           <div>
-            <label for="monLocation">Panel / Floor / Location</label>
-            <input id="monLocation" type="text" placeholder="e.g. Main LT Panel / 2nd Floor">
+            <label for="monLocation">Section / Floor / Location</label>
+            <input id="monLocation" type="text" placeholder="e.g. Cutting Section / 2nd Floor">
           </div>
-            <label for="monLocation">Department / Unit / Panel</label>
-            <input id="monLocation" type="text" placeholder="e.g. KPL Unit-1 / Main LT Panel">
-          </div>
-
+           
           <div>
             <label for="monPriority">Priority</label>
             <select id="monPriority">
@@ -4184,6 +4307,7 @@ document.addEventListener("DOMContentLoaded", () => {
 <script src="./sim-lab.js"></script>
 <script src="./ai-chat.js"></script>
 <script src="./electrical-tools.js"></script>
+<script src="./verification-suite.js"></script>
 <script src="./app.js"></script>
 <script src="./monitoring.js"></script>
 

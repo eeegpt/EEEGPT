@@ -7010,3 +7010,106 @@ select.unit option {
     break-inside: avoid;
   }
 }
+/* =========================================================
+   PFI STAGE CONFIGURATION & PRINT STYLES (#pfiPage)
+========================================================= */
+.pfi-manual-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.pfi-man-row {
+  display: grid;
+  grid-template-columns: 62px 1fr 38px 34px;
+  gap: 6px;
+  align-items: center;
+  background: #f8fafc;
+  border: 1px solid var(--l);
+  border-radius: 10px;
+  padding: 6px 8px;
+}
+
+.pfi-man-lbl {
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--t);
+}
+
+.pfi-man-row input {
+  height: 36px;
+  font-size: 13px;
+  padding: 0 7px;
+}
+
+.pfi-man-unit {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--m);
+}
+
+.pfi-man-del {
+  width: 34px;
+  height: 36px;
+}
+
+.pfi-stage-table {
+  min-width: 640px !important;
+}
+.pfi-nameplate-box {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  border-left: 4px solid #2563eb;
+  color: #1e40af;
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+
+@media screen {
+  body.dark-mode .pfi-nameplate-box {
+    background: #111c33 !important;
+    border-color: #1d4ed8 !important;
+    color: #93c5fd !important;
+  }
+}
+
+@media print {
+  #pfiPage.on .pfi-nameplate-box {
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+}
+@media (max-width: 560px) {
+  .pfi-manual-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media screen {
+  body.dark-mode .pfi-man-row {
+    background: #0c1214 !important;
+    border-color: #2b3738 !important;
+  }
+}
+
+@media print {
+  #pfiPage.on {
+    display: block !important;
+  }
+  #pfiPage.on .load-tabs,
+  #pfiPage.on .ac-actions,
+  #pfiPage.on #pfiAutoPanel .audit-btn-sec,
+  #pfiPage.on .add-load,
+  #pfiPage.on .pfi-man-del {
+    display: none !important;
+  }
+  #pfiPage.on .ac-highlight-box,
+  #pfiPage.on .ac-kpi-card,
+  #pfiPage.on .ac-bd-wrap {
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+}

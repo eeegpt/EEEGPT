@@ -2123,3 +2123,663 @@ window.verifyEarthingTestCases = function () {
   console.table(report);
   return report;
 };
+
+/* =========================================================
+   Module 06: PFI / Capacitor Bank Stage Configuration Upgrade
+   Standards: BNBC 2020 • RSC • NFPA 70 Art. 460 • IEC 60831 / 61921 / 60947-4-1 • DIFE
+========================================================= */
+
+let pfiActiveMode = 'auto';
+let pfiManualStages = [5, 5, 10, 20, 20];
+
+const PFI_STAGE_SIZES = [1, 1.5, 2, 2.5, 5, 10, 12.5, 15, 20, 25, 30, 40, 50, 60, 75, 80, 100, 125, 150];
+const PFI_STD_BREAKERS = [6, 10, 16, 20, 25, 32, 40, 50, 63, 80, 100, 125, 160, 200, 250, 315, 350, 400, 500, 630, 800, 1000, 1250, 1600, 2000, 2500, 3200, 4000];
+const PFI_STD_CONTACTORS_KVAR = [2.5, 5, 10, 12.5, 15, 20, 25, 30, 40, 50, 60, 75, 85, 100];
+const PFI_CU_CABLES = [
+  { size: 1.5, cap: 14 }, { size: 2.5, cap: 20 }, { size: 4, cap: 26 },
+  { size: 6, cap: 33 }, { size: 10, cap: 44 }, { size: 16, cap: 60 },
+  { size: 25, cap: 77 }, { size: 35, cap: 95 }, { size: 50, cap: 130 },
+  { size: 70, cap: 166 }, { size: 95, cap: 202 }, { size: 120, cap: 232 },
+  { size: 150, cap: 266 }, { size: 185, cap: 305 }, { size: 240, cap: 360 },
+  { size: 300, cap: 420 }, { size: 400, cap: 511 }
+];
+
+const PFI_LOAD_PROFILES = {
+  custom:    null,
+  new_motor: { pf1: 0.75, harmonic: 'low',      label: 'New Factory (Heavy Motors / Chiller)' },
+  new_rmg:   { pf1: 0.80, harmonic: 'low',      label: 'New Factory (RMG / Mixed Textile)' },
+  new_vfd:   { pf1: 0.85, harmonic: 'moderate', label: 'New Factory (VFD / Servo + 7% Reactor)' },
+  new_comm:  { pf1: 0.85, harmonic: 'low',      label: 'New Building (Commercial / Office)' }
+};
+
+const PFI_HARMONIC_PROFILES = {
+  low: {
+    reactorPct: 0,
+    capVolt3: 440,
+    capVolt1: 250,
+    tuningHz: '—',
+    reactorLabel: 'None (0%)',
+    shortLabel: '440V Standard (0% Reactor)',
+    note: 'THD-i < 15%: Standard MPP Capacitors'
+  },
+  moderate: {
+    reactorPct: 7,
+    capVolt3: 480,
+    capVolt1: 280,
+    tuningHz: '189 Hz (50Hz)',
+    reactorLabel: '7% Detuned (189 Hz)',
+    shortLabel: '480V + 7% Detuned Reactor',
+    note: 'THD-i 15–25%: Blocks 5th+ harmonics (V_c = V / 0.93)'
+  },
+  high: {
+    reactorPct: 14,
+    capVolt3: 525,
+    capVolt1: 300,
+    tuningHz: '134 Hz (50Hz)',
+    reactorLabel: '14% Detuned (134 Hz)',
+    shortLabel: '525V + 14% Detuned Reactor',
+    note: 'THD-i > 25%: Blocks 3rd+ harmonics (V_c = V / 0.86)'
+  }
+};
+
+function showPfiCalculator() {
+  if (typeof hideAllPages === 'function') hideAllPages();
+  const page = document.getElementById('pfiPage');
+  if (page) page.classList.add('on');
+  renderPfiManualStageRows();
+  calculatePFI();
+  history.pushState({ page: 'pfi' }, '', '#pfi');
+}
+
+function pfiPhaseChange() {
+  const ph = document.getElementById('pfiPhase')?.value || '3';
+  const vEl = document.getElementById('pfiVoltage');
+  if (vEl) vEl.value = ph === '3' ? 400 : 230;
+  calculatePFI();
+}
+
+function onPfiLoadProfileChange() {
+  const key = document.getElementById('pfiLoadProfile')?.value || 'custom';
+  const preset = PFI_LOAD_PROFILES[key];
+  if (preset) {
+    if (document.getElementById('pfiCurrentPf')) document.getElementById('pfiCurrentPf').value = preset.pf1;
+    if (document.getElementById('pfiHarmonic')) document.getElementById('pfiHarmonic').value = preset.harmonic;
+  }
+  calculatePFI();
+}
+
+function onPfiManualInputChange() {
+  const profEl = document.getElementById('pfiLoadProfile');
+  if (profEl && profEl.value !== 'custom') {
+    profEl.value = 'custom';
+  }
+  calculatePFI();
+}
+
+function setPfiMode(mode) {
+  pfiActiveMode = mode === 'manual' ? 'manual' : 'auto';
+  const isManual = pfiActiveMode === 'manual';
+
+  const autoPanel = document.getElementById('pfiAutoPanel');
+  const manPanel = document.getElementById('pfiManualPanel');
+  const autoTab = document.getElementById('pfiModeAuto');
+  const manTab = document.getElementById('pfiModeManual');
+
+  if (autoPanel) autoPanel.classList.toggle('hidden', isManual);
+  if (manPanel) manPanel.classList.toggle('hidden', !isManual);
+  if (autoTab) autoTab.classList.toggle('active', !isManual);
+  if (manTab) manTab.classList.toggle('active', isManual);
+
+  if (isManual) renderPfiManualStageRows();
+  calculatePFI();
+}
+
+function renderPfiManualStageRows() {
+  const wrap = document.getElementById('pfiManualStageRows');
+  if (!wrap) return;
+
+  wrap.innerHTML = pfiManualStages.map((val, idx) => `
+    <div class="pfi-man-row">
+      <span class="pfi-man-lbl">Stage ${idx + 1}</span>
+      <input type="number" min="0.5" step="0.5" value="${val}" oninput="onPfiManualStageInput(${idx}, this.value)" placeholder="kVAR">
+      <span class="pfi-man-unit">kVAR</span>
+      <button type="button" class="remove-load pfi-man-del" onclick="removePfiManualStage(${idx})" title="Remove Stage">×</button>
+    </div>
+  `).join('');
+}
+
+function onPfiManualStageInput(idx, val) {
+  const num = Number(val);
+  pfiManualStages[idx] = Number.isFinite(num) && num >= 0 ? num : 0;
+  calculatePFI();
+}
+
+function addPfiManualStage(defaultVal) {
+  if (pfiManualStages.length >= 16) {
+    alert('Maximum 16 APFC relay steps supported.');
+    return;
+  }
+  const last = pfiManualStages.length > 0 ? pfiManualStages[pfiManualStages.length - 1] : 10;
+  pfiManualStages.push(defaultVal || last || 10);
+  renderPfiManualStageRows();
+  calculatePFI();
+}
+
+function removePfiManualStage(idx) {
+  if (pfiManualStages.length <= 1) {
+    alert('At least 1 capacitor stage is required.');
+    return;
+  }
+  pfiManualStages.splice(idx, 1);
+  renderPfiManualStageRows();
+  calculatePFI();
+}
+
+function copyAutoToManualStages() {
+  const curVal = Number(document.getElementById('pfiLoadVal')?.value);
+  const unit = document.getElementById('pfiLoadUnit')?.value || 'kw';
+  const ph = document.getElementById('pfiPhase')?.value || '3';
+  const V = Number(document.getElementById('pfiVoltage')?.value);
+  const pf1 = Number(document.getElementById('pfiCurrentPf')?.value);
+  const pf2 = Number(document.getElementById('pfiTargetPf')?.value);
+  const loadVarPct = Number(document.getElementById('pfiLoadVarPct')?.value) || 25;
+  const ratioMode = document.getElementById('pfiRatioPattern')?.value || 'auto_opt';
+  const minStepPref = document.getElementById('pfiMinStepKvar')?.value || 'auto';
+  const relayPref = document.getElementById('pfiRelayPref')?.value || 'auto';
+
+  const res = computePfiAnalysis({
+    loadVal: curVal, loadUnit: unit, phase: ph, voltage: V,
+    pf1, pf2, loadVarPct, harmonicKey: 'low',
+    mode: 'auto', ratioMode, minStepPref, relayPref, manualStages: []
+  });
+
+  if (res && !res.error && Array.isArray(res.stages) && res.stages.length > 0) {
+    pfiManualStages = res.stages.map(s => s.kvar);
+  }
+  setPfiMode('manual');
+}
+
+function computePfiCableSize(amps) {
+  if (amps > 1200) return 'Cu Busbar / Busduct';
+  const direct = PFI_CU_CABLES.find(c => c.cap >= amps);
+  if (direct) return `${direct.size} mm² Cu`;
+  for (let r = 2; r <= 6; r++) {
+    const perRun = PFI_CU_CABLES.find(c => c.cap >= amps / r);
+    if (perRun) return `${r}×${perRun.size} mm² Cu`;
+  }
+  return 'Cu Busbar';
+}
+
+function formatStageRatio(values) {
+  if (!values || values.length === 0) return '—';
+  const minVal = Math.min(...values.filter(v => v > 0));
+  if (!minVal || minVal <= 0) return '—';
+  const ratios = values.map(v => {
+    const r = v / minVal;
+    return Math.abs(r - Math.round(r)) < 0.05 ? String(Math.round(r)) : r.toFixed(1);
+  });
+  return ratios.join(':');
+}
+
+function buildPfiTemplateFamily(ratioMode, maxSteps) {
+  const list = [];
+  const capLen = Math.max(2, Math.min(16, maxSteps));
+
+  const pushSeqs = (basePrefix, tailVal) => {
+    for (let len = 2; len <= capLen; len++) {
+      const arr = [];
+      for (let i = 0; i < len; i++) {
+        arr.push(i < basePrefix.length ? basePrefix[i] : tailVal);
+      }
+      list.push(arr);
+    }
+  };
+
+  if (ratioMode === '1:1:1') {
+    pushSeqs([1], 1);
+  } else if (ratioMode === '1:1:2:2') {
+    pushSeqs([1, 1], 2);
+  } else if (ratioMode === '1:2:2:4') {
+    pushSeqs([1, 2, 2], 4);
+  } else if (ratioMode === '1:2:4:4') {
+    pushSeqs([1, 2], 4);
+  } else {
+    pushSeqs([1, 1], 2);
+    pushSeqs([1, 1, 2, 2], 4);
+    pushSeqs([1, 2, 2], 4);
+    pushSeqs([1, 2], 4);
+    pushSeqs([1], 1);
+  }
+  return list;
+}
+
+function generateAutoPfiStages(qcReq, ratioMode, minStepPref, relayPref, minLoadQc) {
+  if (!Number.isFinite(qcReq) || qcReq <= 0) return [];
+
+  let targetBank = qcReq;
+  if (qcReq <= 5) targetBank = Math.ceil(qcReq);
+  else if (qcReq <= 25) targetBank = Math.ceil(qcReq / 2.5) * 2.5;
+  else targetBank = Math.ceil(qcReq / 5) * 5;
+
+  let maxSteps = relayPref === 'auto'
+    ? (qcReq <= 25 ? 6 : (qcReq <= 120 ? 8 : (qcReq <= 650 ? 12 : 16)))
+    : Math.max(1, Number(relayPref) || 8);
+
+  const forcedMin = minStepPref !== 'auto' ? Number(minStepPref) : null;
+  const preferredMin = forcedMin || (
+    targetBank <= 12 ? 1 :
+    targetBank <= 35 ? 2.5 :
+    targetBank <= 150 ? 5 :
+    targetBank <= 400 ? 10 :
+    targetBank <= 900 ? 25 : 50
+  );
+
+  let maxSingleCap = targetBank <= 400 ? 50 : 100;
+  if (targetBank > maxSteps * 100) maxSingleCap = 150;
+
+  const templates = buildPfiTemplateFamily(ratioMode, maxSteps);
+  let best = null;
+
+  for (const u of PFI_STAGE_SIZES) {
+    if (forcedMin && u < forcedMin && targetBank >= forcedMin) continue;
+    if (!forcedMin && u > Math.max(75, targetBank / 2)) continue;
+
+    for (const tpl of templates) {
+      const stages = tpl.map(w => u * w);
+      if (stages.some(s => s > maxSingleCap || !PFI_STAGE_SIZES.includes(s))) continue;
+
+      const total = stages.reduce((a, b) => a + b, 0);
+      if (total < qcReq) continue;
+
+      const overshoot = total - qcReq;
+      const minStepPenalty = (!forcedMin && u < preferredMin && targetBank > 30) ? (preferredMin - u) * 0.6 : 0;
+      const huntingPenalty = (minLoadQc > 0 && u > minLoadQc) ? 8 : 0;
+      const idealCount = targetBank <= 25 ? 4 : (targetBank <= 120 ? 6 : (targetBank <= 600 ? 8 : 12));
+      const countDiff = Math.abs(stages.length - idealCount);
+      const largeCanPenalty = stages.some(s => s > 100) ? 25 : 0;
+      const equalPenalty = (ratioMode === 'auto_opt' && tpl.every(w => w === 1)) ? 1.5 : 0;
+      const score = (overshoot * 3) + minStepPenalty + huntingPenalty + (countDiff * 0.8) + largeCanPenalty + equalPenalty;
+
+      if (!best || score < best.score) {
+        best = { stages, total, score };
+      }
+    }
+  }
+
+  if (!best) {
+    const rawStep = targetBank / maxSteps;
+    const stepSize = PFI_STAGE_SIZES.find(s => s >= rawStep) || (Math.ceil(rawStep / 25) * 25);
+    const stages = Array.from({ length: maxSteps }, () => stepSize);
+    best = { stages, total: stepSize * maxSteps };
+  }
+
+  return best.stages;
+}
+
+function getContactorLabel(kvar) {
+  if (kvar <= 100) {
+    const c = PFI_STD_CONTACTORS_KVAR.find(x => x >= kvar) || Math.ceil(kvar);
+    return `${c} kVAR (AC-6b)`;
+  }
+  const half = Math.ceil(kvar / 2);
+  const cHalf = PFI_STD_CONTACTORS_KVAR.find(x => x >= half) || half;
+  return `2×${cHalf} kVAR (AC-6b / Thyristor)`;
+}
+
+function computePfiAnalysis(params) {
+  const {
+    loadVal, loadUnit, phase, voltage, pf1, pf2,
+    loadVarPct, harmonicKey, mode, ratioMode, minStepPref, relayPref, manualStages
+  } = params;
+
+  if (!Number.isFinite(loadVal) || loadVal <= 0) return { error: 'Load Value must be greater than 0.' };
+  if (!Number.isFinite(voltage) || voltage <= 0) return { error: 'Supply Voltage must be greater than 0.' };
+  if (!Number.isFinite(pf1) || pf1 <= 0 || pf1 > 1) return { error: 'Current PF must be between 0.01 and 1.00.' };
+  if (!Number.isFinite(pf2) || pf2 <= 0 || pf2 > 1) return { error: 'Target PF must be between 0.01 and 1.00.' };
+  if (!Number.isFinite(loadVarPct) || loadVarPct < 5 || loadVarPct > 100) return { error: 'Min Operating Load (%) must be between 5% and 100%.' };
+
+  const factor = phase === '1' ? 1 : Math.sqrt(3);
+  let P = 0;
+  let S1 = 0;
+  let I1 = 0;
+
+  if (loadUnit === 'kw') {
+    P = loadVal;
+    S1 = P / pf1;
+    I1 = (P * 1000) / (factor * voltage * pf1);
+  } else if (loadUnit === 'kva') {
+    S1 = loadVal;
+    P = S1 * pf1;
+    I1 = (S1 * 1000) / (factor * voltage);
+  } else {
+    I1 = loadVal;
+    S1 = (factor * voltage * I1) / 1000;
+    P = S1 * pf1;
+  }
+
+  if (pf2 <= pf1) {
+    return { noCompensationNeeded: true, P, S1, I1, pf1, pf2, voltage, phase };
+  }
+
+  const tan1 = Math.sqrt(Math.max(0, 1 - pf1 * pf1)) / pf1;
+  const tan2 = Math.sqrt(Math.max(0, 1 - pf2 * pf2)) / pf2;
+  const qcReq = P * (tan1 - tan2);
+  const minLoadQc = qcReq * (loadVarPct / 100);
+
+  const I2 = (P * 1000) / (factor * voltage * pf2);
+  const savedA = I1 - I2;
+  const savedPct = I1 > 0 ? (savedA / I1) * 100 : 0;
+
+  const baseHarm = PFI_HARMONIC_PROFILES[harmonicKey] || PFI_HARMONIC_PROFILES.low;
+  const isSinglePhLowV = phase === '1' && voltage <= 260;
+  const capVolt = isSinglePhLowV ? baseHarm.capVolt1 : baseHarm.capVolt3;
+  const harm = {
+    ...baseHarm,
+    capVolt,
+    shortLabel: `${capVolt}V ${baseHarm.reactorPct > 0 ? `+ ${baseHarm.reactorPct}% Detuned Reactor` : 'Standard (0% Reactor)'}`
+  };
+
+  const stageKvars = mode === 'manual'
+    ? (manualStages || []).filter(v => Number.isFinite(v) && v > 0)
+    : generateAutoPfiStages(qcReq, ratioMode, minStepPref, relayPref, minLoadQc);
+
+  const stages = stageKvars.map((kvar, idx) => {
+    const ic = (kvar * 1000) / (factor * voltage);
+    const mcbIn = PFI_STD_BREAKERS.find(b => b >= ic * 1.5) || Math.ceil(ic * 1.5);
+    const mcbType = mcbIn > 630 ? 'ACB' : (mcbIn > 63 ? 'MCCB' : 'MCB');
+    const cable = computePfiCableSize(mcbIn);
+    return {
+      stepNo: idx + 1,
+      kvar,
+      ic,
+      contactor: getContactorLabel(kvar),
+      breaker: `${mcbIn} A ${mcbType}`,
+      cable
+    };
+  });
+
+  const totalBankKvar = stages.reduce((sum, s) => sum + s.kvar, 0);
+  const totalIc = (totalBankKvar * 1000) / (factor * voltage);
+  const mainIn = PFI_STD_BREAKERS.find(b => b >= totalIc * 1.35) || Math.ceil(totalIc * 1.35);
+  const mainBreakerType = mainIn > 630 ? 'ACB' : (mainIn > 63 ? 'MCCB' : 'MCB');
+  const mainCable = computePfiCableSize(mainIn);
+
+  // Capacitor Nameplate Derating Calculation (IEC 61921): Q_net = Q_np * V_sys^2 / ((1 - p) * V_rated^2)
+  const pFrac = harm.reactorPct / 100;
+  const effectiveRatio = (voltage * voltage) / ((1 - pFrac) * capVolt * capVolt);
+  const nameplateKvar = effectiveRatio > 0 ? (totalBankKvar / effectiveRatio) : totalBankKvar;
+  const deliveredIfNameplate = totalBankKvar * effectiveRatio;
+  const capTerminalVolt = voltage / (1 - pFrac);
+
+  const minStep = stages.length > 0 ? Math.min(...stages.map(s => s.kvar)) : 0;
+  const maxStep = stages.length > 0 ? Math.max(...stages.map(s => s.kvar)) : 0;
+  const ratioStr = formatStageRatio(stages.map(s => s.kvar));
+  const recRelaySteps = [4, 6, 8, 12, 16].find(r => r >= stages.length) || 16;
+
+  const qNetAfter = Math.max(0, (P * tan1) - totalBankKvar);
+  const achievedPf = P > 0 ? (P / Math.sqrt(P * P + qNetAfter * qNetAfter)) : pf2;
+  const diffKvar = totalBankKvar - qcReq;
+
+  const warnings = [];
+  if (capTerminalVolt > capVolt) {
+    warnings.push(`⚠️ Overvoltage Check: Capacitor terminal voltage (${capTerminalVolt.toFixed(1)}V) exceeds ${capVolt}V rating. Choose a higher capacitor rated voltage!`);
+  }
+  if (pf2 > 0.99) {
+    warnings.push('ℹ️ Target PF = 1.00 Advisory (BNBC / Utility Norm): Practical industrial target is 0.96–0.98. Targeting 1.00 increases bank size and risks leading PF during light loads.');
+  }
+  if (mode === 'manual' && stages.length === 0) {
+    warnings.push('⚠️ Add at least one valid positive capacitor stage in Manual Mode.');
+  } else if (diffKvar < -0.5) {
+    warnings.push(`⚠️ Manual Bank Shortfall: Installed ${totalBankKvar.toFixed(1)} kVAR is ${Math.abs(diffKvar).toFixed(1)} kVAR below required ${qcReq.toFixed(1)} kVAR (Achieves ~${achievedPf.toFixed(3)} PF instead of ${pf2.toFixed(2)}).`);
+  }
+  if (minStep > 0 && minStep > minLoadQc * 1.15) {
+    warnings.push(`⚠️ Hunting / Over-Compensation Risk: Smallest stage (${minStep} kVAR) exceeds reactive demand at ${loadVarPct}% minimum load (~${minLoadQc.toFixed(1)} kVAR).`);
+  }
+  if (maxStep > 100) {
+    warnings.push(`ℹ️ Heavy Stage (${maxStep} kVAR): Use dual parallel capacitor modules (e.g. 3×50 kVAR) with dual AC-6b contactors or a 16-Step APFC Relay to keep stages ≤100 kVAR.`);
+  }
+  if (totalBankKvar > 600) {
+    warnings.push(`ℹ️ High-Capacity PFI Panel (${totalBankKvar.toFixed(0)} kVAR — RSC / DIFE): Provide Cu Busbar main feeder, forced cooling fans with thermostat, ≥1.07 m front clearance & discharge resistors.`);
+  }
+  if (harmonicKey !== 'low') {
+    warnings.push(`ℹ️ Harmonic Protection Active: Use ${capVolt}V capacitors with ${harm.reactorLabel} to avoid resonance.`);
+  }
+
+  return {
+    P, S1, I1, I2, savedA, savedPct,
+    pf1, pf2, achievedPf, tan1, tan2,
+    qcReq, minLoadQc, loadVarPct,
+    voltage, phase, harm,
+    mode, stages, totalBankKvar, totalIc,
+    effectiveRatio, nameplateKvar, deliveredIfNameplate, capTerminalVolt,
+    diffKvar, minStep, ratioStr, recRelaySteps,
+    mainIn, mainBreakerType, mainCable,
+    warnings
+  };
+}
+
+function calculatePFI() {
+  const kvarEl = document.getElementById('pfiKvarRes');
+  const bankSumEl = document.getElementById('pfiBankSummary');
+  const stagePlanEl = document.getElementById('pfiStagePlan');
+  const curEl = document.getElementById('pfiAfterCurrent');
+  const savEl = document.getElementById('pfiSavingsPct');
+  const brkEl = document.getElementById('pfiBreakerCable');
+  const brkNoteEl = document.getElementById('pfiBreakerNote');
+  const relEl = document.getElementById('pfiRelayCompat');
+  const relNoteEl = document.getElementById('pfiRelayNote');
+  const harmEl = document.getElementById('pfiHarmonicSpec');
+  const harmNoteEl = document.getElementById('pfiHarmonicNote');
+  const npBox = document.getElementById('pfiNameplateBox');
+  const warnEl = document.getElementById('pfiWarnBox');
+  const tblWrap = document.getElementById('pfiStageTableWrap');
+  const tblBody = document.getElementById('pfiStageTableBody');
+  const detEl = document.getElementById('pfiDetails');
+  if (!kvarEl) return;
+
+  const params = {
+    loadVal: Number(document.getElementById('pfiLoadVal')?.value),
+    loadUnit: document.getElementById('pfiLoadUnit')?.value || 'kw',
+    phase: document.getElementById('pfiPhase')?.value || '3',
+    voltage: Number(document.getElementById('pfiVoltage')?.value),
+    pf1: Number(document.getElementById('pfiCurrentPf')?.value),
+    pf2: Number(document.getElementById('pfiTargetPf')?.value),
+    loadVarPct: Number(document.getElementById('pfiLoadVarPct')?.value) || 25,
+    harmonicKey: document.getElementById('pfiHarmonic')?.value || 'low',
+    mode: pfiActiveMode,
+    ratioMode: document.getElementById('pfiRatioPattern')?.value || 'auto_opt',
+    minStepPref: document.getElementById('pfiMinStepKvar')?.value || 'auto',
+    relayPref: document.getElementById('pfiRelayPref')?.value || 'auto',
+    manualStages: pfiManualStages
+  };
+
+  const res = computePfiAnalysis(params);
+
+  if (res.error) {
+    kvarEl.textContent = '— kVAR';
+    bankSumEl.textContent = res.error;
+    stagePlanEl.textContent = '—';
+    if (npBox) npBox.style.display = 'none';
+    if (tblWrap) tblWrap.classList.add('hidden');
+    if (warnEl) {
+      warnEl.style.display = 'block';
+      warnEl.textContent = `⚠️ ${res.error}`;
+    }
+    return;
+  }
+
+  if (res.noCompensationNeeded) {
+    kvarEl.textContent = '0 kVAR';
+    bankSumEl.textContent = `Active Load: ${res.P.toFixed(1)} kW (${res.S1.toFixed(1)} kVA) — Target PF already met.`;
+    stagePlanEl.textContent = 'No Capacitor Bank Required';
+    curEl.textContent = `${res.I1.toFixed(1)} A`;
+    savEl.textContent = '0% current reduction';
+    brkEl.textContent = '—';
+    relEl.textContent = '—';
+    harmEl.textContent = '—';
+    if (npBox) npBox.style.display = 'none';
+    if (tblWrap) tblWrap.classList.add('hidden');
+    if (warnEl) warnEl.style.display = 'none';
+    return;
+  }
+
+  kvarEl.textContent = `${res.qcReq.toFixed(2)} kVAR Required  →  ${res.totalBankKvar.toFixed(1)} kVAR Bank`;
+  bankSumEl.textContent = `Load: ${res.P.toFixed(1)} kW (${res.S1.toFixed(1)} kVA @ ${res.pf1} PF) • ${res.stages.length} Stages: [${res.stages.map(s => s.kvar).join(' + ')}] kVAR`;
+  stagePlanEl.textContent = `Ratio (${res.ratioStr})  •  APFC Relay: ${res.recRelaySteps}-Step  •  Achieved PF: ${res.achievedPf.toFixed(3)}  •  Total Ic: ${res.totalIc.toFixed(1)} A`;
+
+  curEl.textContent = `${res.I1.toFixed(1)} A → ${res.I2.toFixed(1)} A`;
+  savEl.textContent = `Saves ${res.savedA.toFixed(1)} A (${res.savedPct.toFixed(1)}% line drop)`;
+
+  brkEl.textContent = `${res.mainIn} A ${res.mainBreakerType} | ${res.mainCable}`;
+  if (brkNoteEl) brkNoteEl.textContent = `NFPA 70 Art. 460.8 / IEC 60831 (1.35× Ic = ${(res.totalIc * 1.35).toFixed(1)} A)`;
+
+  relEl.textContent = `${res.recRelaySteps}-Step APFC (Min ${res.minStep} kVAR)`;
+  if (relNoteEl) relNoteEl.textContent = `At ${res.loadVarPct}% min load, reactive demand ≈ ${res.minLoadQc.toFixed(1)} kVAR`;
+
+  harmEl.textContent = res.harm.shortLabel;
+  if (harmNoteEl) harmNoteEl.textContent = res.harm.note;
+
+  if (npBox) {
+    if (Math.abs(res.effectiveRatio - 1) > 0.02) {
+      npBox.style.display = 'block';
+      npBox.innerHTML = `
+        <strong>🛒 Market Procurement Guide (${res.harm.capVolt}V Nameplate vs ${res.voltage}V Output):</strong><br>
+        To get <strong>${res.totalBankKvar.toFixed(1)} kVAR effective</strong> at <strong>${res.voltage}V</strong>${res.harm.reactorPct > 0 ? ` with ${res.harm.reactorPct}% reactor` : ''}, order either:<br>
+        • <strong>${res.totalBankKvar.toFixed(1)} kVAR Effective Modules</strong> (pre-rated for ${res.voltage}V), OR<br>
+        • <strong>~${res.nameplateKvar.toFixed(1)} kVAR Nameplate Cans (@ ${res.harm.capVolt}V)</strong> — <em>Note: A ${res.totalBankKvar.toFixed(1)} kVAR @ ${res.harm.capVolt}V can delivers only <strong>${res.deliveredIfNameplate.toFixed(1)} kVAR</strong> at ${res.voltage}V!</em>
+      `;
+    } else {
+      npBox.style.display = 'none';
+    }
+  }
+
+  if (warnEl) {
+    if (res.warnings.length > 0) {
+      warnEl.style.display = 'block';
+      warnEl.innerHTML = res.warnings.join('<br>');
+    } else {
+      warnEl.style.display = 'none';
+    }
+  }
+
+  if (tblWrap && tblBody) {
+    tblWrap.classList.remove('hidden');
+    tblBody.innerHTML = res.stages.map(st => `
+      <tr>
+        <td><strong>Stage ${st.stepNo}</strong></td>
+        <td style="font-weight:800; color:#059669;">${st.kvar} kVAR</td>
+        <td>${st.ic.toFixed(1)} A</td>
+        <td>${st.contactor}</td>
+        <td>${st.breaker}</td>
+        <td>${st.cable}</td>
+        <td>${res.harm.capVolt}V / ${res.harm.reactorLabel}</td>
+      </tr>
+    `).join('') + `
+      <tr class="ac-total-row">
+        <td><strong>Total (${res.stages.length})</strong></td>
+        <td><strong>${res.totalBankKvar.toFixed(1)} kVAR</strong></td>
+        <td><strong>${res.totalIc.toFixed(1)} A</strong></td>
+        <td><strong>${res.recRelaySteps}-Step Relay</strong></td>
+        <td><strong>${res.mainIn} A ${res.mainBreakerType}</strong></td>
+        <td><strong>${res.mainCable}</strong></td>
+        <td><strong>${res.diffKvar >= 0 ? `+${res.diffKvar.toFixed(1)} kVAR Margin` : `${res.diffKvar.toFixed(1)} kVAR Short`}</strong></td>
+      </tr>
+    `;
+  }
+
+  if (detEl) {
+    detEl.innerHTML = `
+      <div class="formula-line">
+        <strong>1. Load Conversion &amp; Reactive Power Formula:</strong><br>
+        • Active Power (P) = <strong>${res.P.toFixed(2)} kW</strong> | Initial Apparent Power (S1) = <strong>${res.S1.toFixed(2)} kVA</strong> (@ ${res.pf1} PF)<br>
+        • Qc = P × (tan φ1 − tan φ2) = ${res.P.toFixed(2)} × (${res.tan1.toFixed(3)} − ${res.tan2.toFixed(3)}) = <strong>${res.qcReq.toFixed(2)} kVAR</strong>
+      </div>
+      <div class="formula-line">
+        <strong>2. Capacitor Voltage Derating &amp; Nameplate Rule (IEC 61921):</strong><br>
+        • Q_effective = Q_nameplate × [V_sys² / ((1 − p) × V_rated²)] = Q_np × <strong>${res.effectiveRatio.toFixed(4)}</strong><br>
+        • Effective @ ${res.voltage}V: <strong>${res.totalBankKvar.toFixed(1)} kVAR</strong> | Equivalent ${res.harm.capVolt}V Nameplate: <strong>${res.nameplateKvar.toFixed(1)} kVAR</strong>
+      </div>
+      <div class="formula-line">
+        <strong>3. Stage Ratio &amp; APFC Relay Logic (IEC 61921):</strong><br>
+        • Stage Sequence: <strong>${res.stages.map(s => s.kvar).join(' + ')} = ${res.totalBankKvar.toFixed(1)} kVAR</strong> (Ratio <strong>${res.ratioStr}</strong>)<br>
+        • Controller: <strong>${res.recRelaySteps}-Step APFC Relay</strong> | Min Load (${res.loadVarPct}%): ~<strong>${res.minLoadQc.toFixed(1)} kVAR</strong>
+      </div>
+      <div class="formula-line">
+        <strong>4. BNBC 2020, RSC, NFPA 70 (Art. 460), IEC &amp; DIFE Safety Rules:</strong><br>
+        • <strong>Main Feeder &amp; Breaker (NFPA 70 Art. 460.8 &amp; IEC 60831):</strong> Conductor &amp; incomer sized ≥ <strong>135%</strong> of rated capacitor current (${res.mainIn} A ${res.mainBreakerType}); individual stage MCB/MCCB sized ≥ <strong>150%</strong>.<br>
+        • <strong>Discharge Resistors (NFPA 70 Art. 460.6 / IEC 60831):</strong> Residual voltage must discharge to <strong>≤ 50V within 1 minute</strong> (NFPA) / ≤ 75V within 3 min (IEC) after switch-off.<br>
+        • <strong>RSC &amp; DIFE Panel Safety (Sec 10.5 / 10.13):</strong> Min <strong>1.07 m (3.5 ft)</strong> front clearance, Cu ECC earthing per BNBC Table 8.1.26, thermostatic cooling fans for enclosed panels, and <strong>7% / 14% Detuned Reactors</strong> where VFD/nonlinear THD-i ≥ 15%.
+      </div>
+    `;
+  }
+}
+
+function resetPfiCalculator() {
+  if (document.getElementById('pfiLoadProfile')) document.getElementById('pfiLoadProfile').value = 'custom';
+  if (document.getElementById('pfiLoadVal')) document.getElementById('pfiLoadVal').value = 100;
+  if (document.getElementById('pfiLoadUnit')) document.getElementById('pfiLoadUnit').value = 'kw';
+  if (document.getElementById('pfiPhase')) document.getElementById('pfiPhase').value = '3';
+  if (document.getElementById('pfiVoltage')) document.getElementById('pfiVoltage').value = 400;
+  if (document.getElementById('pfiCurrentPf')) document.getElementById('pfiCurrentPf').value = 0.78;
+  if (document.getElementById('pfiTargetPf')) document.getElementById('pfiTargetPf').value = 0.98;
+  if (document.getElementById('pfiLoadVarPct')) document.getElementById('pfiLoadVarPct').value = 25;
+  if (document.getElementById('pfiHarmonic')) document.getElementById('pfiHarmonic').value = 'low';
+  if (document.getElementById('pfiRatioPattern')) document.getElementById('pfiRatioPattern').value = 'auto_opt';
+  if (document.getElementById('pfiMinStepKvar')) document.getElementById('pfiMinStepKvar').value = 'auto';
+  if (document.getElementById('pfiRelayPref')) document.getElementById('pfiRelayPref').value = 'auto';
+  pfiManualStages = [5, 5, 10, 20, 20];
+  setPfiMode('auto');
+}
+
+window.verifyPfiTestCases = function () {
+  const tc1 = computePfiAnalysis({
+    loadVal: 100, loadUnit: 'kw', phase: '3', voltage: 400, pf1: 0.78, pf2: 0.98,
+    loadVarPct: 25, harmonicKey: 'low', mode: 'auto', ratioMode: 'auto_opt', minStepPref: 'auto', relayPref: 'auto', manualStages: []
+  });
+  const tc2 = computePfiAnalysis({
+    loadVal: 2000, loadUnit: 'kva', phase: '3', voltage: 400, pf1: 0.80, pf2: 0.98,
+    loadVarPct: 25, harmonicKey: 'moderate', mode: 'auto', ratioMode: '1:1:2:2', minStepPref: 'auto', relayPref: '12', manualStages: []
+  });
+  const tc3 = computePfiAnalysis({
+    loadVal: 1600, loadUnit: 'kw', phase: '3', voltage: 400, pf1: 0.80, pf2: 0.98,
+    loadVarPct: 25, harmonicKey: 'moderate', mode: 'auto', ratioMode: '1:1:2:2', minStepPref: 'auto', relayPref: '12', manualStages: []
+  });
+  const tc4 = computePfiAnalysis({
+    loadVal: 100, loadUnit: 'kw', phase: '3', voltage: 400, pf1: 0.75, pf2: 0.98,
+    loadVarPct: 25, harmonicKey: 'low', mode: 'manual', ratioMode: 'auto_opt', minStepPref: 'auto', relayPref: 'auto', manualStages: [10, 10, 20, 20]
+  });
+
+  const report = [
+    {
+      name: 'TC-1 Auto 100kW (0.78->0.98)',
+      qcReq: Number(tc1.qcReq.toFixed(2)),
+      bank: tc1.totalBankKvar,
+      np440V: Number(tc1.nameplateKvar.toFixed(1)),
+      ratio: tc1.ratioStr,
+      pass: Math.abs(tc1.qcReq - 59.92) < 0.2 && tc1.totalBankKvar >= tc1.qcReq && Math.abs(tc1.nameplateKvar - 72.6) < 0.2
+    },
+    {
+      name: 'TC-2 2000kVA @ 0.80PF (1600kW)',
+      qcReq: Number(tc2.qcReq.toFixed(2)),
+      bank: tc2.totalBankKvar,
+      ratio: tc2.ratioStr,
+      pass: Math.abs(tc2.qcReq - tc3.qcReq) < 0.01 && tc2.ratioStr.startsWith('1:1:2')
+    },
+    {
+      name: 'TC-3 1600kW @ 0.80PF (Matches TC-2)',
+      qcReq: Number(tc3.qcReq.toFixed(2)),
+      bank: tc3.totalBankKvar,
+      mainCB: `${tc3.mainIn}A ${tc3.mainBreakerType}`,
+      pass: tc3.totalBankKvar === tc2.totalBankKvar && tc3.mainIn === 2000
+    },
+    {
+      name: 'TC-4 Manual Shortfall Alert',
+      qcReq: Number(tc4.qcReq.toFixed(1)),
+      bank: tc4.totalBankKvar,
+      warn: tc4.warnings.some(w => w.includes('Shortfall')),
+      pass: tc4.totalBankKvar === 60 && tc4.warnings.some(w => w.includes('Shortfall'))
+    }
+  ];
+  console.table(report);
+  return report;
+};
