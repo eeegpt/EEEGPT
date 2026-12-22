@@ -1,113 +1,146 @@
-const CACHE_NAME = 'EEEGPT-cache-v24';
+/* =========================================================
+   EEEGPT – NON-BLOCKING CACHE-FIRST SERVICE WORKER
+========================================================= */
+const CACHE_NAME = 'EEEGPT-cache-v26';
 
 const FILES_TO_CACHE = [
   './',
   './index.html',
   './style.css',
- './standards-db.js',
-  './sim-lab.js',
+  './app.js',
   './electrical-tools.js',
   './verification-suite.js',
-  './app.js',
-  './ai-chat.js',
   './monitoring.js',
+  './standards-db.js',
+  './sim-lab.js',
+  './ai-chat.js',
   './manifest.json',
-  './assets/eeegptcover.webp',
-  './assets/profile.webp',
   './assets/icon.webp',
-  './assets/android-icon.webp'
+  './assets/android-icon.webp',
+  './assets/profile.webp',
+  './assets/eeegptcover.webp'
 ];
 
-/* ================= INSTALL ================= */
+/* ================= INSTALL (BACKGROUND PRECACHE ONLY) ================= */
 self.addEventListener('install', event => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then(cache => cache.addAll(FILES_TO_CACHE))
-  );
-  self.skipWaiting();
-});
-
-/* ================= ACTIVATE ================= */
-self.addEventListener('activate', event => {
-  event.waitUntil(
-    caches.keys().then(keys =>
+    caches.open(CACHE_NAME).then(cache =>
       Promise.all(
-        keys.filter(key => key !== CACHE_NAME).map(key => caches.delete(key))
+        FILES_TO_CACHE.map(url =>
+          fetch(new Request(url, { cache: 'reload' })).then(response => {
+            if (!response || !response.ok) {
+              throw new Error('Precache failed for: ' + url);
+            }
+            return cache.put(url, response);
+          })
+        )
       )
     )
   );
-  self.clients.claim();
 });
 
-/* ================= FETCH ================= */
+/* ================= USER-APPROVED ACTIVATION MESSAGE ================= */
+self.addEventListener('message', event => {
+  if (event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
+});
+
+/* ================= ACTIVATE (SAFE OLD-CACHE CLEANUP) ================= */
+self.addEventListener('activate', event => {
+  event.waitUntil(
+    caches.keys()
+      .then(keys =>
+        Promise.all(
+          keys
+            .filter(key => key !== CACHE_NAME)
+            .map(key => caches.delete(key))
+        )
+      )
+      .then(() => self.clients.claim())
+  );
+});
+
+/* ================= FETCH (VERSION-ISOLATED CACHE-FIRST SHELL) ================= */
 self.addEventListener('fetch', event => {
   const request = event.request;
-  if (request.method !== 'GET' || request.url.includes('/api/')) return;
+  if (request.method !== 'GET') return;
+
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin) return;
+  if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/_vercel/')) return;
 
   if (request.mode === 'navigate') {
     event.respondWith(
-      fetch(request, { cache: 'no-cache' })
-        .then(response => {
-          const copy = response.clone();
-          caches.open(CACHE_NAME).then(cache => cache.put(request, copy));
-          return response;
+      caches.open(CACHE_NAME).then(cache =>
+        cache.match('./index.html', { ignoreSearch: true }).then(cached => {
+          if (cached) return cached;
+          return fetch(request).then(response => {
+            if (response && response.ok) {
+              cache.put('./index.html', response.clone());
+            }
+            return response;
+          });
         })
-        .catch(() => caches.match(request))
+      ).catch(() => caches.match('./index.html', { ignoreSearch: true }))
     );
     return;
   }
 
   event.respondWith(
-    fetch(request, { cache: 'no-cache' })
-      .then(response => {
-        if (response && response.status === 200) {
-          const copy = response.clone();
-          caches.open(CACHE_NAME).then(cache => cache.put(request, copy));
-        }
-        return response;
+    caches.open(CACHE_NAME).then(cache =>
+      cache.match(request, { ignoreSearch: true }).then(cached => {
+        if (cached) return cached;
+        return fetch(request).then(response => {
+          if (response && response.status === 200) {
+            cache.put(request, response.clone());
+          }
+          return response;
+        });
       })
-      .catch(() => caches.match(request))
+    )
   );
 });
 
-/* ================= PUSH NOTIFICATION & APP BADGE ================= */
+/* ================= BACKGROUND PUSH NOTIFICATION ================= */
 self.addEventListener('push', event => {
-  let data = {};
-  try {
-    data = event.data ? event.data.json() : {};
-  } catch (e) {
-    data = { title: 'EEEGPT Audit Alert', body: event.data ? event.data.text() : '' };
-  }
-
-  const title = data.title || 'EEEGPT Audit Alert';
-  const options = {
-    body: data.body || 'An audit report requires your attention.',
-    icon: './assets/icon.webp',
-    badge: './assets/android-icon.webp',
-    tag: 'eeegpt-audit-alert',
-    renotify: true,
-    data: { url: data.url || './index.html#audit-reminder' }
+  let data = {
+    title: 'EEEGPT Audit Reminder',
+    body: 'একটি বা একাধিক Audit Report-এর মেয়াদ শেষ বা প্রায় শেষ!',
+    url: './#audit-reminder'
   };
 
-  const tasks = [self.registration.showNotification(title, options)];
-
-  if (self.navigator && typeof self.navigator.setAppBadge === 'function') {
-    const count = Number(data.count || 0);
-    tasks.push(count > 0 ? self.navigator.setAppBadge(count) : self.navigator.clearAppBadge());
+  if (event.data) {
+    try {
+      data = { ...data, ...event.data.json() };
+    } catch (e) {
+      data.body = event.data.text();
+    }
   }
 
-  event.waitUntil(Promise.all(tasks));
+  event.waitUntil(
+    self.registration.showNotification(data.title, {
+      body: data.body,
+      icon: './assets/icon.webp',
+      badge: './assets/android-icon.webp',
+      vibrate: [200, 100, 200],
+      tag: 'eeegpt-audit-alert',
+      renotify: true,
+      data: { url: data.url || './#audit-reminder' }
+    })
+  );
 });
 
 self.addEventListener('notificationclick', event => {
   event.notification.close();
-  const targetUrl = (event.notification.data && event.notification.data.url) || './index.html#audit-reminder';
+  const targetUrl = (event.notification.data && event.notification.data.url) || './#audit-reminder';
 
   event.waitUntil(
     clients.matchAll({ type: 'window', includeUncontrolled: true }).then(clientList => {
       for (const client of clientList) {
         if ('focus' in client) {
-          if ('navigate' in client) client.navigate(targetUrl);
-          return client.focus();
+          client.focus();
+          return client.navigate(targetUrl);
         }
       }
       if (clients.openWindow) {

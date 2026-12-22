@@ -2783,3 +2783,2510 @@ window.verifyPfiTestCases = function () {
   console.table(report);
   return report;
 };
+
+/* =========================================================
+   Module 07: Power Converter (kW • Amp • Watt • HP)
+   Standards: BNBC 2020 Sec 1.1.4 (230V 1-Ph / 400V–415V 3-Ph)
+========================================================= */
+
+const POWER_CONVERSIONS = [
+  {
+    id: 'kwamp',
+    label: 'kW → Amp',
+    unit: 'A',
+    formula: (p) => p === 3 ? 'I = P × 1000 / (√3 × V × PF × η)' : 'I = P × 1000 / (V × PF × η)',
+    calculate: (x, f, v, pf, eff) => (x * 1000) / (f * v * pf * eff)
+  },
+  {
+    id: 'kww',
+    label: 'kW → Watt',
+    unit: 'W',
+    formula: () => 'W = kW × 1000',
+    calculate: (x) => x * 1000
+  },
+  {
+    id: 'kwh',
+    label: 'kW → HP',
+    unit: 'HP',
+    formula: () => 'HP = kW × 1000 / 745.7',
+    calculate: (x) => (x * 1000) / 745.7
+  },
+  {
+    id: 'aw',
+    label: 'Amp → Watt',
+    unit: 'W',
+    formula: (p) => p === 3 ? 'P = √3 × V × I × PF × η' : 'P = V × I × PF × η',
+    calculate: (x, f, v, pf, eff) => f * v * x * pf * eff
+  },
+  {
+    id: 'ah',
+    label: 'Amp → HP',
+    unit: 'HP',
+    formula: (p) => p === 3 ? 'HP = √3 × V × I × PF × η / 745.7' : 'HP = V × I × PF × η / 745.7',
+    calculate: (x, f, v, pf, eff) => (f * v * x * pf * eff) / 745.7
+  },
+  {
+    id: 'ak',
+    label: 'Amp → kW',
+    unit: 'kW',
+    formula: (p) => p === 3 ? 'kW = √3 × V × I × PF × η / 1000' : 'kW = V × I × PF × η / 1000',
+    calculate: (x, f, v, pf, eff) => (f * v * x * pf * eff) / 1000
+  },
+  {
+    id: 'wk',
+    label: 'Watt → kW',
+    unit: 'kW',
+    formula: () => 'kW = W / 1000',
+    calculate: (x) => x / 1000
+  },
+  {
+    id: 'wa',
+    label: 'Watt → Amp',
+    unit: 'A',
+    formula: (p) => p === 3 ? 'I = P / (√3 × V × PF × η)' : 'I = P / (V × PF × η)',
+    calculate: (x, f, v, pf, eff) => x / (f * v * pf * eff)
+  },
+  {
+    id: 'wh',
+    label: 'Watt → HP',
+    unit: 'HP',
+    formula: () => 'HP = W / 745.7',
+    calculate: (x) => x / 745.7
+  },
+  {
+    id: 'hk',
+    label: 'HP → kW',
+    unit: 'kW',
+    formula: () => 'kW = HP × 0.7457',
+    calculate: (x) => x * 0.7457
+  },
+  {
+    id: 'hw',
+    label: 'HP → Watt',
+    unit: 'W',
+    formula: () => 'W = HP × 745.7',
+    calculate: (x) => x * 745.7
+  },
+  {
+    id: 'ha',
+    label: 'HP → Amp',
+    unit: 'A',
+    formula: (p) => p === 3 ? 'I = HP × 745.7 / (√3 × V × PF × η)' : 'I = HP × 745.7 / (V × PF × η)',
+    calculate: (x, f, v, pf, eff) => (x * 745.7) / (f * v * pf * eff)
+  }
+];
+
+let convState = {
+  phase: 1,
+  voltage: 230,
+  pf: 0.85,
+  eff: 0.90
+};
+
+function formatConvNumber(n) {
+  if (!Number.isFinite(n)) return '—';
+  if (n === 0) return '0';
+  return n.toLocaleString('en-US', {
+    maximumFractionDigits: 4,
+    useGrouping: false
+  });
+}
+
+function computePowerConvert(params) {
+  const { convId, value, phase, voltage, pf, eff } = params;
+  const c = POWER_CONVERSIONS.find(item => item.id === convId) || POWER_CONVERSIONS[0];
+  const ph = phase === 3 ? 3 : 1;
+
+  if (!Number.isFinite(voltage) || voltage <= 0) {
+    return { error: 'Enter valid voltage', formula: c.formula(ph) };
+  }
+  if (!Number.isFinite(pf) || pf <= 0 || pf > 1) {
+    return { error: 'PF must be > 0 and ≤ 1', formula: c.formula(ph) };
+  }
+  if (!Number.isFinite(eff) || eff <= 0 || eff > 1) {
+    return { error: 'η must be > 0 and ≤ 1', formula: c.formula(ph) };
+  }
+  if (!Number.isFinite(value)) {
+    return { empty: true, formula: c.formula(ph) };
+  }
+
+  const factor = ph === 3 ? Math.sqrt(3) : 1;
+  const result = c.calculate(value, factor, voltage, pf, eff);
+
+  return {
+    convId: c.id,
+    label: c.label,
+    unit: c.unit,
+    formula: c.formula(ph),
+    value,
+    result,
+    formatted: `${formatConvNumber(result)} ${c.unit}`
+  };
+}
+
+function initPowerConverter() {
+  const sel = document.getElementById('conv');
+  if (sel && sel.options.length === 0) {
+    POWER_CONVERSIONS.forEach(c => {
+      const option = document.createElement('option');
+      option.value = c.id;
+      option.textContent = c.label;
+      sel.appendChild(option);
+    });
+  }
+  phase(1);
+}
+
+function phase(n) {
+  convState.phase = n === 3 ? 3 : 1;
+  convState.voltage = convState.phase === 3 ? 415 : 230;
+  convState.pf = 0.85;
+
+  const threeBtn = document.getElementById('three');
+  const oneBtn = document.getElementById('one');
+  const voltEl = document.getElementById('volt');
+  const pfEl = document.getElementById('pf');
+
+  if (threeBtn) threeBtn.classList.toggle('active', convState.phase === 3);
+  if (oneBtn) oneBtn.classList.toggle('active', convState.phase === 1);
+  if (voltEl) voltEl.value = convState.voltage;
+  if (pfEl) pfEl.value = convState.pf;
+
+  calc();
+}
+
+function customVoltage() {
+  const value = Number(document.getElementById('volt')?.value);
+  if (!Number.isFinite(value) || value <= 0) {
+    const resEl = document.getElementById('res');
+    if (resEl) resEl.textContent = 'Enter valid voltage';
+    return;
+  }
+  convState.voltage = value;
+  calc();
+}
+
+function customPF() {
+  const input = document.getElementById('pf');
+  const value = Number(input?.value);
+  if (!input || input.value.trim() === '' || !Number.isFinite(value) || value <= 0 || value > 1) {
+    const resEl = document.getElementById('res');
+    if (resEl) resEl.textContent = 'PF must be > 0 and ≤ 1';
+    return;
+  }
+  convState.pf = value;
+  calc();
+}
+
+function customEFF() {
+  const input = document.getElementById('eff');
+  const value = Number(input?.value);
+  if (!input || input.value.trim() === '' || !Number.isFinite(value) || value <= 0 || value > 1) {
+    const resEl = document.getElementById('res');
+    if (resEl) resEl.textContent = 'η must be > 0 and ≤ 1';
+    return;
+  }
+  convState.eff = value;
+  calc();
+}
+
+function calc() {
+  const sel = document.getElementById('conv');
+  const input = document.getElementById('val');
+  const resEl = document.getElementById('res');
+  const formEl = document.getElementById('form');
+  if (!sel || !input || !resEl || !formEl) return;
+
+  const x = input.value.trim() === '' ? NaN : Number(input.value);
+  const out = computePowerConvert({
+    convId: sel.value,
+    value: x,
+    phase: convState.phase,
+    voltage: convState.voltage,
+    pf: convState.pf,
+    eff: convState.eff
+  });
+
+  formEl.textContent = out.formula || '—';
+  if (out.empty) {
+    resEl.textContent = '—';
+    return;
+  }
+  if (out.error) {
+    resEl.textContent = out.error;
+    return;
+  }
+  resEl.textContent = out.formatted;
+}
+
+function showConverter() {
+  if (typeof hideAllPages === 'function') hideAllPages();
+  const page = document.getElementById('converterPage');
+  if (page) page.classList.add('on');
+
+  convState = { phase: 1, voltage: 230, pf: 0.85, eff: 0.90 };
+  const voltEl = document.getElementById('volt');
+  const pfEl = document.getElementById('pf');
+  const effEl = document.getElementById('eff');
+  const oneBtn = document.getElementById('one');
+  const threeBtn = document.getElementById('three');
+
+  if (voltEl) voltEl.value = convState.voltage;
+  if (pfEl) pfEl.value = convState.pf;
+  if (effEl) effEl.value = convState.eff;
+  if (oneBtn) oneBtn.classList.add('active');
+  if (threeBtn) threeBtn.classList.remove('active');
+
+  if ('requestIdleCallback' in window) requestIdleCallback(initPowerConverter, { timeout: 1000 });
+else setTimeout(initPowerConverter, 16);
+  history.pushState({ page: 'converter' }, '', '#converter');
+}
+
+function backFromConverter() {
+  if (typeof navBackTo === 'function') {
+    navBackTo('electrical', '#electrical', () => {
+      if (typeof hideAllPages === 'function') hideAllPages();
+      document.getElementById('electricalPage')?.classList.add('on');
+    });
+  } else {
+    if (typeof hideAllPages === 'function') hideAllPages();
+    document.getElementById('electricalPage')?.classList.add('on');
+    history.pushState({ page: 'electrical' }, '', '#electrical');
+  }
+}
+
+window.verifyPowerConverterTestCases = function () {
+  const tc1 = computePowerConvert({ convId: 'kwamp', value: 1, phase: 1, voltage: 230, pf: 0.85, eff: 0.90 });
+  const tc2 = computePowerConvert({ convId: 'kwamp', value: 10, phase: 3, voltage: 415, pf: 0.85, eff: 0.90 });
+  const tc3 = computePowerConvert({ convId: 'ak', value: tc2.result, phase: 3, voltage: 415, pf: 0.85, eff: 0.90 });
+  const tc4 = computePowerConvert({ convId: 'hk', value: 10, phase: 3, voltage: 400, pf: 0.85, eff: 0.90 });
+  const tc5 = computePowerConvert({ convId: 'kwamp', value: 5, phase: 1, voltage: 230, pf: 1.5, eff: 0.90 });
+
+  const report = [
+    { name: 'TC-1 1-Ph 1kW -> Amp', result: Number(tc1.result.toFixed(4)), pass: Math.abs(tc1.result - 5.6834) < 0.005 },
+    { name: 'TC-2 3-Ph 10kW -> Amp', result: Number(tc2.result.toFixed(4)), pass: Math.abs(tc2.result - 18.1871) < 0.005 },
+    { name: 'TC-3 Round-trip Amp -> kW', result: Number(tc3.result.toFixed(4)), pass: Math.abs(tc3.result - 10) < 0.001 },
+    { name: 'TC-4 10 HP -> kW', result: tc4.result, pass: Math.abs(tc4.result - 7.457) < 0.001 },
+    { name: 'TC-5 Invalid PF Guard', error: tc5.error, pass: Boolean(tc5.error) }
+  ];
+  console.table(report);
+  return report;
+};
+
+/* =========================================================
+   Module 08: Substation, Generator & Fault Level (kA)
+   Standards: RSC Sec 10.5 • IEC 60909 • BNBC Tables 8.1.23 & 8.1.24
+========================================================= */
+
+function backFromElectricalTool() {
+  if (typeof navBackTo === 'function') {
+    navBackTo('electrical', '#electrical', () => {
+      if (typeof hideAllPages === 'function') hideAllPages();
+      document.getElementById('electricalPage')?.classList.add('on');
+    });
+  } else {
+    if (typeof hideAllPages === 'function') hideAllPages();
+    document.getElementById('electricalPage')?.classList.add('on');
+    history.pushState({ page: 'electrical' }, '', '#electrical');
+  }
+}
+
+function showSubstationTool() {
+  if (typeof hideAllPages === 'function') hideAllPages();
+  const page = document.getElementById('substationToolPage');
+  if (page) page.classList.add('on');
+  calculateSubstationTool();
+  history.pushState({ page: 'substationTool' }, '', '#substation-tool');
+}
+
+function computeSubstationTool(params) {
+  const { connKw, divFactor, expPct, voltage, zPct, genTargetPct } = params;
+
+  if (!Number.isFinite(connKw) || connKw <= 0) return { error: 'Connected Load (kW) must be greater than 0.' };
+  if (!Number.isFinite(divFactor) || divFactor <= 0 || divFactor > 1) return { error: 'Diversity Factor must be between 0.01 and 1.00.' };
+  if (!Number.isFinite(expPct) || expPct < 0) return { error: 'Future Margin (%) cannot be negative.' };
+  if (!Number.isFinite(voltage) || voltage <= 0) return { error: 'LT Voltage (V) must be greater than 0.' };
+  if (!Number.isFinite(zPct) || zPct <= 0) return { error: 'Transformer Impedance (%Z) must be greater than 0.' };
+  if (!Number.isFinite(genTargetPct) || genTargetPct <= 0 || genTargetPct > 100) return { error: 'Generator Loading Target (%) must be between 1 and 100.' };
+
+  const designKw = connKw * divFactor * (1 + expPct / 100);
+  const designKva = designKw / 0.80;
+
+  const STD_TX = [50, 100, 160, 200, 250, 315, 400, 500, 630, 800, 1000, 1250, 1600, 2000, 2500, 3150];
+  const txKva = STD_TX.find(s => s >= designKva) || Math.ceil(designKva);
+  const txLoadingPct = (designKva / txKva) * 100;
+
+  const txFlc = (txKva * 1000) / (Math.sqrt(3) * voltage);
+  const iscKa = (txFlc / (zPct / 100)) / 1000;
+  const STD_ICU = [16, 25, 36, 50, 65, 85, 100];
+  const recIcu = STD_ICU.find(k => k >= iscKa) || Math.ceil(iscKa);
+
+  const reqGenKva = designKva / (genTargetPct / 100);
+  const STD_GEN = [15, 20, 30, 45, 60, 80, 100, 125, 150, 200, 250, 300, 350, 400, 500, 625, 750, 1000, 1250, 1500, 2000];
+  const genKva = STD_GEN.find(g => g >= reqGenKva) || Math.ceil(reqGenKva);
+  const genKw = genKva * 0.80;
+
+  let txRoomArea = '45 m²';
+  if (txKva <= 150) txRoomArea = '45 m²';
+  else if (txKva <= 400) txRoomArea = '48 m²';
+  else if (txKva <= 800) txRoomArea = '100 m² (2×400 equiv.)';
+  else txRoomArea = '135 m²+';
+
+  let genRoomArea = '20 m²';
+  if (genKw <= 25) genRoomArea = '20 m²';
+  else if (genKw <= 48) genRoomArea = '24 m²';
+  else if (genKw <= 100) genRoomArea = '30 m²';
+  else if (genKw <= 150) genRoomArea = '36 m²';
+  else if (genKw <= 300) genRoomArea = '48 m²';
+  else if (genKw <= 500) genRoomArea = '56 m²';
+  else genRoomArea = '65 m²+';
+
+  return {
+    connKw,
+    divFactor,
+    expPct,
+    voltage,
+    zPct,
+    genTargetPct,
+    designKw,
+    designKva,
+    txKva,
+    txLoadingPct,
+    txFlc,
+    iscKa,
+    recIcu,
+    reqGenKva,
+    genKva,
+    genKw,
+    txRoomArea,
+    genRoomArea
+  };
+}
+
+function calculateSubstationTool() {
+  const txEl = document.getElementById('subTxRating');
+  if (!txEl) return;
+
+  const res = computeSubstationTool({
+    connKw: Number(document.getElementById('subConnLoad')?.value),
+    divFactor: Number(document.getElementById('subDivFactor')?.value),
+    expPct: Number(document.getElementById('subExpansion')?.value || 0),
+    voltage: Number(document.getElementById('subVoltage')?.value),
+    zPct: Number(document.getElementById('subImpedance')?.value),
+    genTargetPct: Number(document.getElementById('subGenTargetLoad')?.value)
+  });
+
+  if (res.error) {
+    txEl.textContent = '— kVA';
+    document.getElementById('subTxLoading').textContent = res.error;
+    document.getElementById('subFaultLevel').textContent = '— kA';
+    document.getElementById('subGenRating').textContent = '— kVA';
+    document.getElementById('subRoomArea').textContent = '—';
+    return;
+  }
+
+  txEl.textContent = `${res.txKva} kVA`;
+  document.getElementById('subTxLoading').textContent = `Design Demand: ${res.designKva.toFixed(1)} kVA (${res.txLoadingPct.toFixed(1)}% loaded)`;
+  document.getElementById('subFaultLevel').textContent = `${res.iscKa.toFixed(2)} kA`;
+  document.getElementById('subFaultBreaker').textContent = `Min LT Incomer Icu ≥ ${res.recIcu} kA (FLC: ${res.txFlc.toFixed(0)} A)`;
+  document.getElementById('subGenRating').textContent = `${res.genKva} kVA (${res.genKw.toFixed(0)} kW)`;
+  document.getElementById('subGenNote').textContent = `Sized for ${res.genTargetPct}% prime loading`;
+  document.getElementById('subRoomArea').textContent = `Sub: ${res.txRoomArea} | Gen: ${res.genRoomArea}`;
+
+  document.getElementById('subDetails').innerHTML = `
+    • <strong>Demand Basis (RSC Sec 10.5.1 / BNBC Sec 1.3.2):</strong> ${res.connKw} kW × ${res.divFactor} × (1 + ${res.expPct}%) = <strong>${res.designKw.toFixed(1)} kW</strong> (${res.designKva.toFixed(1)} kVA @ 0.80 PF).<br>
+    • <strong>Fault Level Basis (IEC 60909 / BNBC Cl. 1.3.30(a)):</strong> Secondary bolted Isc = I_FL / (%Z/100) = <strong>${res.iscKa.toFixed(2)} kA</strong> (conservative infinite-bus value; LT breaker Icu must be ≥ Isc).<br>
+    • <strong>Room Area (BNBC 2020 Tables 8.1.23 &amp; 8.1.24):</strong> Substation ${res.txRoomArea}, Generator ${res.genRoomArea} (1×150:45m², 1×400:48m², 2×400:100m², 3×400:135m²).<br>
+    • <strong>Clearance (RSC Sec 10.5.2.7):</strong> Minimum 1.07 m (3.5 ft) working clearance &amp; no storage inside substation.
+  `;
+}
+
+window.verifySubstationTestCases = function () {
+  const tc1 = computeSubstationTool({ connKw: 400, divFactor: 0.70, expPct: 20, voltage: 400, zPct: 4.5, genTargetPct: 80 });
+  const tc2 = computeSubstationTool({ connKw: 100, divFactor: 0.75, expPct: 0, voltage: 400, zPct: 4.0, genTargetPct: 80 });
+  const tc3 = computeSubstationTool({ connKw: 0, divFactor: 0.70, expPct: 20, voltage: 400, zPct: 4.5, genTargetPct: 80 });
+
+  const report = [
+    { name: 'TC-1 400kW RSC Factory', txKva: tc1.txKva, iscKa: Number(tc1.iscKa.toFixed(2)), genKva: tc1.genKva, pass: tc1.txKva === 500 && tc1.recIcu === 25 && tc1.genKva === 625 },
+    { name: 'TC-2 100kW No Expansion', txKva: tc2.txKva, iscKa: Number(tc2.iscKa.toFixed(2)), room: tc2.txRoomArea, pass: tc2.txKva === 100 && tc2.txRoomArea === '45 m²' },
+    { name: 'TC-3 Zero Load Guard', error: tc3.error, pass: Boolean(tc3.error) }
+  ];
+  console.table(report);
+  return report;
+};
+
+/* =========================================================
+   Module 09: IPS / UPS & Battery Backup Calculator
+   Standards: IEEE 485 • IEC 62040-3
+========================================================= */
+
+function showUpsCalculator() {
+  if (typeof hideAllPages === 'function') hideAllPages();
+  const page = document.getElementById('upsPage');
+  if (page) page.classList.add('on');
+  calculateUps();
+  history.pushState({ page: 'ups' }, '', '#ups');
+}
+
+function computeUps(params) {
+  const { loadW, dcV, ah, strings, eff, dod } = params;
+
+  if (!Number.isFinite(loadW) || loadW <= 0) return { error: 'Running Load (Watt) must be greater than 0.' };
+  if (!Number.isFinite(dcV) || dcV <= 0) return { error: 'System DC Voltage must be greater than 0.' };
+  if (!Number.isFinite(ah) || ah <= 0) return { error: 'Battery Capacity (Ah) must be greater than 0.' };
+  if (!Number.isFinite(strings) || strings < 1 || !Number.isInteger(strings)) return { error: 'Parallel Strings must be a whole number ≥ 1.' };
+  if (!Number.isFinite(eff) || eff <= 0 || eff > 1) return { error: 'Inverter Efficiency must be between 0.01 and 1.00.' };
+  if (!Number.isFinite(dod) || dod <= 0 || dod > 1) return { error: 'Depth of Discharge (DoD) must be between 0.01 and 1.00.' };
+
+  const totalBattUnits = (dcV / 12) * strings;
+  const totalAh = ah * strings;
+  const usableWh = dcV * totalAh * dod * eff;
+  const hoursFloat = usableWh / loadW;
+
+  let hrs = Math.floor(hoursFloat);
+  let mins = Math.round((hoursFloat - hrs) * 60);
+  if (mins === 60) {
+    hrs += 1;
+    mins = 0;
+  }
+  const timeStr = hrs > 0 ? `${hrs} hr ${mins} min` : `${mins} min`;
+
+  const reqVa = (loadW / 0.8) * 1.25;
+  const STD_UPS = [600, 800, 1000, 1200, 1500, 2000, 3000, 5000, 7500, 10000, 15000, 20000, 30000];
+  const recVa = STD_UPS.find(v => v >= reqVa) || Math.ceil(reqVa);
+
+  const dcCurrent = loadW / (dcV * eff);
+  const dcFuse = Math.ceil((dcCurrent * 1.25) / 10) * 10;
+  const chargeCurrent = totalAh * 0.10;
+  const rechargeHours = (totalAh * dod * 1.15) / chargeCurrent;
+
+  return {
+    loadW,
+    dcV,
+    ah,
+    strings,
+    eff,
+    dod,
+    totalBattUnits,
+    totalAh,
+    usableWh,
+    hoursFloat,
+    timeStr,
+    reqVa,
+    recVa,
+    dcCurrent,
+    dcFuse,
+    chargeCurrent,
+    rechargeHours
+  };
+}
+
+function calculateUps() {
+  const timeEl = document.getElementById('upsBackupTime');
+  if (!timeEl) return;
+
+  const stringsRaw = Number(document.getElementById('upsStrings')?.value || 1);
+  const res = computeUps({
+    loadW: Number(document.getElementById('upsLoadWatt')?.value),
+    dcV: Number(document.getElementById('upsDcVolt')?.value),
+    ah: Number(document.getElementById('upsBattAh')?.value),
+    strings: Math.max(1, Math.floor(stringsRaw)),
+    eff: Number(document.getElementById('upsEff')?.value),
+    dod: Number(document.getElementById('upsDod')?.value)
+  });
+
+  if (res.error) {
+    timeEl.textContent = '—';
+    document.getElementById('upsBattCount').textContent = res.error;
+    document.getElementById('upsRatingVa').textContent = '— VA';
+    document.getElementById('upsDcCurrent').textContent = '— A';
+    document.getElementById('upsRechargeTime').textContent = '—';
+    return;
+  }
+
+  timeEl.textContent = res.timeStr;
+  document.getElementById('upsBattCount').textContent = `Total Batteries: ${res.totalBattUnits} × (12V ${res.ah}Ah) = ${res.dcV}V ${res.totalAh}Ah Bank`;
+  document.getElementById('upsRatingVa').textContent = `${res.recVa} VA (${(res.recVa / 1000).toFixed(2)} kVA)`;
+  document.getElementById('upsDcCurrent').textContent = `${res.dcCurrent.toFixed(1)} A (Fuse ~${res.dcFuse} A)`;
+  document.getElementById('upsRechargeTime').textContent = `${res.chargeCurrent.toFixed(0)} A (~${res.rechargeHours.toFixed(1)} hrs)`;
+
+  document.getElementById('upsDetails').innerHTML = `
+    • <strong>IEEE 485 Sizing Formula:</strong> Hours = (DcV × Total Ah × DoD × η) / Load(W) = ${res.usableWh.toFixed(0)} Wh / ${res.loadW} W = <strong>${res.hoursFloat.toFixed(2)} hrs</strong>.<br>
+    • <strong>IEC 62040-3 UPS Rating:</strong> Load(W) / 0.80 PF × 1.25 surge margin ensures safe starting of inductive loads.<br>
+    • <strong>Peukert's Law Note:</strong> For Lead-Acid batteries discharging fast (&lt; 2 hrs), real backup may be 15–20% shorter than nominal Ah calculation.
+  `;
+}
+
+window.verifyUpsTestCases = function () {
+  const tc1 = computeUps({ loadW: 400, dcV: 12, ah: 200, strings: 1, eff: 0.85, dod: 0.80 });
+  const tc2 = computeUps({ loadW: 1600, dcV: 48, ah: 150, strings: 2, eff: 0.90, dod: 0.80 });
+  const tc3 = computeUps({ loadW: 400, dcV: 12, ah: 200, strings: 1, eff: 1.5, dod: 0.80 });
+
+  const report = [
+    { name: 'TC-1 400W 12V 200Ah', hours: Number(tc1.hoursFloat.toFixed(2)), recVa: tc1.recVa, fuse: tc1.dcFuse, pass: Math.abs(tc1.hoursFloat - 4.08) < 0.01 && tc1.recVa === 800 && tc1.dcFuse === 50 },
+    { name: 'TC-2 1600W 48V 2x150Ah', units: tc2.totalBattUnits, hours: Number(tc2.hoursFloat.toFixed(2)), recVa: tc2.recVa, pass: tc2.totalBattUnits === 8 && Math.abs(tc2.hoursFloat - 6.48) < 0.01 && tc2.recVa === 3000 },
+    { name: 'TC-3 Invalid Eff Guard', error: tc3.error, pass: Boolean(tc3.error) }
+  ];
+  console.table(report);
+  return report;
+};
+
+/* Initialize Power Converter dropdown immediately when script loads */
+initPowerConverter();
+
+/* =========================================================
+   Module 10: Load Calculator (Connected Load, Demand & Energy)
+   Standards: BNBC 2020 Sec 1.3.2 & Appendix A • Utility Sanction Rules
+========================================================= */
+
+function showLoadCalculator() {
+  if (typeof hideAllPages === 'function') hideAllPages();
+  const page = document.getElementById('loadPage');
+  if (page) page.classList.add('on');
+  initLoadCalculator();
+  history.pushState({ page: 'load' }, '', '#load');
+}
+
+function backFromLoad() {
+  if (typeof navBackTo === 'function') {
+    navBackTo('electrical', '#electrical', () => {
+      if (typeof hideAllPages === 'function') hideAllPages();
+      document.getElementById('electricalPage')?.classList.add('on');
+    });
+  } else {
+    if (typeof hideAllPages === 'function') hideAllPages();
+    document.getElementById('electricalPage')?.classList.add('on');
+    history.pushState({ page: 'electrical' }, '', '#electrical');
+  }
+}
+
+function addLoadRow(containerId) {
+  const container = document.getElementById(containerId);
+  if (!container) return;
+
+  const row = document.createElement('div');
+  row.className = 'load-row';
+  row.innerHTML = `
+    <input type="number" class="load-qty" min="0" placeholder="Qty">
+    <input type="number" class="load-watt" min="0" step="any" placeholder="Watt" oninput="clearKW(this)">
+    <input type="number" class="load-kw" min="0" step="any" placeholder="kW" oninput="clearWatt(this)">
+    <input type="number" class="load-hours" min="0" step="0.1" placeholder="Hours">
+    <button type="button" class="remove-load" onclick="removeLoadRow(this)">×</button>
+  `;
+  container.appendChild(row);
+}
+
+function clearKW(input) {
+  const row = input.closest('.load-row');
+  if (!row) return;
+  if (input.value !== '') row.querySelector('.load-kw').value = '';
+  calculateLoad(getActiveLoadType());
+}
+
+function clearWatt(input) {
+  const row = input.closest('.load-row');
+  if (!row) return;
+  if (input.value !== '') row.querySelector('.load-watt').value = '';
+  calculateLoad(getActiveLoadType());
+}
+
+function getActiveLoadType() {
+  return 'residential';
+}
+
+function removeLoadRow(button) {
+  const row = button.closest('.load-row');
+  if (!row) return;
+
+  const inputs = row.querySelectorAll('input');
+  const hasValues = Array.from(inputs).some(input => input.value.trim() !== '');
+
+  if (hasValues) {
+    inputs.forEach(input => { input.value = ''; });
+    initLoadCalculator();
+    return;
+  }
+
+  const container = row.parentElement;
+  if (container.children.length > 1) row.remove();
+  initLoadCalculator();
+}
+
+function computeLoad(params) {
+  const { items = [], diversityFactor = 0.75 } = params;
+
+  if (!Number.isFinite(diversityFactor) || diversityFactor <= 0 || diversityFactor > 1) {
+    return { error: 'Diversity Factor must be greater than 0 and at most 1.00.' };
+  }
+
+  let totalWatt = 0;
+  let totalKWh = 0;
+  const breakdown = [];
+
+  items.forEach((item, idx) => {
+    const qty = Number(item.qty);
+    if (!Number.isFinite(qty) || qty <= 0) return;
+
+    let unitWatt = NaN;
+    if (Number.isFinite(item.unitWatt) && item.unitWatt > 0) {
+      unitWatt = Number(item.unitWatt);
+    } else if (item.watt !== undefined && item.watt !== '' && (item.kw === undefined || item.kw === '')) {
+      unitWatt = Number(item.watt);
+    } else if (item.kw !== undefined && item.kw !== '' && (item.watt === undefined || item.watt === '')) {
+      unitWatt = Number(item.kw) * 1000;
+    }
+
+    if (!Number.isFinite(unitWatt) || unitWatt <= 0) return;
+
+    let hours = Number(item.hours);
+    if (!Number.isFinite(hours) || hours < 0) hours = 0;
+
+    const connectedWatt = qty * unitWatt;
+    const connectedKW = connectedWatt / 1000;
+    const energy = connectedKW * hours;
+
+    totalWatt += connectedWatt;
+    totalKWh += energy;
+
+    breakdown.push({
+      index: idx + 1,
+      groupTitle: item.groupTitle || 'Load',
+      qty,
+      unitWatt,
+      connectedWatt,
+      connectedKW,
+      hours,
+      energy
+    });
+  });
+
+  const totalKW = totalWatt / 1000;
+  const maxDemandKW = totalKW * diversityFactor;
+  const pf = 0.90;
+
+  let meterType = 'Single Phase (1-Phase)';
+  let meterRule = 'Sanction Load ≤ 7.5 kW Rule';
+  let mainCurrent = 0;
+
+  if (maxDemandKW <= 0) {
+    meterType = 'Single Phase';
+    meterRule = 'Enter load to determine';
+    mainCurrent = 0;
+  } else if (maxDemandKW <= 7.5) {
+    mainCurrent = (maxDemandKW * 1000) / (230 * pf);
+    meterType = 'Single Phase (230 V)';
+    meterRule = `Sanction Load ${maxDemandKW.toFixed(2)} kW ≤ 7.5 kW`;
+  } else if (maxDemandKW <= 50) {
+    mainCurrent = (maxDemandKW * 1000) / (Math.sqrt(3) * 400 * pf);
+    meterType = 'Three Phase (400 V)';
+    meterRule = 'Sanction Load > 7.5 kW (3-Phase Mandatory)';
+  } else {
+    mainCurrent = (maxDemandKW * 1000) / (Math.sqrt(3) * 400 * pf);
+    meterType = 'Dedicated Substation';
+    meterRule = 'Load > 50 kW: HT Consumer (11/0.415 kV)';
+  }
+
+  const monthlyKWh = totalKWh * 30;
+
+  return {
+    totalWatt,
+    totalKW,
+    diversityFactor,
+    maxDemandKW,
+    meterType,
+    meterRule,
+    mainCurrent,
+    totalKWh,
+    monthlyKWh,
+    breakdown
+  };
+}
+
+function calculateLoad(type) {
+  const container = document.getElementById('residentialData');
+  if (!container) return;
+
+  const items = [];
+  container.querySelectorAll('.load-row').forEach((row) => {
+    const qtyInput = row.querySelector('.load-qty');
+    const wattInput = row.querySelector('.load-watt');
+    const kwInput = row.querySelector('.load-kw');
+    const hoursInput = row.querySelector('.load-hours');
+    if (!qtyInput || !wattInput || !kwInput || !hoursInput) return;
+
+    const qtyText = qtyInput.value.trim();
+    const wattText = wattInput.value.trim();
+    const kwText = kwInput.value.trim();
+    const hoursText = hoursInput.value.trim();
+
+    if (qtyText === '' || (wattText !== '' && kwText !== '')) return;
+    const parentGroup = row.closest('.load-group');
+    const groupTitle = parentGroup ? (parentGroup.querySelector('.load-group-title')?.innerText || 'Load') : 'Load';
+
+    items.push({
+      groupTitle,
+      qty: Number(qtyText),
+      watt: wattText,
+      kw: kwText,
+      hours: hoursText === '' ? 0 : Number(hoursText)
+    });
+  });
+
+  const divEl = document.getElementById('loadDiversityFactor');
+  const diversityFactor = divEl ? (Number(divEl.value) || 0.75) : 0.75;
+  const res = computeLoad({ items, diversityFactor });
+  if (res.error) return;
+
+  const divLabel = document.getElementById('loadMaxDemandLabel');
+  if (divLabel) divLabel.textContent = `MAX DEMAND (${Math.round(res.diversityFactor * 100)}%)`;
+
+  if (document.getElementById('loadTotalKW')) document.getElementById('loadTotalKW').textContent = `${res.totalKW.toFixed(3)} kW`;
+  if (document.getElementById('loadTotalWatt')) document.getElementById('loadTotalWatt').textContent = `${Math.round(res.totalWatt)} W`;
+  if (document.getElementById('loadMaxDemandKW')) document.getElementById('loadMaxDemandKW').textContent = `${res.maxDemandKW.toFixed(3)} kW`;
+  if (document.getElementById('loadMeterType')) document.getElementById('loadMeterType').textContent = res.meterType;
+  if (document.getElementById('loadMeterRule')) document.getElementById('loadMeterRule').textContent = res.meterRule;
+  if (document.getElementById('loadMainCurrent')) document.getElementById('loadMainCurrent').textContent = `${res.mainCurrent.toFixed(1)} A`;
+  if (document.getElementById('loadTotalKWH')) document.getElementById('loadTotalKWH').textContent = `Daily Energy: ${res.totalKWh.toFixed(2)} kWh/day`;
+  if (document.getElementById('loadMonthlyKWH')) document.getElementById('loadMonthlyKWH').textContent = `Monthly Billing Energy: ~${Math.round(res.monthlyKWh)} Units (kWh)`;
+
+  const detailsHtml = res.breakdown.map(b => `
+    <div class="formula-line">
+      <strong>${b.groupTitle} #${b.index}</strong>: Qty ${b.qty} × ${b.unitWatt.toFixed(1)} W = <strong>${b.connectedWatt.toFixed(1)} W (${b.connectedKW.toFixed(3)} kW)</strong> | Usage: ${b.hours} h/day (${b.energy.toFixed(3)} kWh)
+    </div>
+  `).join('');
+
+  const formulaDetails = document.getElementById('loadFormulaDetails');
+  if (formulaDetails) {
+    formulaDetails.innerHTML = `
+      <div class="formula-line">
+        <strong>1. Connected Load vs Maximum Demand (BNBC 2020 Sec 1.3.2 &amp; Appendix A)</strong><br>
+        Total Connected Load = <strong>${res.totalKW.toFixed(3)} kW (${Math.round(res.totalWatt)} W)</strong><br>
+        Maximum Demand = Connected Load × ${res.diversityFactor} Diversity = <strong>${res.maxDemandKW.toFixed(3)} kW</strong><br>
+        <em>Why right:</em> BNBC Sec 1.3.2 requires practical diversity factor since all appliances rarely run simultaneously at 100%.
+      </div>
+      <div class="formula-line">
+        <strong>2. Nominal Voltage &amp; Service Sizing (BNBC 2020 Sec 1.1.4 &amp; BPDB/DESCO/DPDC/BREB Rules)</strong><br>
+        Nominal 230 V (1-Ph ≤ 7.5 kW) / 400 V (3-Ph &gt; 7.5 kW) | Dedicated HT Substation &gt; 50 kW.<br>
+        Connection Type: <strong>${res.meterType}</strong> (${res.meterRule})<br>
+        Service Current at 0.90 PF = <strong>${res.mainCurrent.toFixed(1)} A</strong>
+      </div>
+      <div class="formula-line">
+        <strong>3. Energy Consumption Estimate</strong><br>
+        Daily Energy = <strong>${res.totalKWh.toFixed(2)} kWh/day</strong><br>
+        Monthly Energy (30 days) = <strong>~${Math.round(res.monthlyKWh)} Units (kWh/month)</strong>
+      </div>
+      <div class="formula-line">
+        <strong>Item-wise Breakdown:</strong>
+        ${detailsHtml || '<br>No active load rows.'}
+      </div>
+    `;
+  }
+}
+
+function initLoadCalculator() {
+  const loadPageEl = document.getElementById('loadPage');
+  if (loadPageEl && !loadPageEl.dataset.bound) {
+    loadPageEl.dataset.bound = '1';
+    loadPageEl.addEventListener('input', function (event) {
+      if (event.target.closest('.load-row')) initLoadCalculator();
+    });
+    loadPageEl.addEventListener('click', function (event) {
+      if (event.target.closest('.add-load') || event.target.closest('.remove-load')) {
+        initLoadCalculator();
+      }
+    });
+  }
+  initLoadCalculator();
+}
+
+window.verifyLoadTestCases = function () {
+  const tc1 = computeLoad({
+    items: [
+      { groupTitle: 'Light', qty: 10, watt: '20', hours: 8 },
+      { groupTitle: 'Fan', qty: 4, watt: '75', hours: 10 },
+      { groupTitle: 'AC', qty: 2, kw: '1.5', hours: 6 }
+    ],
+    diversityFactor: 0.75
+  });
+  const tc2 = computeLoad({
+    items: [{ groupTitle: 'Office', qty: 10, kw: '2', hours: 8 }],
+    diversityFactor: 0.85
+  });
+  const tc3 = computeLoad({
+    items: [{ groupTitle: 'Factory', qty: 1, kw: '100', hours: 10 }],
+    diversityFactor: 0.70
+  });
+  const tc4 = computeLoad({ items: [], diversityFactor: 1.5 });
+
+  const report = [
+    { name: 'TC-1 Residential 3.5kW (1-Ph)', connKw: tc1.totalKW, demandKw: tc1.maxDemandKW, dailyKwh: Number(tc1.totalKWh.toFixed(2)), meter: tc1.meterType, pass: tc1.totalKW === 3.5 && tc1.maxDemandKW === 2.625 && Math.abs(tc1.totalKWh - 22.6) < 0.01 && tc1.meterType.includes('Single Phase') },
+    { name: 'TC-2 Commercial 17kW Demand (3-Ph)', demandKw: tc2.maxDemandKW, meter: tc2.meterType, pass: tc2.maxDemandKW === 17 && tc2.meterType.includes('Three Phase') },
+    { name: 'TC-3 >50kW Dedicated Substation', demandKw: tc3.maxDemandKW, meter: tc3.meterType, pass: tc3.maxDemandKW === 70 && tc3.meterType.includes('Substation') },
+    { name: 'TC-4 Invalid Diversity Guard', error: tc4.error, pass: Boolean(tc4.error) }
+  ];
+  console.table(report);
+  return report;
+};
+
+if ('requestIdleCallback' in window) requestIdleCallback(initLoadCalculator, { timeout: 1000 });
+else setTimeout(initLoadCalculator, 16);
+
+/* =========================================================
+   Module 11: MCB / MCCB / ACB Breaker Selection
+   Standards: IEC 60898-1 • IEC 60947-2 • BNBC 2020 Cl. 1.3.30
+========================================================= */
+
+function showBreakerSelection() {
+  if (typeof hideAllPages === 'function') hideAllPages();
+  const page = document.getElementById('breakerPage');
+  if (page) page.classList.add('on');
+  calculateBreaker();
+  history.pushState({ page: 'breaker' }, '', '#breaker');
+}
+
+function backFromBreaker() {
+  if (typeof navBackTo === 'function') {
+    navBackTo('electrical', '#electrical', () => {
+      if (typeof hideAllPages === 'function') hideAllPages();
+      document.getElementById('electricalPage')?.classList.add('on');
+    });
+  } else {
+    if (typeof hideAllPages === 'function') hideAllPages();
+    document.getElementById('electricalPage')?.classList.add('on');
+    history.pushState({ page: 'electrical' }, '', '#electrical');
+  }
+}
+
+function brkTypeChange() {
+  const type = document.getElementById('brkLoadType').value;
+
+  if (type.startsWith('motor_')) {
+    document.getElementById('brkLoadUnit').value = 'kw';
+    document.getElementById('brkPhase').value = '3';
+    document.getElementById('brkVoltage').value = '400';
+    document.getElementById('brkPf').value = '0.85';
+    document.getElementById('brkEff').value = '0.90';
+  } else if (type === 'transformer') {
+    document.getElementById('brkLoadUnit').value = 'kva';
+    document.getElementById('brkLoadVal').value = '250';
+    document.getElementById('brkPhase').value = '3';
+    document.getElementById('brkVoltage').value = '400';
+    document.getElementById('brkPf').value = '0.80';
+    document.getElementById('brkEff').value = '1.0';
+    document.getElementById('brkFaultLocation').value = 'main_lt';
+  } else if (type === 'capacitor') {
+    document.getElementById('brkLoadUnit').value = 'kva';
+    document.getElementById('brkLoadVal').value = '50';
+    document.getElementById('brkPhase').value = '3';
+    document.getElementById('brkVoltage').value = '400';
+    document.getElementById('brkPf').value = '1.0';
+    document.getElementById('brkEff').value = '1.0';
+  } else if (type === 'dc_load') {
+    document.getElementById('brkLoadUnit').value = 'amp';
+    document.getElementById('brkPhase').value = 'dc';
+    document.getElementById('brkVoltage').value = '110';
+    document.getElementById('brkPf').value = '1.0';
+    document.getElementById('brkEff').value = '1.0';
+  } else {
+    document.getElementById('brkLoadUnit').value = 'kw';
+    document.getElementById('brkPhase').value = '1';
+    document.getElementById('brkVoltage').value = '230';
+    document.getElementById('brkPf').value = '0.90';
+    document.getElementById('brkEff').value = '1.0';
+  }
+
+  calculateBreaker();
+}
+
+function brkPhaseChange() {
+  const phaseVal = document.getElementById('brkPhase').value;
+  if (phaseVal === '1') document.getElementById('brkVoltage').value = '230';
+  else if (phaseVal === '3') document.getElementById('brkVoltage').value = '400';
+  else document.getElementById('brkVoltage').value = '110';
+  calculateBreaker();
+}
+
+function computeBreaker(params) {
+  const { loadType = 'motor_dol', val, unit = 'kw', phase = '3', voltage, pf = 0.85, eff = 0.90, location = 'branch' } = params;
+
+  if (!Number.isFinite(val) || val <= 0) return { error: 'Load Value must be greater than 0.' };
+  if (!Number.isFinite(voltage) || voltage <= 0) return { error: 'Voltage must be greater than 0.' };
+  if (!Number.isFinite(pf) || pf <= 0 || pf > 1) return { error: 'Power Factor must be between 0.01 and 1.00.' };
+  if (!Number.isFinite(eff) || eff <= 0 || eff > 1) return { error: 'Efficiency must be between 0.01 and 1.00.' };
+
+  let ib = 0;
+  const phaseFactor = phase === '3' ? Math.sqrt(3) : 1;
+
+  if (unit === 'amp') {
+    ib = val;
+  } else if (unit === 'kva') {
+    ib = (val * 1000) / (phaseFactor * voltage);
+  } else if (unit === 'hp') {
+    ib = (val * 745.7) / (phaseFactor * voltage * pf * eff);
+  } else {
+    const watt = val * 1000;
+    ib = phase === 'dc' ? watt / voltage : watt / (phaseFactor * voltage * pf * eff);
+  }
+
+  let safetyMultiplier = 1.0;
+  let sizingRuleNote = 'Standard 100% Load Current';
+
+  if (loadType.startsWith('motor_')) {
+    safetyMultiplier = 1.25;
+    sizingRuleNote = '125% Motor Continuous Duty (BNBC 2.7.4.3 & NEC 430.22)';
+  } else if (loadType === 'capacitor') {
+    safetyMultiplier = 1.35;
+    sizingRuleNote = '135% Capacitor Duty Factor (IEC 60831 & Harmonics)';
+  } else if (loadType === 'general') {
+    safetyMultiplier = 1.25;
+    sizingRuleNote = '125% Continuous Duty Factor (NFPA 70 Art 210.20)';
+  }
+
+  const iDesign = ib * safetyMultiplier;
+
+  const STANDARD_BREAKERS = [
+    6, 10, 16, 20, 25, 32, 40, 50, 63, 80, 100,
+    125, 160, 200, 250, 315, 350, 400, 500, 630, 800,
+    1000, 1250, 1600, 2000, 2500, 3200, 4000, 5000, 6300
+  ];
+  const In = STANDARD_BREAKERS.find(r => r >= iDesign) || Math.ceil(iDesign);
+
+  const COPPER_CABLE_CAPACITIES = [
+    { size: 1.5, cap: 14 }, { size: 2.5, cap: 20 }, { size: 4, cap: 26 },
+    { size: 6, cap: 33 }, { size: 10, cap: 44 }, { size: 16, cap: 60 },
+    { size: 25, cap: 77 }, { size: 35, cap: 95 }, { size: 50, cap: 130 },
+    { size: 70, cap: 166 }, { size: 95, cap: 202 }, { size: 120, cap: 232 },
+    { size: 150, cap: 266 }, { size: 185, cap: 305 }, { size: 240, cap: 360 },
+    { size: 300, cap: 420 }, { size: 400, cap: 511 }
+  ];
+
+  let recCableText = 'Verification Required';
+  let recCableDetail = 'Satisfies RSC & BNBC Rule Ib ≤ In ≤ Iz';
+
+  const matchedCable = COPPER_CABLE_CAPACITIES.find(c => c.cap >= In);
+  if (matchedCable) {
+    recCableText = `${matchedCable.size} mm² Cu`;
+    recCableDetail = `Capacity: ${matchedCable.cap} A (Iz ≥ In ${In} A) | Copper/PVC`;
+  } else {
+    for (let r = 2; r <= 8; r++) {
+      const perRunIn = In / r;
+      const parallelMatch = COPPER_CABLE_CAPACITIES.find(c => c.cap >= perRunIn);
+      if (parallelMatch) {
+        recCableText = `${r} × (${parallelMatch.size} mm²) Cu`;
+        recCableDetail = `${r} Runs in Parallel | Total Cap: ${parallelMatch.cap * r} A (Iz ≥ ${In} A)`;
+        break;
+      }
+    }
+  }
+
+  let frameType = 'MCB';
+  let frameDetail = 'Miniature Circuit Breaker (Standard Din-Rail Mounted)';
+
+  if (phase === 'dc') {
+    frameType = In <= 63 ? 'DC-MCB' : 'DC-MCCB';
+    frameDetail = 'Polarized DC Circuit Breaker (IEC 60947-2 Annex P)';
+  } else if (In > 630 || (location === 'main_lt' && In >= 800)) {
+    frameType = 'ACB';
+    frameDetail = 'Air Circuit Breaker (Drawout / Fixed with Microprocessor Trip Unit)';
+  } else if (In > 63 || location === 'main_lt' || location === 'sub_panel') {
+    frameType = 'MCCB';
+    frameDetail = 'Molded Case Circuit Breaker (Thermal-Magnetic / Electronic Trip)';
+  } else {
+    frameType = 'MCB';
+    frameDetail = 'Miniature Circuit Breaker (IEC 60898-1 / Residential & Commercial)';
+  }
+
+  let curve = 'Type C';
+  let curveNote = 'Trips at 5–10×In (Standard industrial inductive loads)';
+
+  if (loadType === 'motor_dol') {
+    curve = 'Type D / Motor Duty';
+    curveNote = 'Trips at 10–20×In (Withstands 6–8×In DOL starting inrush without false tripping)';
+  } else if (loadType === 'motor_sd') {
+    curve = 'Type C';
+    curveNote = 'Trips at 5–10×In (Handles 2.5–3×In Star-Delta transition inrush)';
+  } else if (loadType === 'motor_vfd') {
+    curve = 'Type C / Type B';
+    curveNote = 'Trips at 3–5×In / 5–10×In (VFD eliminates heavy starting inrush)';
+  } else if (loadType === 'transformer') {
+    curve = 'Adjustable Electronic (LSI)';
+    curveNote = 'Adjustable magnetic pickup (8–12×In) to withstand magnetizing inrush';
+  } else if (loadType === 'capacitor') {
+    curve = 'Type D / Capacitor Duty';
+    curveNote = 'Withstands high-frequency capacitive switching transient peaks';
+  } else if (phase === 'dc') {
+    curve = 'DC Curve C';
+    curveNote = 'Trips at 7–10×In for DC inductive circuits';
+  } else {
+    curve = 'Type B / C';
+    curveNote = 'Type B (3–5×In) for resistive, Type C (5–10×In) for sockets';
+  }
+
+  let icu = '10 kA';
+  let icuDetail = 'Standard final branch breaking capacity';
+  if (location === 'main_lt') {
+    icu = In >= 1000 ? '65 kA / 85 kA' : '50 kA';
+    icuDetail = 'Main Substation LT Panel (Close proximity to Transformer)';
+  } else if (location === 'sub_panel') {
+    icu = In > 250 ? '36 kA / 50 kA' : '25 kA / 36 kA';
+    icuDetail = 'Floor Distribution Board / Heavy Factory Sub-Panel';
+  } else {
+    icu = frameType === 'MCCB' ? '16 kA / 25 kA' : (In <= 32 ? '6 kA / 10 kA' : '10 kA');
+    icuDetail = 'Final Sub-DB / Commercial Building Branch';
+  }
+
+  let poles = '3-Pole (3P)';
+  let poleDetail = '3-Phase unswitched neutral distribution';
+  if (phase === '1') {
+    poles = In <= 63 ? '1P+N / 2P (DP)' : '2-Pole (2P)';
+    poleDetail = 'Phase + Neutral Isolation';
+  } else if (phase === 'dc') {
+    poles = voltage <= 220 ? '2-Pole DC (2P)' : '4-Pole DC (4P series)';
+    poleDetail = 'Positive & Negative Pole Isolation';
+  } else {
+    poles = location === 'main_lt' ? '3P / 4P (TPN)' : '3-Pole (3P)';
+    poleDetail = location === 'main_lt' ? '4-Pole recommended for Generator transfer' : '3-Phase Standard 3P';
+  }
+
+  return {
+    ib,
+    safetyMultiplier,
+    sizingRuleNote,
+    iDesign,
+    In,
+    frameType,
+    frameDetail,
+    recCableText,
+    recCableDetail,
+    curve,
+    curveNote,
+    icu,
+    icuDetail,
+    poles,
+    poleDetail
+  };
+}
+
+function calculateBreaker() {
+  const finalEl = document.getElementById('brkFinalResult');
+  if (!finalEl) return;
+
+  const res = computeBreaker({
+    loadType: document.getElementById('brkLoadType')?.value || 'motor_dol',
+    val: Number(document.getElementById('brkLoadVal')?.value),
+    unit: document.getElementById('brkLoadUnit')?.value || 'kw',
+    phase: document.getElementById('brkPhase')?.value || '3',
+    voltage: Number(document.getElementById('brkVoltage')?.value),
+    pf: Number(document.getElementById('brkPf')?.value) || 0.85,
+    eff: Number(document.getElementById('brkEff')?.value) || 0.90,
+    location: document.getElementById('brkFaultLocation')?.value || 'branch'
+  });
+
+  if (res.error) {
+    finalEl.textContent = '—';
+    document.getElementById('brkFrameType').textContent = res.error;
+    return;
+  }
+
+  finalEl.textContent = `${res.In} A ${res.frameType}`;
+  document.getElementById('brkFrameType').textContent = `${res.frameDetail} • ${res.poles}`;
+  document.getElementById('brkCurrents').textContent = `FLC: ${res.ib.toFixed(1)} A → Sizing: ${res.iDesign.toFixed(1)} A`;
+  document.getElementById('brkSizingRule').textContent = res.sizingRuleNote;
+  document.getElementById('brkCableSize').textContent = res.recCableText;
+  document.getElementById('brkCableDetail').textContent = res.recCableDetail;
+  document.getElementById('brkCurve').textContent = res.curve;
+  document.getElementById('brkCurveDetail').textContent = res.curveNote;
+  document.getElementById('brkBreakingCap').textContent = `${res.icu} (Icu)`;
+  document.getElementById('brkBreakingDetail').textContent = res.icuDetail;
+  document.getElementById('brkPoles').textContent = res.poles;
+  document.getElementById('brkPoleDetail').textContent = res.poleDetail;
+
+  const notesEl = document.getElementById('brkEngineeringNotes');
+  if (notesEl) {
+    notesEl.innerHTML = `
+      <strong>1. Standards &amp; Code References:</strong><br>
+      • <strong>BNBC 2020 Cl. 1.3.30 (a)–(d) &amp; IEC 60364-4-43:</strong> Coordination rule <em>Ib (${res.ib.toFixed(1)} A) ≤ In (${res.In} A) ≤ Iz</em> satisfied—selected cable ampacity exceeds breaker rating so cable never burns before tripping.<br>
+      • <strong>Device Standard (${res.frameType === 'MCB' ? 'IEC 60898-1' : 'IEC 60947-2'}):</strong> Frame &amp; ${res.icu} breaking capacity matched to installation fault zone.<br>
+      • <strong>NFPA 70 (NEC) Art. 210.20 &amp; 430.22 / IEC 60831:</strong> Application duty multiplier (${(res.safetyMultiplier * 100).toFixed(0)}%) applied.<br>
+      • <strong>Motor Overload Protection:</strong> Thermal Overload Relay (OLR) must be set to 100% of motor nameplate FLC (<strong>${res.ib.toFixed(1)} A</strong>), while this ${res.In} A breaker provides short-circuit/backup protection.<br><br>
+      <strong>2. Device Specification:</strong><br>
+      • <strong>Device Frame:</strong> ${res.frameType} (${res.frameDetail})<br>
+      • <strong>Nominal Rating (In):</strong> ${res.In} A | <strong>Tripping Curve:</strong> ${res.curve}<br>
+      • <strong>Rated Breaking Capacity (Icu):</strong> ${res.icu} (${res.icuDetail})<br>
+      • <strong>Minimum Safe Cable Size:</strong> <strong>${res.recCableText}</strong> (${res.recCableDetail})
+    `;
+  }
+}
+
+window.verifyBreakerTestCases = function () {
+  const tc1 = computeBreaker({ loadType: 'motor_dol', val: 15, unit: 'kw', phase: '3', voltage: 400, pf: 0.85, eff: 0.90, location: 'sub_panel' });
+  const tc2 = computeBreaker({ loadType: 'transformer', val: 250, unit: 'kva', phase: '3', voltage: 400, pf: 0.80, eff: 1.0, location: 'main_lt' });
+  const tc3 = computeBreaker({ loadType: 'general', val: 2, unit: 'kw', phase: '1', voltage: 230, pf: 0.90, eff: 1.0, location: 'branch' });
+  const tc4 = computeBreaker({ loadType: 'capacitor', val: 50, unit: 'kva', phase: '3', voltage: 400, pf: 1.0, eff: 1.0, location: 'sub_panel' });
+  const tc5 = computeBreaker({ loadType: 'motor_dol', val: 0, unit: 'kw', phase: '3', voltage: 400, pf: 0.85, eff: 0.90, location: 'branch' });
+
+  const report = [
+    { name: 'TC-1 15kW DOL Motor (Sub-Panel)', In: tc1.In, frame: tc1.frameType, cable: tc1.recCableText, pass: tc1.In === 40 && tc1.frameType === 'MCCB' && tc1.recCableText === '10 mm² Cu' },
+    { name: 'TC-2 250kVA Transformer (Main LT)', In: tc2.In, frame: tc2.frameType, icu: tc2.icu, pass: tc2.In === 400 && tc2.frameType === 'MCCB' && tc2.icu === '50 kA' },
+    { name: 'TC-3 2kW 1-Ph General (Branch)', In: tc3.In, frame: tc3.frameType, cable: tc3.recCableText, pass: tc3.In === 16 && tc3.frameType === 'MCB' && tc3.recCableText === '2.5 mm² Cu' },
+    { name: 'TC-4 50kVAR Capacitor (135% Rule)', In: tc4.In, icu: tc4.icu, pass: tc4.In === 100 && tc4.safetyMultiplier === 1.35 },
+    { name: 'TC-5 Zero Load Guard', error: tc5.error, pass: Boolean(tc5.error) }
+  ];
+  console.table(report);
+  return report;
+};
+
+/* =========================================================
+   Module 12: Cable Sizing & Audit (New Sizing + Existing Audit)
+   Standards: BNBC 2020 • RSC • IEC 60364-5-52 • NEC Ch. 9
+========================================================= */
+
+const CABLE_INSTALL_METHODS = [
+  ['conduitConcealed', 'PVC Conduit — Concealed in Wall/Ceiling'],
+  ['conduitSurface', 'Surface Conduit / GI Pipe'],
+  ['trunking', 'Cable Trunking / Channel'],
+  ['tray', 'Cable Tray / Ladder Rack'],
+  ['clipped', 'Direct on Wall / Clipped'],
+  ['trench', 'Underground Trench / Duct']
+];
+
+const CABLE_AMPACITY_DB = [
+  // ---------- COPPER BYA: SINGLE CORE ----------
+  {type:'BYA', material:'cu', cores:1, size:1, ampacity:16, derated:11, ecc:3.243},
+  {type:'BYA', material:'cu', cores:1, size:1.5, ampacity:20, derated:14, ecc:3.243},
+  {type:'BYA', material:'cu', cores:1, size:2.5, ampacity:28, derated:20, ecc:3.243},
+  {type:'BYA', material:'cu', cores:1, size:4, ampacity:37, derated:26, ecc:4},
+  {type:'BYA', material:'cu', cores:1, size:6, ampacity:47, derated:33, ecc:6},
+  {type:'BYA', material:'cu', cores:1, size:10, ampacity:63, derated:44, ecc:10},
+  {type:'BYA', material:'cu', cores:1, size:16, ampacity:85, derated:60, ecc:16},
+  {type:'BYA', material:'cu', cores:1, size:25, ampacity:110, derated:77, ecc:16},
+  {type:'BYA', material:'cu', cores:1, size:35, ampacity:136, derated:95, ecc:16},
+  {type:'BYA', material:'cu', cores:1, size:50, ampacity:164, derated:130, ecc:25},
+  {type:'BYA', material:'cu', cores:1, size:70, ampacity:207, derated:166, ecc:35},
+  {type:'BYA', material:'cu', cores:1, size:95, ampacity:253, derated:202, ecc:50},
+  {type:'BYA', material:'cu', cores:1, size:120, ampacity:291, derated:232, ecc:70},
+  {type:'BYA', material:'cu', cores:1, size:150, ampacity:333, derated:266, ecc:95},
+  {type:'BYA', material:'cu', cores:1, size:185, ampacity:381, derated:305, ecc:95},
+  {type:'BYA', material:'cu', cores:1, size:240, ampacity:452, derated:360, ecc:120},
+  {type:'BYA', material:'cu', cores:1, size:300, ampacity:526, derated:420, ecc:150},
+  {type:'BYA', material:'cu', cores:1, size:400, ampacity:639, derated:511, ecc:240},
+  {type:'BYA', material:'cu', cores:1, size:500, ampacity:752, derated:600, ecc:null},
+  {type:'BYA', material:'cu', cores:1, size:630, ampacity:855, derated:684, ecc:null},
+
+  // ---------- COPPER NYY: SINGLE CORE ----------
+  {type:'NYY', material:'cu', cores:1, size:1.5, ampacity:22, derated:16, ecc:3.243},
+  {type:'NYY', material:'cu', cores:1, size:2.5, ampacity:30, derated:21, ecc:3.243},
+  {type:'NYY', material:'cu', cores:1, size:4, ampacity:39, derated:27, ecc:4},
+  {type:'NYY', material:'cu', cores:1, size:6, ampacity:50, derated:35, ecc:6},
+  {type:'NYY', material:'cu', cores:1, size:10, ampacity:69, derated:48, ecc:10},
+  {type:'NYY', material:'cu', cores:1, size:16, ampacity:94, derated:66, ecc:16},
+  {type:'NYY', material:'cu', cores:1, size:25, ampacity:125, derated:88, ecc:16},
+  {type:'NYY', material:'cu', cores:1, size:35, ampacity:160, derated:112, ecc:16},
+  {type:'NYY', material:'cu', cores:1, size:50, ampacity:195, derated:156, ecc:25},
+  {type:'NYY', material:'cu', cores:1, size:70, ampacity:245, derated:196, ecc:35},
+  {type:'NYY', material:'cu', cores:1, size:95, ampacity:300, derated:240, ecc:50},
+  {type:'NYY', material:'cu', cores:1, size:120, ampacity:350, derated:280, ecc:70},
+  {type:'NYY', material:'cu', cores:1, size:150, ampacity:405, derated:324, ecc:95},
+  {type:'NYY', material:'cu', cores:1, size:185, ampacity:460, derated:368, ecc:95},
+  {type:'NYY', material:'cu', cores:1, size:240, ampacity:555, derated:444, ecc:120},
+  {type:'NYY', material:'cu', cores:1, size:300, ampacity:640, derated:512, ecc:150},
+  {type:'NYY', material:'cu', cores:1, size:400, ampacity:770, derated:616, ecc:240},
+  {type:'NYY', material:'cu', cores:1, size:500, ampacity:900, derated:720, ecc:null},
+  {type:'NYY', material:'cu', cores:1, size:630, ampacity:1030, derated:824, ecc:null},
+
+  // ---------- COPPER NYY: THREE CORE ----------
+  {type:'NYY', material:'cu', cores:3, size:1.5, ampacity:16, derated:16, ecc:3.243},
+  {type:'NYY', material:'cu', cores:3, size:2.5, ampacity:23, derated:23, ecc:3.243},
+  {type:'NYY', material:'cu', cores:3, size:4, ampacity:32, derated:32, ecc:4},
+  {type:'NYY', material:'cu', cores:3, size:6, ampacity:41, derated:41, ecc:6},
+  {type:'NYY', material:'cu', cores:3, size:10, ampacity:56, derated:56, ecc:10},
+  {type:'NYY', material:'cu', cores:3, size:16, ampacity:75, derated:75, ecc:16},
+  {type:'NYY', material:'cu', cores:3, size:25, ampacity:98, derated:98, ecc:16},
+  {type:'NYY', material:'cu', cores:3, size:35, ampacity:120, derated:120, ecc:16},
+  {type:'NYY', material:'cu', cores:3, size:50, ampacity:150, derated:150, ecc:25},
+  {type:'NYY', material:'cu', cores:3, size:70, ampacity:190, derated:190, ecc:35},
+  {type:'NYY', material:'cu', cores:3, size:95, ampacity:230, derated:230, ecc:50},
+  {type:'NYY', material:'cu', cores:3, size:120, ampacity:270, derated:270, ecc:70},
+  {type:'NYY', material:'cu', cores:3, size:150, ampacity:305, derated:305, ecc:95},
+  {type:'NYY', material:'cu', cores:3, size:185, ampacity:350, derated:350, ecc:95},
+  {type:'NYY', material:'cu', cores:3, size:240, ampacity:410, derated:410, ecc:120},
+  {type:'NYY', material:'cu', cores:3, size:300, ampacity:470, derated:470, ecc:150},
+  {type:'NYY', material:'cu', cores:3, size:400, ampacity:530, derated:530, ecc:240},
+  {type:'NYY', material:'cu', cores:3, size:500, ampacity:600, derated:600, ecc:null},
+  {type:'NYY', material:'cu', cores:3, size:630, ampacity:690, derated:690, ecc:null},
+
+  // ---------- COPPER NYY: FOUR CORE ----------
+  {type:'NYY', material:'cu', cores:4, size:1.5, ampacity:16, derated:16, ecc:3.243},
+  {type:'NYY', material:'cu', cores:4, size:2.5, ampacity:23, derated:23, ecc:3.243},
+  {type:'NYY', material:'cu', cores:4, size:4, ampacity:32, derated:32, ecc:4},
+  {type:'NYY', material:'cu', cores:4, size:6, ampacity:41, derated:41, ecc:6},
+  {type:'NYY', material:'cu', cores:4, size:10, ampacity:56, derated:56, ecc:10},
+  {type:'NYY', material:'cu', cores:4, size:16, ampacity:75, derated:75, ecc:16},
+  {type:'NYY', material:'cu', cores:4, size:25, ampacity:98, derated:98, ecc:16},
+  {type:'NYY', material:'cu', cores:4, size:35, ampacity:120, derated:120, ecc:16},
+  {type:'NYY', material:'cu', cores:4, size:50, ampacity:150, derated:150, ecc:25},
+  {type:'NYY', material:'cu', cores:4, size:70, ampacity:190, derated:190, ecc:35},
+  {type:'NYY', material:'cu', cores:4, size:95, ampacity:230, derated:230, ecc:50},
+  {type:'NYY', material:'cu', cores:4, size:120, ampacity:270, derated:270, ecc:70},
+  {type:'NYY', material:'cu', cores:4, size:150, ampacity:305, derated:305, ecc:95},
+  {type:'NYY', material:'cu', cores:4, size:185, ampacity:350, derated:350, ecc:95},
+  {type:'NYY', material:'cu', cores:4, size:240, ampacity:410, derated:410, ecc:120},
+  {type:'NYY', material:'cu', cores:4, size:300, ampacity:470, derated:470, ecc:150},
+
+  // ---------- COPPER XLPE (2XY): SINGLE CORE ----------
+  {type:'NYY', material:'cu', cores:1, insulation:'xlpe', size:1.5, ampacity:26, derated:19, ecc:1.5},
+  {type:'NYY', material:'cu', cores:1, insulation:'xlpe', size:2.5, ampacity:36, derated:26, ecc:2.5},
+  {type:'NYY', material:'cu', cores:1, insulation:'xlpe', size:4, ampacity:49, derated:35, ecc:4},
+  {type:'NYY', material:'cu', cores:1, insulation:'xlpe', size:6, ampacity:63, derated:45, ecc:6},
+  {type:'NYY', material:'cu', cores:1, insulation:'xlpe', size:10, ampacity:86, derated:62, ecc:10},
+  {type:'NYY', material:'cu', cores:1, insulation:'xlpe', size:16, ampacity:115, derated:84, ecc:16},
+  {type:'NYY', material:'cu', cores:1, insulation:'xlpe', size:25, ampacity:149, derated:111, ecc:16},
+  {type:'NYY', material:'cu', cores:1, insulation:'xlpe', size:35, ampacity:185, derated:138, ecc:16},
+  {type:'NYY', material:'cu', cores:1, insulation:'xlpe', size:50, ampacity:225, derated:168, ecc:25},
+  {type:'NYY', material:'cu', cores:1, insulation:'xlpe', size:70, ampacity:289, derated:215, ecc:35},
+  {type:'NYY', material:'cu', cores:1, insulation:'xlpe', size:95, ampacity:352, derated:260, ecc:50},
+  {type:'NYY', material:'cu', cores:1, insulation:'xlpe', size:120, ampacity:410, derated:300, ecc:70},
+  {type:'NYY', material:'cu', cores:1, insulation:'xlpe', size:150, ampacity:473, derated:344, ecc:95},
+  {type:'NYY', material:'cu', cores:1, insulation:'xlpe', size:185, ampacity:542, derated:392, ecc:95},
+  {type:'NYY', material:'cu', cores:1, insulation:'xlpe', size:240, ampacity:641, derated:461, ecc:120},
+  {type:'NYY', material:'cu', cores:1, insulation:'xlpe', size:300, ampacity:741, derated:528, ecc:150},
+  {type:'NYY', material:'cu', cores:1, insulation:'xlpe', size:400, ampacity:865, derated:607, ecc:240},
+
+  // ---------- COPPER XLPE (2XFY): THREE CORE ----------
+  {type:'NYY', material:'cu', cores:3, insulation:'xlpe', size:1.5, ampacity:21, derated:18, ecc:1.5},
+  {type:'NYY', material:'cu', cores:3, insulation:'xlpe', size:2.5, ampacity:28, derated:24, ecc:2.5},
+  {type:'NYY', material:'cu', cores:3, insulation:'xlpe', size:4, ampacity:38, derated:32, ecc:4},
+  {type:'NYY', material:'cu', cores:3, insulation:'xlpe', size:6, ampacity:49, derated:42, ecc:6},
+  {type:'NYY', material:'cu', cores:3, insulation:'xlpe', size:10, ampacity:68, derated:58, ecc:10},
+  {type:'NYY', material:'cu', cores:3, insulation:'xlpe', size:16, ampacity:91, derated:77, ecc:16},
+  {type:'NYY', material:'cu', cores:3, insulation:'xlpe', size:25, ampacity:120, derated:100, ecc:16},
+  {type:'NYY', material:'cu', cores:3, insulation:'xlpe', size:35, ampacity:148, derated:123, ecc:16},
+  {type:'NYY', material:'cu', cores:3, insulation:'xlpe', size:50, ampacity:180, derated:148, ecc:25},
+  {type:'NYY', material:'cu', cores:3, insulation:'xlpe', size:70, ampacity:227, derated:186, ecc:35},
+  {type:'NYY', material:'cu', cores:3, insulation:'xlpe', size:95, ampacity:278, derated:227, ecc:50},
+  {type:'NYY', material:'cu', cores:3, insulation:'xlpe', size:120, ampacity:324, derated:264, ecc:70},
+  {type:'NYY', material:'cu', cores:3, insulation:'xlpe', size:150, ampacity:371, derated:302, ecc:95},
+  {type:'NYY', material:'cu', cores:3, insulation:'xlpe', size:185, ampacity:424, derated:345, ecc:95},
+  {type:'NYY', material:'cu', cores:3, insulation:'xlpe', size:240, ampacity:500, derated:405, ecc:120},
+  {type:'NYY', material:'cu', cores:3, insulation:'xlpe', size:300, ampacity:570, derated:460, ecc:150},
+  {type:'NYY', material:'cu', cores:3, insulation:'xlpe', size:400, ampacity:650, derated:520, ecc:240},
+
+  // ---------- COPPER XLPE (2XFY): FOUR CORE ----------
+  {type:'NYY', material:'cu', cores:4, insulation:'xlpe', size:1.5, ampacity:21, derated:18, ecc:1.5},
+  {type:'NYY', material:'cu', cores:4, insulation:'xlpe', size:2.5, ampacity:28, derated:24, ecc:2.5},
+  {type:'NYY', material:'cu', cores:4, insulation:'xlpe', size:4, ampacity:38, derated:32, ecc:4},
+  {type:'NYY', material:'cu', cores:4, insulation:'xlpe', size:6, ampacity:49, derated:42, ecc:6},
+  {type:'NYY', material:'cu', cores:4, insulation:'xlpe', size:10, ampacity:68, derated:58, ecc:10},
+  {type:'NYY', material:'cu', cores:4, insulation:'xlpe', size:16, ampacity:91, derated:77, ecc:16},
+  {type:'NYY', material:'cu', cores:4, insulation:'xlpe', size:25, ampacity:120, derated:100, ecc:16},
+  {type:'NYY', material:'cu', cores:4, insulation:'xlpe', size:35, ampacity:148, derated:123, ecc:16},
+  {type:'NYY', material:'cu', cores:4, insulation:'xlpe', size:50, ampacity:180, derated:148, ecc:25},
+  {type:'NYY', material:'cu', cores:4, insulation:'xlpe', size:70, ampacity:227, derated:186, ecc:35},
+  {type:'NYY', material:'cu', cores:4, insulation:'xlpe', size:95, ampacity:278, derated:227, ecc:50},
+  {type:'NYY', material:'cu', cores:4, insulation:'xlpe', size:120, ampacity:324, derated:264, ecc:70},
+  {type:'NYY', material:'cu', cores:4, insulation:'xlpe', size:150, ampacity:371, derated:302, ecc:95},
+  {type:'NYY', material:'cu', cores:4, insulation:'xlpe', size:185, ampacity:424, derated:345, ecc:95},
+  {type:'NYY', material:'cu', cores:4, insulation:'xlpe', size:240, ampacity:500, derated:405, ecc:120},
+  {type:'NYY', material:'cu', cores:4, insulation:'xlpe', size:300, ampacity:570, derated:460, ecc:150},
+
+  // ---------- ALUMINIUM PVC (AYY/AYWY): SINGLE CORE ----------
+  {type:'NYY', material:'al', cores:1, insulation:'pvc', size:16, ampacity:73, derated:51, ecc:16},
+  {type:'NYY', material:'al', cores:1, insulation:'pvc', size:25, ampacity:96, derated:68, ecc:16},
+  {type:'NYY', material:'al', cores:1, insulation:'pvc', size:35, ampacity:123, derated:87, ecc:16},
+  {type:'NYY', material:'al', cores:1, insulation:'pvc', size:50, ampacity:150, derated:120, ecc:25},
+  {type:'NYY', material:'al', cores:1, insulation:'pvc', size:70, ampacity:188, derated:150, ecc:35},
+  {type:'NYY', material:'al', cores:1, insulation:'pvc', size:95, ampacity:230, derated:184, ecc:50},
+  {type:'NYY', material:'al', cores:1, insulation:'pvc', size:120, ampacity:269, derated:215, ecc:70},
+  {type:'NYY', material:'al', cores:1, insulation:'pvc', size:150, ampacity:311, derated:249, ecc:95},
+  {type:'NYY', material:'al', cores:1, insulation:'pvc', size:185, ampacity:354, derated:283, ecc:95},
+  {type:'NYY', material:'al', cores:1, insulation:'pvc', size:240, ampacity:427, derated:341, ecc:120},
+  {type:'NYY', material:'al', cores:1, insulation:'pvc', size:300, ampacity:492, derated:393, ecc:150},
+  {type:'NYY', material:'al', cores:1, insulation:'pvc', size:400, ampacity:592, derated:473, ecc:240},
+
+  // ---------- ALUMINIUM PVC (AYFY): 3-CORE & 4-CORE ----------
+  {type:'NYY', material:'al', cores:3, insulation:'pvc', size:16, ampacity:58, derated:58, ecc:16},
+  {type:'NYY', material:'al', cores:3, insulation:'pvc', size:25, ampacity:75, derated:75, ecc:16},
+  {type:'NYY', material:'al', cores:3, insulation:'pvc', size:35, ampacity:92, derated:92, ecc:16},
+  {type:'NYY', material:'al', cores:3, insulation:'pvc', size:50, ampacity:115, derated:115, ecc:25},
+  {type:'NYY', material:'al', cores:3, insulation:'pvc', size:70, ampacity:146, derated:146, ecc:35},
+  {type:'NYY', material:'al', cores:3, insulation:'pvc', size:95, ampacity:177, derated:177, ecc:50},
+  {type:'NYY', material:'al', cores:3, insulation:'pvc', size:120, ampacity:207, derated:207, ecc:70},
+  {type:'NYY', material:'al', cores:3, insulation:'pvc', size:150, ampacity:234, derated:234, ecc:95},
+  {type:'NYY', material:'al', cores:3, insulation:'pvc', size:185, ampacity:269, derated:269, ecc:95},
+  {type:'NYY', material:'al', cores:3, insulation:'pvc', size:240, ampacity:315, derated:315, ecc:120},
+  {type:'NYY', material:'al', cores:3, insulation:'pvc', size:300, ampacity:361, derated:361, ecc:150},
+  {type:'NYY', material:'al', cores:3, insulation:'pvc', size:400, ampacity:407, derated:407, ecc:240},
+
+  {type:'NYY', material:'al', cores:4, insulation:'pvc', size:16, ampacity:58, derated:58, ecc:16},
+  {type:'NYY', material:'al', cores:4, insulation:'pvc', size:25, ampacity:75, derated:75, ecc:16},
+  {type:'NYY', material:'al', cores:4, insulation:'pvc', size:35, ampacity:92, derated:92, ecc:16},
+  {type:'NYY', material:'al', cores:4, insulation:'pvc', size:50, ampacity:115, derated:115, ecc:25},
+  {type:'NYY', material:'al', cores:4, insulation:'pvc', size:70, ampacity:146, derated:146, ecc:35},
+  {type:'NYY', material:'al', cores:4, insulation:'pvc', size:95, ampacity:177, derated:177, ecc:50},
+  {type:'NYY', material:'al', cores:4, insulation:'pvc', size:120, ampacity:207, derated:207, ecc:70},
+  {type:'NYY', material:'al', cores:4, insulation:'pvc', size:150, ampacity:234, derated:234, ecc:95},
+  {type:'NYY', material:'al', cores:4, insulation:'pvc', size:185, ampacity:269, derated:269, ecc:95},
+  {type:'NYY', material:'al', cores:4, insulation:'pvc', size:240, ampacity:315, derated:315, ecc:120},
+  {type:'NYY', material:'al', cores:4, insulation:'pvc', size:300, ampacity:361, derated:361, ecc:150},
+  {type:'NYY', material:'al', cores:4, insulation:'pvc', size:400, ampacity:407, derated:407, ecc:240},
+
+  // ---------- ALUMINIUM XLPE (A2XY/A2XFY): SINGLE & MULTI-CORE ----------
+  {type:'NYY', material:'al', cores:1, insulation:'xlpe', size:16, ampacity:89, derated:65, ecc:16},
+  {type:'NYY', material:'al', cores:1, insulation:'xlpe', size:25, ampacity:115, derated:86, ecc:16},
+  {type:'NYY', material:'al', cores:1, insulation:'xlpe', size:35, ampacity:143, derated:107, ecc:16},
+  {type:'NYY', material:'al', cores:1, insulation:'xlpe', size:50, ampacity:174, derated:130, ecc:25},
+  {type:'NYY', material:'al', cores:1, insulation:'xlpe', size:70, ampacity:224, derated:167, ecc:35},
+  {type:'NYY', material:'al', cores:1, insulation:'xlpe', size:95, ampacity:273, derated:202, ecc:50},
+  {type:'NYY', material:'al', cores:1, insulation:'xlpe', size:120, ampacity:318, derated:233, ecc:70},
+  {type:'NYY', material:'al', cores:1, insulation:'xlpe', size:150, ampacity:367, derated:267, ecc:95},
+  {type:'NYY', material:'al', cores:1, insulation:'xlpe', size:185, ampacity:420, derated:304, ecc:95},
+  {type:'NYY', material:'al', cores:1, insulation:'xlpe', size:240, ampacity:497, derated:357, ecc:120},
+  {type:'NYY', material:'al', cores:1, insulation:'xlpe', size:300, ampacity:574, derated:409, ecc:150},
+  {type:'NYY', material:'al', cores:1, insulation:'xlpe', size:400, ampacity:670, derated:470, ecc:240},
+
+  {type:'NYY', material:'al', cores:3, insulation:'xlpe', size:16, ampacity:70, derated:60, ecc:16},
+  {type:'NYY', material:'al', cores:3, insulation:'xlpe', size:25, ampacity:93, derated:78, ecc:16},
+  {type:'NYY', material:'al', cores:3, insulation:'xlpe', size:35, ampacity:115, derated:95, ecc:16},
+  {type:'NYY', material:'al', cores:3, insulation:'xlpe', size:50, ampacity:140, derated:115, ecc:25},
+  {type:'NYY', material:'al', cores:3, insulation:'xlpe', size:70, ampacity:176, derated:144, ecc:35},
+  {type:'NYY', material:'al', cores:3, insulation:'xlpe', size:95, ampacity:215, derated:176, ecc:50},
+  {type:'NYY', material:'al', cores:3, insulation:'xlpe', size:120, ampacity:251, derated:205, ecc:70},
+  {type:'NYY', material:'al', cores:3, insulation:'xlpe', size:150, ampacity:288, derated:234, ecc:95},
+  {type:'NYY', material:'al', cores:3, insulation:'xlpe', size:185, ampacity:329, derated:267, ecc:95},
+  {type:'NYY', material:'al', cores:3, insulation:'xlpe', size:240, ampacity:388, derated:314, ecc:120},
+  {type:'NYY', material:'al', cores:3, insulation:'xlpe', size:300, ampacity:442, derated:357, ecc:150},
+  {type:'NYY', material:'al', cores:3, insulation:'xlpe', size:400, ampacity:504, derated:403, ecc:240},
+
+  {type:'NYY', material:'al', cores:4, insulation:'xlpe', size:16, ampacity:70, derated:60, ecc:16},
+  {type:'NYY', material:'al', cores:4, insulation:'xlpe', size:25, ampacity:93, derated:78, ecc:16},
+  {type:'NYY', material:'al', cores:4, insulation:'xlpe', size:35, ampacity:115, derated:95, ecc:16},
+  {type:'NYY', material:'al', cores:4, insulation:'xlpe', size:50, ampacity:140, derated:115, ecc:25},
+  {type:'NYY', material:'al', cores:4, insulation:'xlpe', size:70, ampacity:176, derated:144, ecc:35},
+  {type:'NYY', material:'al', cores:4, insulation:'xlpe', size:95, ampacity:215, derated:176, ecc:50},
+  {type:'NYY', material:'al', cores:4, insulation:'xlpe', size:120, ampacity:251, derated:205, ecc:70},
+  {type:'NYY', material:'al', cores:4, insulation:'xlpe', size:150, ampacity:288, derated:234, ecc:95},
+  {type:'NYY', material:'al', cores:4, insulation:'xlpe', size:185, ampacity:329, derated:267, ecc:95},
+  {type:'NYY', material:'al', cores:4, insulation:'xlpe', size:240, ampacity:388, derated:314, ecc:120},
+  {type:'NYY', material:'al', cores:4, insulation:'xlpe', size:300, ampacity:442, derated:357, ecc:150},
+  {type:'NYY', material:'al', cores:4, insulation:'xlpe', size:400, ampacity:504, derated:403, ecc:240}
+];
+
+const PVC_AMBIENT_FACTORS = [
+  { temp: 30, factor: 1.00 },
+  { temp: 35, factor: 0.94 },
+  { temp: 40, factor: 0.87 },
+  { temp: 45, factor: 0.79 },
+  { temp: 50, factor: 0.71 },
+  { temp: 55, factor: 0.61 },
+  { temp: 60, factor: 0.50 }
+];
+
+const XLPE_AMBIENT_FACTORS = [
+  { temp: 30, factor: 1.00 },
+  { temp: 35, factor: 1.00 },
+  { temp: 40, factor: 0.95 },
+  { temp: 45, factor: 0.90 },
+  { temp: 50, factor: 0.85 },
+  { temp: 55, factor: 0.80 },
+  { temp: 60, factor: 0.74 }
+];
+
+function showCableCalculator() {
+  if (typeof hideAllPages === 'function') hideAllPages();
+  document.getElementById('cablePage')?.classList.add('on');
+  initCableCalculator();
+  history.pushState({ page: 'cable' }, '', '#cable');
+}
+
+function backFromCable() {
+  if (typeof navBackTo === 'function') {
+    navBackTo('electrical', '#electrical', () => {
+      if (typeof hideAllPages === 'function') hideAllPages();
+      document.getElementById('electricalPage')?.classList.add('on');
+    });
+  } else {
+    if (typeof hideAllPages === 'function') hideAllPages();
+    document.getElementById('electricalPage')?.classList.add('on');
+    history.pushState({ page: 'electrical' }, '', '#electrical');
+  }
+}
+
+function setCableMode(mode) {
+  const isSize = mode === 'size';
+  const sizeDiv = document.getElementById('cableSizeMode');
+  const breakerDiv = document.getElementById('cableBreakerMode');
+  const sizeTab = document.getElementById('cableModeSize');
+  const breakerTab = document.getElementById('cableModeBreaker');
+
+  if (sizeDiv) sizeDiv.classList.toggle('hidden', !isSize);
+  if (breakerDiv) breakerDiv.classList.toggle('hidden', isSize);
+  if (sizeTab) sizeTab.classList.toggle('active', isSize);
+  if (breakerTab) breakerTab.classList.toggle('active', !isSize);
+
+  if (isSize) {
+    initCableCalculator();
+  } else {
+    populateExInstall();
+    calculateExistingCable();
+  }
+}
+
+function populateInstall() {
+  const jobEl = document.getElementById('job');
+  const instEl = document.getElementById('install');
+  if (!instEl) return;
+
+  const job = jobEl ? jobEl.value : 'machine';
+  const isHeavyLT = ['transformer', 'generator'].includes(job);
+  let list;
+
+  if (isHeavyLT) {
+    list = [
+      ['trench', 'Underground Trench / Duct (LT Feeder)'],
+      ['tray', 'Cable Tray / Heavy Ladder Rack']
+    ];
+  } else if (job === 'final') {
+    list = [
+      ['conduitConcealed', 'PVC Conduit — Concealed in Wall/Ceiling'],
+      ['conduitSurface', 'Surface Conduit / GI Pipe'],
+      ['trunking', 'Cable Trunking / Channel']
+    ];
+  } else {
+    list = CABLE_INSTALL_METHODS;
+  }
+
+  instEl.innerHTML = list.map(item => `<option value="${item[0]}">${item[1]}</option>`).join('');
+}
+
+function populateExInstall() {
+  const el = document.getElementById('exInstall');
+  if (!el || el.children.length > 0) return;
+  el.innerHTML = CABLE_INSTALL_METHODS.map(item => `<option value="${item[0]}">${item[1]}</option>`).join('');
+  el.value = 'conduitConcealed';
+}
+
+function phaseChange(shouldCalculate = true) {
+  const phaseEl = document.getElementById('phase');
+  const voltEl = document.getElementById('voltage');
+  const pfEl = document.getElementById('cablePf');
+  if (!phaseEl || !voltEl || !pfEl) return;
+
+  if (phaseEl.value === '1') {
+    voltEl.value = 230;
+    pfEl.value = 0.85;
+  } else if (phaseEl.value === '3') {
+    voltEl.value = 400;
+    pfEl.value = 0.85;
+  } else {
+    pfEl.value = 1;
+  }
+
+  if (shouldCalculate) initCableCalculator();
+}
+
+function jobChange() {
+  const job = document.getElementById('job').value;
+
+  if (job === 'transformer') {
+    document.getElementById('unit').value = 'kva';
+    document.getElementById('load').value = 500;
+    document.getElementById('equipment').value = 'Transformer';
+    document.getElementById('phase').value = '3';
+    document.getElementById('equipmentWrap').classList.add('hidden');
+  } else if (job === 'generator') {
+    document.getElementById('unit').value = 'kva';
+    document.getElementById('load').value = 200;
+    document.getElementById('equipment').value = 'Generator';
+    document.getElementById('phase').value = '3';
+    document.getElementById('equipmentWrap').classList.add('hidden');
+  } else if (job === 'final') {
+    document.getElementById('unit').value = 'w';
+    document.getElementById('load').value = 20;
+    document.getElementById('equipment').value = 'Light / Fan';
+    document.getElementById('phase').value = '1';
+    document.getElementById('equipmentWrap').classList.remove('hidden');
+  } else {
+    document.getElementById('unit').value = 'kw';
+    document.getElementById('load').value = 15;
+    document.getElementById('equipment').value = 'Production Machine';
+    document.getElementById('phase').value = '3';
+    document.getElementById('equipmentWrap').classList.remove('hidden');
+  }
+
+  phaseChange(false);
+
+  if (job === 'transformer' || job === 'generator') {
+    document.getElementById('cablePf').value = 0.8;
+  } else if (job === 'final') {
+    document.getElementById('cablePf').value = 1;
+  } else {
+    document.getElementById('cablePf').value = 0.85;
+  }
+
+  populateInstall();
+  initCableCalculator();
+}
+
+function cableNumber(id) {
+  const element = document.getElementById(id);
+  if (!element || element.value.trim() === '') return NaN;
+  return Number(element.value);
+}
+
+function cableFormat(value, digits = 2) {
+  if (!Number.isFinite(value)) return '—';
+  return value.toLocaleString('en-US', {
+    maximumFractionDigits: digits,
+    useGrouping: false
+  });
+}
+
+function cableSet(id, value) {
+  const el = document.getElementById(id);
+  if (el) el.textContent = value;
+}
+
+function getAmbientCorrection(temp, insulation) {
+  if (!['pvc', 'xlpe'].includes(insulation)) {
+    return { supported: false, factor: null, message: 'Unsupported insulation type.' };
+  }
+  if (!Number.isFinite(temp) || temp < -10 || temp > 60) {
+    return { supported: false, factor: null, message: 'Temperature outside supported range (-10°C to 60°C).' };
+  }
+  if (temp <= 35) {
+    return { supported: true, factor: 1.00, message: 'No derating applied (35°C base standard).' };
+  }
+  if (insulation === 'xlpe') {
+    const row = XLPE_AMBIENT_FACTORS.find(item => item.temp >= temp);
+    return row
+      ? { supported: true, factor: row.factor, message: `Applied IEC 60364-5-52 (${row.temp}°C XLPE 90°C Table B.52.15)` }
+      : { supported: false, factor: null, message: 'Temperature derating unavailable.' };
+  }
+  const row = PVC_AMBIENT_FACTORS.find(item => item.temp >= temp);
+  if (!row) return { supported: false, factor: null, message: 'Correction factor unavailable.' };
+  return {
+    supported: true,
+    factor: row.factor / 0.94,
+    message: `Applied IEC 60364-5-52 (${row.temp}°C PVC 70°C Table B.52.14)`
+  };
+}
+
+function calculateVoltageDrop(current, voltage, length, size, phaseType, material, pf, explicitDistanceUnit) {
+  if (
+    !Number.isFinite(current) || current <= 0 ||
+    !Number.isFinite(voltage) || voltage <= 0 ||
+    !Number.isFinite(length) || length <= 0 ||
+    !Number.isFinite(size) || size <= 0
+  ) {
+    return null;
+  }
+
+  if (phaseType !== 'dc' && (!Number.isFinite(pf) || pf <= 0 || pf > 1)) {
+    return null;
+  }
+
+  const rho70 = material === 'al' ? 0.0339 : 0.0210;
+  let distanceUnit = explicitDistanceUnit;
+  if (!distanceUnit) {
+    const breakerModeEl = document.getElementById('cableBreakerMode');
+    const isMode2 = breakerModeEl && !breakerModeEl.classList.contains('hidden');
+    const unitEl = isMode2
+      ? (document.getElementById('exDistanceUnit') || document.getElementById('distanceUnit'))
+      : (document.getElementById('distanceUnit') || document.getElementById('exDistanceUnit'));
+    distanceUnit = unitEl ? unitEl.value : 'm';
+  }
+
+  const lengthM = distanceUnit === 'ft' ? length * 0.3048 : length;
+  const R = (rho70 * lengthM) / size;
+
+  let dropV = 0;
+  if (phaseType === 'dc') {
+    dropV = 2 * current * R;
+  } else {
+    const X = 0.00008 * lengthM;
+    const cosPhi = pf;
+    const sinPhi = Math.sqrt(Math.max(0, 1 - Math.pow(cosPhi, 2)));
+    const impedanceDrop = (R * cosPhi) + (X * sinPhi);
+    dropV = phaseType === '3' ? Math.sqrt(3) * current * impedanceDrop : 2 * current * impedanceDrop;
+  }
+
+  return { volts: dropV, percent: (dropV / voltage) * 100 };
+}
+
+function computeNewCable(params) {
+  const {
+    job = 'machine', loadType = 'kw', load, phaseType = '3', voltage, pf,
+    length, distanceUnit = 'm', ambient = 35, maxDrop = 2.5,
+    material = 'cu', insulation = 'pvc', cableType = 'BYA_SINGLE',
+    installation = 'conduitConcealed', groupFactor = 1.0, manualCableSize = NaN
+  } = params;
+
+  const ambientResult = getAmbientCorrection(ambient, insulation);
+  const cableConfig = {
+    BYA_SINGLE: { type: 'BYA', cores: 1 },
+    NYY_SINGLE: { type: 'NYY', cores: 1 },
+    NYY_3_CORE: { type: 'NYY', cores: 3 },
+    NYY_4_CORE: { type: 'NYY', cores: 4 }
+  };
+  const selectedCable = cableConfig[cableType] || cableConfig.BYA_SINGLE;
+
+  const matchingCables = CABLE_AMPACITY_DB.filter(c =>
+    c.type === selectedCable.type &&
+    c.cores === selectedCable.cores &&
+    c.material === material &&
+    (c.insulation || 'pvc') === insulation
+  );
+
+  let jobCompatible = true;
+  let jobMismatchReason = '';
+  const isHeavyJob = ['transformer', 'generator'].includes(job);
+
+  if (isHeavyJob) {
+    if (cableType === 'BYA_SINGLE') {
+      jobCompatible = false;
+      jobMismatchReason = 'BNBC 2020 (Part 8, Sec 2.5 & 2.7) এবং RSC (Sec 10.3) অনুযায়ী: ট্রান্সফরমার বা জেনারেটরের মেইন ফিডারে নন-শেথেড BYA তার সম্পূর্ণ নিষিদ্ধ। ডাবল ইনসুলেটেড NYY বা XLPE শেথেড কেবল ব্যবহার আবশ্যক।';
+    } else if (!['trench', 'tray'].includes(installation)) {
+      jobCompatible = false;
+      jobMismatchReason = 'BNBC 2020 (Part 8, Sec 2.5.4) এবং RSC (Sec 10.3/10.4) অনুযায়ী: সাবস্টেশন ও জেনারেটরের মেইন ফিডার লাইনে মেকানিক্যাল প্রটেকশন ও সেফটির জন্য ক্যাবল ট্রেঞ্চ (Trench) বা হেভি ল্যাডার মেথড ব্যবহার আবশ্যক।';
+    }
+  } else if (job === 'final' && installation === 'trench') {
+    jobCompatible = false;
+    jobMismatchReason = 'ফাইনাল ব্রাঞ্চ সার্কিটের (Light/Fan) জন্য আন্ডারগ্রাউন্ড ট্রেঞ্চ স্ট্যান্ডার্ড নয়; সারফেস/কনসিল্ড কনডুইট বা চ্যানেল নির্বাচন করুন।';
+  }
+
+  const byaInstallationAllowed = ['conduitConcealed', 'conduitSurface', 'trunking'].includes(installation);
+  const nyyInstallationAllowed = ['tray', 'clipped', 'conduitConcealed', 'conduitSurface', 'trunking', 'trench'].includes(installation);
+  const installationCompatible = cableType === 'BYA_SINGLE' ? byaInstallationAllowed : nyyInstallationAllowed;
+
+  let alRuleCompatible = true;
+  let alRuleReason = '';
+  if (material === 'al') {
+    if (job === 'final') {
+      alRuleCompatible = false;
+      alRuleReason = 'BNBC 2020 (Part VIII, Ch. 1, Gazette p.4568) অনুযায়ী অভ্যন্তরীণ ফাইনাল ব্রাঞ্চ সার্কিটে (Light/Fan) অ্যালুমিনিয়াম তার সম্পূর্ণ নিষিদ্ধ। কপার নির্বাচন করুন।';
+    } else if (cableType === 'BYA_SINGLE') {
+      alRuleCompatible = false;
+      alRuleReason = 'অ্যালুমিনিয়ামে সাধারণ নন-শেথেড BYA তার স্ট্যান্ডার্ড নয়। NYY বা XLPE শেথেড কেবল ব্যবহার করুন।';
+    }
+  }
+
+  const databaseCompatible =
+    ['cu', 'al'].includes(material) &&
+    ['pvc', 'xlpe'].includes(insulation) &&
+    matchingCables.length > 0 &&
+    installationCompatible &&
+    jobCompatible &&
+    alRuleCompatible;
+
+  let cableDatabaseStatus = 'Preliminary database match available';
+  if (!alRuleCompatible) {
+    cableDatabaseStatus = alRuleReason;
+  } else if (!jobCompatible) {
+    cableDatabaseStatus = jobMismatchReason;
+  } else if (!installationCompatible) {
+    cableDatabaseStatus = cableType === 'BYA_SINGLE'
+      ? 'BNBC (Part 8, Sec 2.7) ও RSC (Sec 10.3/10.4) অনুযায়ী নন-শেথেড BYA তার ওপেন ক্যাবল ট্রে বা সরাসরি ক্লিপ করে টানা নিষিদ্ধ। আবদ্ধ কনডুইট বা চ্যানেল/ট্রাংকিং ব্যবহার করতে হবে।'
+      : 'Verification Required: Selected installation method is not approved for this cable.';
+  } else if (matchingCables.length === 0) {
+    cableDatabaseStatus = 'Verification Required: No matching cable size found in database (e.g. BYA is PVC only).';
+  } else if (material === 'al') {
+    cableDatabaseStatus = 'BNBC 2020 (Part VIII, Ch. 1, p.4568): Aluminium allowed ONLY for thick feeders > 35 mm²; Bi-Metallic Lugs mandatory at Copper busbars.';
+  }
+
+  const validLoad = Number.isFinite(load) && load > 0;
+  const validVoltage = Number.isFinite(voltage) && voltage > 0;
+  const validPF = Number.isFinite(pf) && pf > 0 && pf <= 1;
+  const validLength = Number.isFinite(length) && length > 0;
+  const validAmbient = Number.isFinite(ambient);
+  const validDrop = Number.isFinite(maxDrop) && maxDrop > 0 && maxDrop <= 100;
+
+  let current = NaN;
+  if (validLoad && validVoltage) {
+    const phaseFactor = phaseType === '3' ? Math.sqrt(3) : 1;
+    if (loadType === 'amp') {
+      current = load;
+    } else if (phaseType === 'dc') {
+      if (loadType === 'kw') current = load * 1000 / voltage;
+      else if (loadType === 'w') current = load / voltage;
+    } else if (loadType === 'kva') {
+      current = load * 1000 / (phaseFactor * voltage);
+    } else if ((loadType === 'kw' || loadType === 'w') && validPF) {
+      const loadInWatt = loadType === 'kw' ? load * 1000 : load;
+      current = loadInWatt / (phaseFactor * voltage * pf);
+    }
+  }
+
+  const isMotorMachine = job === 'machine';
+  const safetyFactor = isMotorMachine ? 1.25 : 1.0;
+  const designCurrent = Number.isFinite(current) ? (current * safetyFactor) : NaN;
+
+  const STANDARD_BREAKERS = [
+    6, 10, 16, 20, 25, 32, 40, 50, 63, 80, 100,
+    125, 160, 200, 250, 315, 350, 400, 500, 630, 800,
+    1000, 1250, 1600, 2000, 2500, 3200, 4000
+  ];
+
+  const totalDerating = ambientResult.supported ? (ambientResult.factor * groupFactor) : NaN;
+  let selectedCableSize = null;
+  let selectedRuns = 1;
+  let selectedBreakerIn = null;
+
+  if (databaseCompatible && ambientResult.supported && Number.isFinite(current) && current > 0) {
+    selectedBreakerIn = STANDARD_BREAKERS.find(r => r >= designCurrent) || Math.ceil(designCurrent);
+
+    for (let r = 1; r <= 10; r++) {
+      const currentPerRun = current / r;
+      const designPerRun = designCurrent / r;
+      const breakerPerRun = selectedBreakerIn / r;
+
+      const candidate = matchingCables
+        .filter(c => {
+          if (material === 'al' && c.size <= 35) return false;
+          const adjustedAmp = c.derated * totalDerating;
+          if (adjustedAmp < designPerRun) return false;
+          if (adjustedAmp < breakerPerRun) return false;
+
+          if (validVoltage && validLength && validDrop) {
+            const drop = calculateVoltageDrop(currentPerRun, voltage, length, c.size, phaseType, material, pf, distanceUnit);
+            if (!drop || drop.percent > maxDrop) return false;
+          }
+          return true;
+        })
+        .sort((a, b) => a.size - b.size)[0] || null;
+
+      if (candidate) {
+        selectedCableSize = candidate;
+        selectedRuns = r;
+        break;
+      }
+    }
+  }
+
+  const cableRecord = selectedCable && Number.isFinite(manualCableSize)
+    ? CABLE_AMPACITY_DB.find(item =>
+        item.type === selectedCable.type &&
+        item.material === material &&
+        item.cores === selectedCable.cores &&
+        (item.insulation || 'pvc') === insulation &&
+        item.size === manualCableSize
+      )
+    : null;
+
+  const manualVd = Number.isFinite(manualCableSize)
+    ? calculateVoltageDrop(current, voltage, length, manualCableSize, phaseType, material, pf, distanceUnit)
+    : null;
+
+  const recVd = selectedCableSize
+    ? calculateVoltageDrop(current / selectedRuns, voltage, length, selectedCableSize.size, phaseType, material, pf, distanceUnit)
+    : null;
+
+  let eccSize = null;
+  if (databaseCompatible && selectedCableSize) {
+    const S = selectedCableSize.size;
+    if (S < 16) eccSize = S;
+    else if (S < 35) eccSize = 16;
+    else {
+      const half = S / 2;
+      const standardSizes = [25, 35, 50, 70, 95, 120, 150, 185, 240, 300, 400];
+      eccSize = standardSizes.find(sz => sz >= half) || Math.ceil(half);
+    }
+  }
+
+  let breakerSpec = null;
+  if (databaseCompatible && selectedCableSize && Number.isFinite(current) && current > 0) {
+    const totalIz = (selectedCableSize.derated * totalDerating) * selectedRuns;
+    const In = selectedBreakerIn || (STANDARD_BREAKERS.find(r => r >= current) || Math.ceil(current));
+
+    let breakerType = 'MCB';
+    if (phaseType === 'dc') breakerType = In <= 63 ? 'DC-MCB' : 'DC-MCCB';
+    else if (In > 630) breakerType = 'ACB';
+    else if (In > 63) breakerType = 'MCCB';
+
+    let curveType = 'Type C';
+    let inrushNote = 'Type C curve withstands 5–10×In motor inrush';
+    if (job === 'final') {
+      curveType = 'Type B/C';
+      inrushNote = 'Type B/C curve for resistive/lighting circuits';
+    } else if (['transformer', 'generator'].includes(job) || In > 63) {
+      curveType = 'Adjustable Trip';
+      inrushNote = 'Adjustable magnetic trip (8–12×In) for transformer inrush';
+    }
+
+    let minBreakingCapacity = '10 kA';
+    if (['transformer', 'generator'].includes(job) || In > 630) minBreakingCapacity = '36 kA / 50 kA';
+    else if (job === 'final') minBreakingCapacity = '6 kA / 10 kA';
+
+    const kFactor = material === 'al'
+      ? (insulation === 'xlpe' ? 94 : 76)
+      : (insulation === 'xlpe' ? 143 : 115);
+
+    const totalArea = selectedCableSize.size * selectedRuns;
+    const Isc1s = (kFactor * totalArea) / 1000;
+    const Isc01s = (kFactor * totalArea) / (Math.sqrt(0.1) * 1000);
+    const pole = phaseType === '3' ? '3P/4P' : (phaseType === '1' ? '1P/2P' : '2P DC');
+
+    breakerSpec = {
+      In, breakerType, curveType, inrushNote, minBreakingCapacity,
+      Isc1s, Isc01s, pole, totalIz
+    };
+  }
+
+  let conduitSpec = null;
+  const isConduitMethod = ['conduitConcealed', 'conduitSurface'].includes(installation);
+  if (!isConduitMethod) {
+    conduitSpec = { applicable: false };
+  } else if (databaseCompatible && selectedCableSize) {
+    const CONDUIT_SIZES = [
+      { metric: '20 mm', imperial: '¾"', intArea: 206 },
+      { metric: '25 mm', imperial: '1"', intArea: 346 },
+      { metric: '32 mm', imperial: '1¼"', intArea: 594 },
+      { metric: '38 mm', imperial: '1½"', intArea: 907 },
+      { metric: '50 mm', imperial: '2"', intArea: 1555 },
+      { metric: '63 mm', imperial: '2½"', intArea: 2507 }
+    ];
+    const CABLE_OVERALL_AREAS = {
+      1: 6.2, 1.5: 7.1, 2.5: 10.2, 4: 13.9, 6: 18.1,
+      10: 29.2, 16: 40.7, 25: 62.2, 35: 81.7, 50: 115.0,
+      70: 153.9, 95: 206.1, 120: 254.5, 150: 314.0,
+      185: 380.0, 240: 490.0, 300: 590.0, 400: 755.0
+    };
+
+    const S = selectedCableSize.size;
+    const phaseArea = CABLE_OVERALL_AREAS[S] || (Math.PI * Math.pow(Math.sqrt(S) * 1.5 + 1.2, 2) / 4);
+    const eccS = S <= 16 ? S : (S <= 35 ? 16 : (S / 2));
+    const eccArea = CABLE_OVERALL_AREAS[eccS] || phaseArea * 0.6;
+
+    const isMultiCore = ['NYY_3_CORE', 'NYY_4_CORE'].includes(cableType);
+    let totalWiresPerRun = 0;
+    let totalCableAreaPerRun = 0;
+
+    if (isMultiCore) {
+      totalWiresPerRun = 1;
+      totalCableAreaPerRun = (phaseArea * (selectedCable.cores === 4 ? 4.2 : 3.3)) + eccArea;
+    } else {
+      const activeCores = phaseType === '3' ? 4 : 2;
+      totalWiresPerRun = activeCores + 1;
+      totalCableAreaPerRun = (activeCores * phaseArea) + eccArea;
+    }
+
+    const maxFillPercent = totalWiresPerRun === 1 ? 53 : (totalWiresPerRun === 2 ? 31 : 40);
+    const suitableConduit = CONDUIT_SIZES.find(c => (c.intArea * (maxFillPercent / 100)) >= totalCableAreaPerRun) || null;
+    const fillPercent = suitableConduit ? ((totalCableAreaPerRun / suitableConduit.intArea) * 100).toFixed(1) : null;
+
+    conduitSpec = {
+      applicable: true,
+      suitableConduit,
+      fillPercent,
+      maxFillPercent,
+      totalWiresPerRun,
+      pipeType: installation === 'conduitSurface' ? 'Surface Conduit / GI' : 'PVC Conduit'
+    };
+  }
+
+  const messages = [];
+  if (!validLoad) messages.push('Enter a load greater than zero.');
+  if (!validVoltage) messages.push('Enter a valid supply voltage.');
+  if ((loadType === 'kw' || loadType === 'w') && phaseType !== 'dc' && !validPF) {
+    messages.push('Power factor must be greater than 0 and at most 1.');
+  }
+  if (loadType === 'kva' && phaseType === 'dc') messages.push('DC with kVA input is not supported.');
+  if (!validLength) messages.push('Enter cable length greater than zero.');
+  if (!validAmbient) messages.push('Enter a valid ambient temperature.');
+  if (!validDrop) messages.push('Enter a valid maximum voltage-drop percentage.');
+  if (!databaseCompatible && cableDatabaseStatus) messages.push(cableDatabaseStatus);
+
+  return {
+    job, loadType, load, phaseType, voltage, pf, length, distanceUnit,
+    ambient, maxDrop, material, insulation, cableType, installation, groupFactor,
+    ambientResult, totalDerating, databaseCompatible, cableDatabaseStatus,
+    validLoad, validVoltage, validPF, validLength, validAmbient, validDrop,
+    current, isMotorMachine, designCurrent,
+    selectedCableSize, selectedRuns, selectedBreakerIn,
+    cableRecord, manualVd, recVd, eccSize, breakerSpec, conduitSpec,
+    messages
+  };
+}
+
+function calculateCable() {
+  if (document.getElementById('install') && document.getElementById('install').children.length === 0) {
+    populateInstall();
+  }
+
+  const sizeElement = document.getElementById('manualCableSize');
+  const manualCableSize = sizeElement && sizeElement.value !== '' ? Number(sizeElement.value) : NaN;
+  const groupEl = document.getElementById('cableGrouping');
+
+  const res = computeNewCable({
+    job: document.getElementById('job')?.value || 'machine',
+    loadType: document.getElementById('unit')?.value || 'kw',
+    load: cableNumber('load'),
+    phaseType: document.getElementById('phase')?.value || '3',
+    voltage: cableNumber('voltage'),
+    pf: cableNumber('cablePf'),
+    length: cableNumber('length'),
+    distanceUnit: document.getElementById('distanceUnit')?.value || 'm',
+    ambient: cableNumber('ambient'),
+    maxDrop: cableNumber('drop'),
+    material: document.getElementById('conductor')?.value || 'cu',
+    insulation: document.getElementById('insulation')?.value || 'pvc',
+    cableType: document.getElementById('cableType')?.value || 'BYA_SINGLE',
+    installation: document.getElementById('install')?.value || 'conduitConcealed',
+    groupFactor: groupEl ? (Number(groupEl.value) || 1.0) : 1.0,
+    manualCableSize
+  });
+
+  const ambientOutput = document.getElementById('ambientCorrection');
+  if (ambientOutput) {
+    ambientOutput.textContent = res.ambientResult.supported
+      ? `Ambient correction factor: ${cableFormat(res.ambientResult.factor, 3)} — ${res.ambientResult.message}`
+      : `Verification Required — ${res.ambientResult.message}`;
+  }
+
+  const currentElement = document.getElementById('rCurrent');
+  const currentNoteElement = document.querySelector('#resultPanel .metric:nth-child(1) .s');
+  if (currentElement) {
+    currentElement.textContent = Number.isFinite(res.current) && res.current > 0 ? cableFormat(res.current) + ' A' : '— A';
+  }
+  if (currentNoteElement && Number.isFinite(res.current) && res.current > 0) {
+    currentNoteElement.innerHTML = res.isMotorMachine
+      ? `FLC: ${cableFormat(res.current)} A | Sizing (125%): <strong>${cableFormat(res.designCurrent)} A</strong><br><span style="font-size:9.5px; color:#4fd18b">Ref: NFPA 70 Art. 430.22 &amp; BNBC 2020 Sec 1.3.30</span>`
+      : 'Full Load Current (Ib) per BNBC 2020 Sec 1.3.2';
+  }
+
+  const runsElement = document.getElementById('rRuns');
+  const runsNoteElement = document.getElementById('rRunsNote');
+  if (runsElement) {
+    runsElement.textContent = res.selectedCableSize
+      ? (res.selectedRuns > 1 ? `${res.selectedRuns} Runs (Parallel)` : '1 Run (Single)')
+      : '—';
+  }
+  if (runsNoteElement) {
+    runsNoteElement.textContent = res.selectedCableSize
+      ? (res.selectedRuns > 1 ? `${cableFormat(res.current / res.selectedRuns)} A per run | Equal length required` : 'Single cable run')
+      : 'Minimum feasible runs, up to 10';
+  }
+
+  const lengthElement = document.getElementById('rLength');
+  const lengthNoteElement = document.getElementById('rLengthNote');
+  const unitLabel = res.distanceUnit === 'ft' ? 'ft' : 'm';
+  if (lengthElement) {
+    lengthElement.textContent = res.validLength ? cableFormat(res.length * res.selectedRuns) + ' ' + unitLabel : '—';
+  }
+  if (lengthNoteElement) {
+    lengthNoteElement.textContent = res.selectedRuns > 1
+      ? `${res.selectedRuns} runs × ${cableFormat(res.length)} ${unitLabel} route length`
+      : 'Single cable route length';
+  }
+
+  const ambientBox = document.getElementById('ampacityAmbientCorrection');
+  const ampacityBox = document.getElementById('adjustedAmpacity');
+  const ampacityStatus = document.getElementById('ampacityStatus');
+  if (ambientBox) {
+    ambientBox.textContent = res.ambientResult.supported
+      ? `Ambient correction factor: ${cableFormat(res.ambientResult.factor, 3)}`
+      : `Verification Required — ${res.ambientResult.message}`;
+  }
+
+  if (res.cableRecord && res.ambientResult.supported && Number.isFinite(res.current) && res.current > 0) {
+    const adjustedAmpacity = res.cableRecord.derated * res.ambientResult.factor;
+    if (ampacityBox) ampacityBox.textContent = `Temperature-adjusted ampacity: ${cableFormat(adjustedAmpacity)} A`;
+    if (ampacityStatus) {
+      ampacityStatus.textContent = res.current <= adjustedAmpacity
+        ? `Preliminary: Load ${cableFormat(res.current)} A is within database capacity.`
+        : `Warning: Load ${cableFormat(res.current)} A exceeds database capacity.`;
+    }
+  } else {
+    if (ampacityBox) ampacityBox.textContent = 'Temperature-adjusted ampacity: Verification Required';
+    if (ampacityStatus) ampacityStatus.textContent = 'Matching cable data or supported correction factor unavailable.';
+  }
+
+  const dropResult = document.getElementById('rVoltageDrop');
+  const dropStatus = document.getElementById('rVoltageDropStatus');
+  if (dropResult) dropResult.textContent = res.manualVd ? `${cableFormat(res.manualVd.volts)} V (${cableFormat(res.manualVd.percent)}%)` : '—';
+  if (dropStatus) {
+    if (!res.manualVd) dropStatus.textContent = 'Select a cable size and enter valid inputs.';
+    else if (res.manualVd.percent <= res.maxDrop) dropStatus.textContent = 'Preliminary estimate within limit; verify using applicable cable data.';
+    else dropStatus.textContent = 'Preliminary estimate exceeds the entered limit.';
+  }
+
+  const resultDrop = document.getElementById('rResultVoltageDrop');
+  const resultDropStatus = document.getElementById('rResultVoltageDropStatus');
+  const displayDrop = res.recVd || res.manualVd;
+  if (resultDrop) resultDrop.textContent = displayDrop ? `${cableFormat(displayDrop.volts)} V` : '— V';
+  if (resultDropStatus) {
+    if (!displayDrop) {
+      resultDropStatus.textContent = 'Awaiting cable calculation';
+    } else if (res.recVd) {
+      const sizeText = res.selectedRuns > 1 ? `${res.selectedRuns} × ${res.selectedCableSize.size} mm²` : `${res.selectedCableSize.size} mm²`;
+      resultDropStatus.textContent = `Preliminary: ${cableFormat(displayDrop.percent)}% — Within limit (for ${sizeText})`;
+    } else {
+      resultDropStatus.textContent = displayDrop.percent <= res.maxDrop
+        ? `Preliminary: ${cableFormat(displayDrop.percent)}% — Within limit (for test ${manualCableSize} mm²)`
+        : `Preliminary: ${cableFormat(displayDrop.percent)}% — Exceeds limit (for test ${manualCableSize} mm²)`;
+    }
+  }
+
+  const cableSizeResult = document.getElementById('rCableSize');
+  const cableNoteResult = document.getElementById('rCableNote');
+  if (cableSizeResult && cableNoteResult) {
+    if (!res.databaseCompatible) {
+      cableSizeResult.textContent = 'Verification Required';
+      cableNoteResult.textContent = res.cableDatabaseStatus;
+    } else if (res.selectedCableSize) {
+      const autoAdjustedAmpacity = res.selectedCableSize.derated * res.totalDerating;
+      const matLabel = res.material === 'al' ? 'Aluminium' : 'Copper';
+      const insLabel = res.insulation.toUpperCase();
+
+      cableSizeResult.textContent = res.selectedRuns > 1
+        ? `${res.selectedRuns} × (${res.selectedCableSize.size} mm²)`
+        : `${res.selectedCableSize.size} mm²`;
+
+      cableNoteResult.textContent = res.selectedRuns > 1
+        ? `${res.selectedRuns} Runs | ${res.cableType} | ${matLabel} | ${insLabel} | Total Cap: ${cableFormat(autoAdjustedAmpacity * res.selectedRuns)} A (${cableFormat(autoAdjustedAmpacity)} A/run)`
+        : `${res.cableType} | ${matLabel} | ${insLabel} | Adjusted: ${cableFormat(autoAdjustedAmpacity)} A (Base: ${res.selectedCableSize.derated} A)`;
+    } else {
+      cableSizeResult.textContent = 'No Suitable Size';
+      cableNoteResult.textContent = 'No database cable size meets the calculated current';
+    }
+  }
+
+  const eccElement = document.getElementById('rEcc');
+  const eccNoteElement = document.getElementById('rEccNote');
+  if (eccElement && eccNoteElement) {
+    if (!res.databaseCompatible || !res.selectedCableSize) {
+      eccElement.textContent = 'Verification Required';
+      eccNoteElement.textContent = 'BNBC Table 8.1.26 / Applicable protection rules';
+    } else {
+      const S = res.selectedCableSize.size;
+      const eccExtraNote = S === 35 ? ' (IEC 60364-5-54 allows 16 mm²)' : '';
+      eccElement.textContent = res.selectedRuns > 1 ? `${res.selectedRuns} × ${res.eccSize} mm²` : `${res.eccSize} mm²`;
+      eccNoteElement.textContent = res.selectedRuns > 1
+        ? `1 × ${res.eccSize} mm² per run | BNBC 2020 Table 8.1.26${eccExtraNote}`
+        : `Copper ECC | BNBC 2020 Table 8.1.26 (Phase ${S} mm²)${eccExtraNote}`;
+    }
+  }
+
+  const breakerElement = document.getElementById('rBreaker');
+  const breakerNoteElement = document.getElementById('rBreakerNote');
+  if (breakerElement && breakerNoteElement) {
+    if (!res.breakerSpec) {
+      breakerElement.textContent = 'Verification Required';
+      breakerNoteElement.textContent = 'Protection checks & fault level verification required';
+    } else {
+      const b = res.breakerSpec;
+      breakerElement.textContent = b.breakerType === 'MCB'
+        ? `${b.In} A ${b.breakerType} (${b.curveType}, min ${b.minBreakingCapacity})`
+        : `${b.In} A ${b.breakerType} (min ${b.minBreakingCapacity})`;
+
+      breakerNoteElement.innerHTML = `
+        <span style="color:#4fd18b; font-weight:700">✓ Fully Coordinated:</span> ${b.pole} | Ib (${cableFormat(res.current)} A) ≤ In (${b.In} A) ≤ Iz (${cableFormat(b.totalIz)} A)<br>
+        ⚡ ${b.inrushNote}<br>
+        🛡️ Short-Circuit Withstand: ${cableFormat(b.Isc1s, 2)} kA (1s) / ${cableFormat(b.Isc01s, 2)} kA (0.1s)<br>
+        <span style="font-size:10px; color:#6b827d">Ref: BNBC 2020 Cl. 1.3.30(c),(d) &amp; IEC 60364-4-43</span>
+      `;
+    }
+  }
+
+  const conduitElement = document.getElementById('rConduit');
+  const conduitNoteElement = document.getElementById('rConduitNote');
+  if (conduitElement && conduitNoteElement) {
+    if (!res.conduitSpec.applicable) {
+      conduitElement.textContent = 'Not Applicable';
+      conduitNoteElement.textContent = 'Open Tray / Trench / Direct wiring';
+    } else if (!res.databaseCompatible || !res.selectedCableSize) {
+      conduitElement.textContent = 'Verification Required';
+      conduitNoteElement.textContent = 'Awaiting verified cable sizing';
+    } else if (res.conduitSpec.suitableConduit) {
+      const c = res.conduitSpec;
+      conduitElement.textContent = res.selectedRuns > 1
+        ? `${res.selectedRuns} × ${c.suitableConduit.metric} (${c.suitableConduit.imperial})`
+        : `${c.suitableConduit.metric} (${c.suitableConduit.imperial})`;
+
+      conduitNoteElement.innerHTML = res.selectedRuns > 1
+        ? `Per run: ${c.suitableConduit.metric} ${c.pipeType} (${c.totalWiresPerRun} cables, ${c.fillPercent}% fill ≤ ${c.maxFillPercent}%)<br><span style="font-size:10px; color:#6b827d">Ref: BNBC 2020 Sec 1.3.14 &amp; NEC Ch. 9 Table 1</span>`
+        : `${c.pipeType} | ${c.totalWiresPerRun} cables | Fill: ${c.fillPercent}% (Max ${c.maxFillPercent}%)<br><span style="font-size:10px; color:#6b827d">Ref: BNBC 2020 Sec 1.3.14 &amp; NEC Ch. 9 Table 1</span>`;
+    } else {
+      conduitElement.textContent = 'Trunking / Tray Required';
+      conduitNoteElement.textContent = 'Total cable volume exceeds standard 63 mm (2½") conduit capacity. Use Cable Trunking.';
+    }
+  }
+
+  const statusElement = document.querySelector('#resultPanel .status');
+  if (statusElement) {
+    if (res.messages.length > 0) {
+      statusElement.style.display = 'block';
+      statusElement.innerHTML = '⚠️ <strong>BNBC / RSC Compliance Notice:</strong><br>' + res.messages.join('<br>');
+      statusElement.style.borderColor = '#f59e0b';
+      statusElement.style.color = '#92400e';
+      statusElement.style.background = '#fffbeb';
+    } else {
+      statusElement.style.display = 'none';
+      statusElement.innerHTML = '';
+    }
+  }
+
+  const proofEl = document.getElementById('rCodeProof');
+  if (proofEl) {
+    if (res.databaseCompatible && res.selectedCableSize && Number.isFinite(res.current) && res.current > 0) {
+      const totalIz = (res.selectedCableSize.derated * res.totalDerating) * res.selectedRuns;
+      const vdPct = res.recVd ? cableFormat(res.recVd.percent) : '—';
+      proofEl.innerHTML = `
+        <strong>1. Thermal &amp; Derating Check (IEC 60364-5-52):</strong> Base ${res.selectedCableSize.derated} A × Ambient (${cableFormat(res.ambientResult.factor, 3)}) × Grouping (${cableFormat(res.groupFactor, 2)}) × ${res.selectedRuns} run(s) = <strong>${cableFormat(totalIz)} A (Iz)</strong>.<br>
+        <strong>2. Breaker-Cable Coordination (BNBC 2020 Cl. 1.3.30(c),(d) &amp; IEC 60364-4-43):</strong> Load Ib (${cableFormat(res.current)} A) ≤ Design (${cableFormat(res.designCurrent)} A) ≤ Breaker In (${res.selectedBreakerIn} A) ≤ Cable Iz (${cableFormat(totalIz)} A). Breaker trips before cable overheats.<br>
+        <strong>3. Voltage Drop (BNBC 2020 Sec 1.3.7):</strong> Calculated drop is <strong>${vdPct}%</strong> ≤ Permitted <strong>${res.maxDrop}%</strong> (BNBC max 2.5% from distribution point).<br>
+        <strong>4. Earth Continuity Conductor (BNBC 2020 Table 8.1.26):</strong> For ${res.selectedCableSize.size} mm² phase, Cu ECC sized per rule (&lt;16 → same; 16–&lt;35 → 16 mm²; ≥35 → ≥ S/2).<br>
+        <strong>5. Short-Circuit Withstand (IEC 60364-4-43):</strong> Adiabatic Isc = (k × S) / √t verified for ${res.material.toUpperCase()} / ${res.insulation.toUpperCase()}.
+      `;
+    } else {
+      proofEl.textContent = 'Enter valid inputs & compliant installation method to generate code justification.';
+    }
+  }
+}
+
+function computeExistingCable(params) {
+  const {
+    material = 'cu', insulation = 'pvc', cableType = 'BYA_SINGLE', size = 16, runs = 1,
+    installation = 'conduitConcealed', phaseVal = '3', voltage = 400, pf = 0.85,
+    length = 30, distanceUnit = 'm', ambient = 35, groupFactor = 1.0
+  } = params;
+
+  const messages = [];
+  const byaAllowed = ['conduitConcealed', 'conduitSurface', 'trunking'].includes(installation);
+  if (cableType === 'BYA_SINGLE' && !byaAllowed) {
+    messages.push('BNBC/RSC Violation: BYA cable is prohibited in open tray, ladder, or direct clipped wiring. Conduit/Trunking required.');
+  }
+  if (material === 'al') {
+    if (size <= 35) {
+      messages.push('⚠️ BNBC 2020 Violation (Part VIII, Ch. 1, p.4568): Aluminium conductor ≤ 35 mm² is prohibited inside buildings (permitted only for thick cables > 35 mm²).');
+    } else {
+      messages.push('BNBC 2020 (p.4568) & RSC Sec 10.3: Aluminium > 35 mm² permitted for feeders; Bi-metallic lugs mandatory at Copper busbars.');
+    }
+  }
+
+  const amb = getAmbientCorrection(ambient, insulation);
+  const ambFactor = amb.supported ? amb.factor : 1.0;
+  const combinedFactor = ambFactor * groupFactor;
+
+  const cableConfig = {
+    BYA_SINGLE: { type: 'BYA', cores: 1 },
+    NYY_SINGLE: { type: 'NYY', cores: 1 },
+    NYY_3_CORE: { type: 'NYY', cores: 3 },
+    NYY_4_CORE: { type: 'NYY', cores: 4 }
+  };
+  const cfg = cableConfig[cableType] || cableConfig.BYA_SINGLE;
+  const record = CABLE_AMPACITY_DB.find(c =>
+    c.type === cfg.type &&
+    c.cores === cfg.cores &&
+    c.material === material &&
+    (c.insulation || 'pvc') === insulation &&
+    c.size === size
+  );
+
+  if (!record) {
+    messages.push(`No database ampacity found for ${material === 'al' ? 'Aluminium' : 'Copper'} ${insulation.toUpperCase()} ${cableType.replace(/_/g, ' ')} (${size} mm²).`);
+  }
+
+  const validInputs = Number.isFinite(voltage) && voltage > 0 && Number.isFinite(pf) && pf > 0 && pf <= 1 && Number.isFinite(length) && length > 0;
+  if (!validInputs) {
+    messages.push('Enter valid Voltage (>0), Power Factor (0–1), and Length (>0).');
+  }
+
+  const isMatSupported = ['cu', 'al'].includes(material);
+  const isInsSupported = ['pvc', 'xlpe'].includes(insulation);
+
+  if (!record || !amb.supported || !isMatSupported || !isInsSupported || !validInputs || (cableType === 'BYA_SINGLE' && !byaAllowed)) {
+    return {
+      verificationRequired: true,
+      amb,
+      ambFactor,
+      combinedFactor,
+      messages
+    };
+  }
+
+  const basePerRun = record.derated;
+  const singleIz = basePerRun * combinedFactor;
+  const totalIz = singleIz * runs;
+
+  const standardBreakers = [
+    6, 10, 16, 20, 25, 32, 40, 50, 63, 80, 100, 125, 160, 200, 250, 315, 350, 400, 500, 630, 800,
+    1000, 1250, 1600, 2000, 2500, 3200, 4000
+  ];
+  const In = [...standardBreakers].reverse().find(r => r <= totalIz) || 6;
+
+  let breakerType = 'MCB';
+  if (phaseVal === 'dc') breakerType = In <= 63 ? 'DC-MCB' : 'DC-MCCB';
+  else if (In > 630) breakerType = 'ACB';
+  else if (In > 63) breakerType = 'MCCB';
+
+  let maxKW = 0;
+  let maxKVA = 0;
+  if (phaseVal === '3') {
+    maxKW = (Math.sqrt(3) * voltage * In * pf) / 1000;
+    maxKVA = (Math.sqrt(3) * voltage * In) / 1000;
+  } else if (phaseVal === '1') {
+    maxKW = (voltage * In * pf) / 1000;
+    maxKVA = (voltage * In) / 1000;
+  } else {
+    maxKW = (voltage * In) / 1000;
+    maxKVA = maxKW;
+  }
+
+  const currentPerRun = In / runs;
+  const vd = calculateVoltageDrop(currentPerRun, voltage, length, size, phaseVal, material, pf, distanceUnit);
+
+  let eccSize = size < 16 ? size : (size < 35 ? 16 : (size / 2));
+  const standardECC = [1.5, 2.5, 4, 6, 10, 16, 25, 35, 50, 70, 95, 120, 150, 185, 240];
+  eccSize = standardECC.find(sz => sz >= eccSize) || Math.ceil(eccSize);
+
+  const k = material === 'al'
+    ? (insulation === 'xlpe' ? 94 : 76)
+    : (insulation === 'xlpe' ? 143 : 115);
+  const Isc1s = (k * size * runs) / 1000;
+  const Isc01s = (k * size * runs) / (Math.sqrt(0.1) * 1000);
+
+  let conduitSpec = { applicable: false };
+  const isConduit = ['conduitConcealed', 'conduitSurface'].includes(installation);
+  if (isConduit) {
+    const CONDUIT_SIZES = [
+      { metric: '20 mm', imperial: '¾"', intArea: 206 },
+      { metric: '25 mm', imperial: '1"', intArea: 346 },
+      { metric: '32 mm', imperial: '1¼"', intArea: 594 },
+      { metric: '38 mm', imperial: '1½"', intArea: 907 },
+      { metric: '50 mm', imperial: '2"', intArea: 1555 },
+      { metric: '63 mm', imperial: '2½"', intArea: 2507 }
+    ];
+    const CABLE_OVERALL_AREAS = {
+      1: 6.2, 1.5: 7.1, 2.5: 10.2, 4: 13.9, 6: 18.1,
+      10: 29.2, 16: 40.7, 25: 62.2, 35: 81.7, 50: 115.0,
+      70: 153.9, 95: 206.1, 120: 254.5, 150: 314.0,
+      185: 380.0, 240: 490.0, 300: 590.0, 400: 755.0
+    };
+
+    const phaseArea = CABLE_OVERALL_AREAS[size] || 60;
+    const eccArea = CABLE_OVERALL_AREAS[eccSize] || 40;
+    const isMultiCore = ['NYY_3_CORE', 'NYY_4_CORE'].includes(cableType);
+    let totalWires = 0;
+    let totalArea = 0;
+
+    if (isMultiCore) {
+      totalWires = 1;
+      totalArea = (phaseArea * (cableType === 'NYY_4_CORE' ? 4.2 : 3.3)) + eccArea;
+    } else {
+      const activeCores = phaseVal === '3' ? 4 : 2;
+      totalWires = activeCores + 1;
+      totalArea = (activeCores * phaseArea) + eccArea;
+    }
+
+    const maxFill = totalWires === 1 ? 53 : (totalWires === 2 ? 31 : 40);
+    const pipe = CONDUIT_SIZES.find(c => (c.intArea * (maxFill / 100)) >= totalArea) || null;
+    const fill = pipe ? ((totalArea / pipe.intArea) * 100).toFixed(1) : null;
+    conduitSpec = { applicable: true, pipe, fill, maxFill, totalWires };
+  }
+
+  return {
+    verificationRequired: false,
+    material, insulation, cableType, size, runs, installation, phaseVal, voltage, pf, length, distanceUnit,
+    amb, ambFactor, groupFactor, combinedFactor,
+    basePerRun, singleIz, totalIz,
+    In, breakerType, maxKW, maxKVA, vd, eccSize, Isc1s, Isc01s, conduitSpec, messages
+  };
+}
+
+function calculateExistingCable() {
+  populateExInstall();
+
+  const res = computeExistingCable({
+    material: document.getElementById('exConductor')?.value || 'cu',
+    insulation: document.getElementById('exInsulation')?.value || 'pvc',
+    cableType: document.getElementById('exCableType')?.value || 'BYA_SINGLE',
+    size: cableNumber('exCableSize'),
+    runs: cableNumber('exRuns') || 1,
+    installation: document.getElementById('exInstall')?.value || 'conduitConcealed',
+    phaseVal: document.getElementById('exPhase')?.value || '3',
+    voltage: cableNumber('exVoltage'),
+    pf: cableNumber('exPf') || 0.85,
+    length: cableNumber('exLength') || 30,
+    distanceUnit: document.getElementById('exDistanceUnit')?.value || 'm',
+    ambient: cableNumber('exAmbient'),
+    groupFactor: document.getElementById('exGrouping') ? (Number(document.getElementById('exGrouping').value) || 1.0) : 1.0
+  });
+
+  const ambEl = document.getElementById('exAmbientCorrection');
+  if (ambEl) {
+    ambEl.textContent = res.amb.supported
+      ? `Factor: ${cableFormat(res.combinedFactor, 2)} (Temp ${cableFormat(res.ambFactor, 2)} × Group ${cableFormat(res.groupFactor || 1, 2)})`
+      : 'Verification Required';
+  }
+
+  const ampacityEl = document.getElementById('rExAmpacity');
+  const ampacityNoteEl = document.getElementById('rExAmpacityNote');
+  const breakerEl = document.getElementById('rExBreaker');
+  const breakerNoteEl = document.getElementById('rExBreakerNote');
+  const safeLoadEl = document.getElementById('rExSafeLoad');
+  const safeLoadNoteEl = document.getElementById('rExSafeLoadNote');
+  const dropEl = document.getElementById('rExDrop');
+  const dropNoteEl = document.getElementById('rExDropNote');
+  const eccEl = document.getElementById('rExEcc');
+  const eccNoteEl = document.getElementById('rExEccNote');
+  const conduitEl = document.getElementById('rExConduit');
+  const conduitNoteEl = document.getElementById('rExConduitNote');
+  const statusEl = document.getElementById('exStatus');
+
+  if (res.verificationRequired) {
+    if (ampacityEl) ampacityEl.textContent = 'Verification Required';
+    if (breakerEl) breakerEl.textContent = 'Verification Required';
+    if (safeLoadEl) safeLoadEl.textContent = '—';
+    if (dropEl) dropEl.textContent = '—';
+    if (eccEl) eccEl.textContent = '—';
+    if (conduitEl) conduitEl.textContent = '—';
+    if (statusEl) {
+      statusEl.style.display = res.messages.length > 0 ? 'block' : 'none';
+      statusEl.innerHTML = res.messages.join('<br>');
+    }
+    return;
+  }
+
+  if (ampacityEl) ampacityEl.textContent = `${cableFormat(res.totalIz)} A`;
+  if (ampacityNoteEl) {
+    ampacityNoteEl.textContent = res.runs > 1
+      ? `${res.runs} Runs × ${cableFormat(res.singleIz)} A (Base: ${res.basePerRun} A @ 35°C, Derating Factor: ${cableFormat(res.combinedFactor, 2)})`
+      : `Single Run | Base: ${res.basePerRun} A @ 35°C | Derating Factor: ${cableFormat(res.combinedFactor, 2)}`;
+  }
+
+  if (breakerEl) breakerEl.textContent = `${res.In} A ${res.breakerType}`;
+  if (breakerNoteEl) {
+    breakerNoteEl.innerHTML = `Safe rule In (${res.In} A) ≤ Iz (${cableFormat(res.totalIz)} A) | ${res.phaseVal === '3' ? '3P/4P' : (res.phaseVal === '1' ? '1P/2P' : '2P DC')}`;
+  }
+
+  if (safeLoadEl) safeLoadEl.textContent = `${cableFormat(res.maxKW)} kW`;
+  if (safeLoadNoteEl) {
+    safeLoadNoteEl.textContent = res.phaseVal === 'dc'
+      ? `DC Load Capacity @ ${res.voltage} V`
+      : `Apparent: ${cableFormat(res.maxKVA)} kVA @ PF ${res.pf}, ${res.voltage} V`;
+  }
+
+  if (dropEl && res.vd) dropEl.textContent = `${cableFormat(res.vd.volts)} V (${cableFormat(res.vd.percent)}%)`;
+  if (dropNoteEl && res.vd) {
+    dropNoteEl.textContent = res.vd.percent <= 2.5
+      ? `✓ Compliant: ≤ 2.5% BNBC 2020 Sec 1.3.7 limit (at ${res.length} ${res.distanceUnit})`
+      : `⚠️ Exceeds 2.5% BNBC 2020 Sec 1.3.7 limit (${cableFormat(res.vd.percent)}%). Reduce load/length.`;
+  }
+
+  if (eccEl) eccEl.textContent = res.runs > 1 ? `${res.runs} × ${res.eccSize} mm²` : `${res.eccSize} mm²`;
+  if (eccNoteEl) {
+    eccNoteEl.innerHTML = `Copper ECC (BNBC Table 8.1.26)<br>Fault withstand: ${cableFormat(res.Isc1s, 2)} kA (1s) / ${cableFormat(res.Isc01s, 2)} kA (0.1s)`;
+  }
+
+  if (conduitEl && conduitNoteEl) {
+    if (!res.conduitSpec.applicable) {
+      conduitEl.textContent = 'Not Applicable';
+      conduitNoteEl.textContent = 'Open Tray / Trench / Direct wiring';
+    } else if (res.conduitSpec.pipe) {
+      const c = res.conduitSpec;
+      conduitEl.textContent = res.runs > 1 ? `${res.runs} × ${c.pipe.metric} (${c.pipe.imperial})` : `${c.pipe.metric} (${c.pipe.imperial})`;
+      conduitNoteEl.innerHTML = `Fill: ${c.fill}% (Max ${c.maxFill}%) | ${c.totalWires} cables<br><span style="font-size:10px; color:#6b827d">BNBC 2020 Sec 2.7.3 &amp; NEC Ch. 9 Rule</span>`;
+    } else {
+      conduitEl.textContent = 'Trunking Required';
+      conduitNoteEl.textContent = 'Total volume exceeds 63 mm pipe. Use Cable Trunking.';
+    }
+  }
+
+  if (statusEl) {
+    statusEl.style.display = res.messages.length > 0 ? 'block' : 'none';
+    statusEl.innerHTML = res.messages.join('<br>');
+  }
+
+  const exProofEl = document.getElementById('rExCodeProof');
+  if (exProofEl) {
+    exProofEl.innerHTML = `
+      <strong>1. Safe Ampacity (IEC 60364-5-52):</strong> ${res.runs} × ${res.basePerRun} A × Combined Factor (${cableFormat(res.combinedFactor, 2)}) = <strong>${cableFormat(res.totalIz)} A (Iz)</strong>.<br>
+      <strong>2. Protection Rule (BNBC 2020 Cl. 1.3.30(c),(d) &amp; IEC 60364-4-43):</strong> Max Breaker In (${res.In} A) ≤ Cable Iz (${cableFormat(res.totalIz)} A) ensures cable insulation never overheats.<br>
+      <strong>3. Voltage Drop (BNBC 2020 Sec 1.3.7):</strong> Checked against strict 2.5% BNBC building distribution limit.<br>
+      <strong>4. ECC &amp; Conduit:</strong> Cu ECC sized per <strong>BNBC 2020 Table 8.1.26</strong>; Conduit fill checked per <strong>BNBC Sec 1.3.14 &amp; NEC Ch. 9 (40% Rule)</strong>.
+    `;
+  }
+}
+
+function initCableCalculator() {
+  const form = document.getElementById('cableForm');
+  if (form && !form.dataset.bound) {
+    form.dataset.bound = '1';
+    form.addEventListener('input', function (event) {
+      if (event.target.id === 'job') return;
+      initCableCalculator();
+    });
+    form.addEventListener('change', function (event) {
+      if (event.target.id === 'job') { jobChange(); return; }
+      if (event.target.id === 'phase') { phaseChange(); return; }
+      initCableCalculator();
+    });
+    form.addEventListener('reset', function () {
+      setTimeout(() => { jobChange(); }, 0);
+    });
+  }
+
+  const exForm = document.getElementById('exCableForm');
+  if (exForm && !exForm.dataset.bound) {
+    exForm.dataset.bound = '1';
+    exForm.addEventListener('input', calculateExistingCable);
+    exForm.addEventListener('change', function (event) {
+      if (event.target.id === 'exPhase') {
+        const p = document.getElementById('exPhase').value;
+        if (p === '1') document.getElementById('exVoltage').value = 220;
+        else if (p === '3') document.getElementById('exVoltage').value = 415;
+      }
+      calculateExistingCable();
+    });
+    exForm.addEventListener('reset', function () {
+      setTimeout(() => {
+        populateExInstall();
+        calculateExistingCable();
+      }, 0);
+    });
+  }
+
+  populateInstall();
+  initCableCalculator();
+}
+
+window.verifyCableTestCases = function () {
+  const tc1 = computeNewCable({
+    job: 'machine', loadType: 'kw', load: 15, phaseType: '3', voltage: 400, pf: 0.85,
+    length: 30, distanceUnit: 'm', ambient: 35, maxDrop: 2.5,
+    material: 'cu', insulation: 'pvc', cableType: 'BYA_SINGLE', installation: 'conduitConcealed', groupFactor: 1.0
+  });
+  const tc2 = computeNewCable({
+    job: 'machine', loadType: 'kw', load: 15, phaseType: '3', voltage: 400, pf: 0.85,
+    length: 30, distanceUnit: 'm', ambient: 35, maxDrop: 2.5,
+    material: 'cu', insulation: 'pvc', cableType: 'BYA_SINGLE', installation: 'tray', groupFactor: 1.0
+  });
+  const tc3 = computeNewCable({
+    job: 'transformer', loadType: 'kva', load: 500, phaseType: '3', voltage: 400, pf: 0.80,
+    length: 30, distanceUnit: 'm', ambient: 40, maxDrop: 2.5,
+    material: 'cu', insulation: 'xlpe', cableType: 'NYY_SINGLE', installation: 'trench', groupFactor: 1.0
+  });
+  const tc4 = computeExistingCable({
+    material: 'cu', insulation: 'pvc', cableType: 'BYA_SINGLE', size: 16, runs: 1,
+    installation: 'conduitConcealed', phaseVal: '3', voltage: 400, pf: 0.85, length: 30,
+    distanceUnit: 'm', ambient: 35, groupFactor: 0.80
+  });
+  const tc5 = computeExistingCable({
+    material: 'al', insulation: 'pvc', cableType: 'NYY_3_CORE', size: 25, runs: 1,
+    installation: 'trench', phaseVal: '3', voltage: 400, pf: 0.85, length: 30,
+    distanceUnit: 'm', ambient: 35, groupFactor: 1.0
+  });
+
+  const report = [
+    { name: 'TC-1 New 15kW Motor (BYA Conduit)', size: tc1.selectedCableSize?.size, In: tc1.selectedBreakerIn, ecc: tc1.eccSize, pass: tc1.selectedCableSize?.size === 6 && tc1.selectedBreakerIn === 32 && tc1.eccSize === 6 },
+    { name: 'TC-2 Guard: BYA Prohibited in Tray', compat: tc2.databaseCompatible, pass: tc2.databaseCompatible === false && tc2.selectedCableSize === null },
+    { name: 'TC-3 500kVA Tx Parallel XLPE Runs', runs: tc3.selectedRuns, size: tc3.selectedCableSize?.size, In: tc3.selectedBreakerIn, pass: tc3.selectedRuns === 2 && tc3.selectedCableSize?.size === 240 && tc3.selectedBreakerIn === 800 },
+    { name: 'TC-4 Existing 16mm² (0.80 Group)', Iz: tc4.totalIz, In: tc4.In, pass: tc4.totalIz === 48 && tc4.In === 40 },
+    { name: 'TC-5 BNBC Guard: Al <=35mm² Warning', hasWarn: tc5.messages.some(m => m.includes('4568')), pass: tc5.messages.some(m => m.includes('4568')) }
+  ];
+  console.table(report);
+  return report;
+};
+
+if ('requestIdleCallback' in window) requestIdleCallback(initCableCalculator, { timeout: 1000 });
+else setTimeout(initCableCalculator, 16);
