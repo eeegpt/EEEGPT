@@ -3401,15 +3401,15 @@ function removeLoadRow(button) {
   const inputs = row.querySelectorAll('input');
   const hasValues = Array.from(inputs).some(input => input.value.trim() !== '');
 
-  if (hasValues) {
+ if (hasValues) {
     inputs.forEach(input => { input.value = ''; });
-    initLoadCalculator();
+    calculateLoad(getActiveLoadType());
     return;
   }
 
   const container = row.parentElement;
   if (container.children.length > 1) row.remove();
-  initLoadCalculator();
+  calculateLoad(getActiveLoadType());
 }
 
 function computeLoad(params) {
@@ -3588,15 +3588,15 @@ function initLoadCalculator() {
   if (loadPageEl && !loadPageEl.dataset.bound) {
     loadPageEl.dataset.bound = '1';
     loadPageEl.addEventListener('input', function (event) {
-      if (event.target.closest('.load-row')) initLoadCalculator();
+      if (event.target.closest('.load-row')) calculateLoad(getActiveLoadType());
     });
     loadPageEl.addEventListener('click', function (event) {
       if (event.target.closest('.add-load') || event.target.closest('.remove-load')) {
-        initLoadCalculator();
+        calculateLoad(getActiveLoadType());
       }
     });
   }
-  initLoadCalculator();
+  calculateLoad(getActiveLoadType());
 }
 
 window.verifyLoadTestCases = function () {
@@ -4281,7 +4281,7 @@ function phaseChange(shouldCalculate = true) {
     pfEl.value = 1;
   }
 
-  if (shouldCalculate) initCableCalculator();
+  if (shouldCalculate) calculateCable();
 }
 
 function jobChange() {
@@ -4324,7 +4324,7 @@ function jobChange() {
   }
 
   populateInstall();
-  initCableCalculator();
+  calculateCable();
 }
 
 function cableNumber(id) {
@@ -5214,12 +5214,12 @@ function initCableCalculator() {
     form.dataset.bound = '1';
     form.addEventListener('input', function (event) {
       if (event.target.id === 'job') return;
-      initCableCalculator();
+      calculateCable();
     });
     form.addEventListener('change', function (event) {
       if (event.target.id === 'job') { jobChange(); return; }
       if (event.target.id === 'phase') { phaseChange(); return; }
-      initCableCalculator();
+      calculateCable();
     });
     form.addEventListener('reset', function () {
       setTimeout(() => { jobChange(); }, 0);
@@ -5247,7 +5247,7 @@ function initCableCalculator() {
   }
 
   populateInstall();
-  initCableCalculator();
+  calculateCable();
 }
 
 window.verifyCableTestCases = function () {

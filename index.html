@@ -68,6 +68,316 @@
 <link rel="stylesheet" href="./style.css">
 
 
+<!-- =========================================================
+     JAVASCRIPT: FIREBASE
+========================================================= -->
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.3.0/firebase-app.js";
+import { getDatabase, ref, get, set, onValue } from "https://www.gstatic.com/firebasejs/12.3.0/firebase-database.js";
+import {
+  getAuth,
+  GoogleAuthProvider,
+  signInWithPopup,
+  signInWithRedirect,
+  getRedirectResult,
+  signOut,
+  onAuthStateChanged
+} from "https://www.gstatic.com/firebasejs/12.3.0/firebase-auth.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyB2eSpoIifYtShwMRvWzRMlX7SN2d5f8PY",
+  authDomain: "innos-eee-world.firebaseapp.com",
+  databaseURL: "https://innos-eee-world-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "innos-eee-world",
+  storageBucket: "innos-eee-world.firebasestorage.app",
+  messagingSenderId: "386510428321",
+  appId: "1:386510428321:web:8a4ded4c1757b0981df8e0"
+};
+
+const firebaseApp = initializeApp(firebaseConfig);
+const db = getDatabase(firebaseApp);
+const auth = getAuth(firebaseApp);
+const googleProvider = new GoogleAuthProvider();
+googleProvider.setCustomParameters({ prompt: "select_account" });
+
+window.firebaseDB = db;
+window.firebaseRef = ref;
+window.firebaseGet = get;
+window.firebaseSet = set;
+window.firebaseOnValue = onValue;
+window.firebaseAuth = auth;
+window.currentCloudUser = null;
+window.eeegptCloudStatus = { state: "local", lastSyncAt: null, lastError: "" };
+
+let unsubUserCloud = null;
+
+function escAttr(str) {
+  return String(str || "").replace(/[&<>"']/g, m => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  }[m]));
+}
+
+function toArray(val) {
+  if (!val) return [];
+  return Array.isArray(val) ? val : Object.values(val);
+}
+
+function mergeById(cloudList, localList) {
+  const map = new Map();
+  cloudList.forEach(item => { if (item && item.id) map.set(item.id, item); });
+  localList.forEach(item => { if (item && item.id && !map.has(item.id)) map.set(item.id, item); });
+  return Array.from(map.values());
+}
+
+window.setCloudSyncState = function (state, errMsg = "") {
+  window.eeegptCloudStatus = {
+    state,
+    lastSyncAt: state === "synced" ? Date.now() : window.eeegptCloudStatus.lastSyncAt,
+    lastError: errMsg || ""
+  };
+  if (state === "synced") {
+    try { localStorage.setItem("eeegpt_last_cloud_sync_v1", String(window.eeegptCloudStatus.lastSyncAt)); } catch (e) {}
+  }
+  if (typeof window.updateMonSyncUI === "function") window.updateMonSyncUI();
+};
+
+window.pushCloudMonitoring = function (items) {
+  if (typeof window.saveMonAutoBackupSnapshot === "function") window.saveMonAutoBackupSnapshot(false);
+  if (!auth.currentUser) return;
+  window.setCloudSyncState("syncing");
+  set(ref(db, "users/" + auth.currentUser.uid + "/monitoring"), {
+    items: Array.isArray(items) ? items : [],
+    updatedAt: Date.now()
+  })
+    .then(() => window.setCloudSyncState("synced"))
+    .catch(err => {
+      console.warn("Monitoring sync failed:", err);
+      window.setCloudSyncState("error", err.message);
+    });
+};
+
+window.pushCloudAuditReports = function (reports) {
+  if (typeof window.saveMonAutoBackupSnapshot === "function") window.saveMonAutoBackupSnapshot(false);
+  if (!auth.currentUser) return;
+  window.setCloudSyncState("syncing");
+  set(ref(db, "users/" + auth.currentUser.uid + "/auditReports"), {
+    items: Array.isArray(reports) ? reports : [],
+    updatedAt: Date.now()
+  })
+    .then(() => window.setCloudSyncState("synced"))
+    .catch(err => {
+      console.warn("Audit sync failed:", err);
+      window.setCloudSyncState("error", err.message);
+    });
+};
+
+window.pushCloudSuiteMeta = function () {
+  if (typeof window.saveMonAutoBackupSnapshot === "function") window.saveMonAutoBackupSnapshot(false);
+  if (!auth.currentUser) return;
+  try {
+    const payload = {
+      schedules: JSON.parse(localStorage.getItem("eeegpt_mon_schedules_v1") || "[]"),
+      units: JSON.parse(localStorage.getItem("eeegpt_mon_units_v1") || "null"),
+      categories: JSON.parse(localStorage.getItem("eeegpt_mon_categories_v1") || "null"),
+      settings: JSON.parse(localStorage.getItem("eeegpt_mon_settings_v1") || "null"),
+      activityLog: JSON.parse(localStorage.getItem("eeegpt_mon_activity_log_v1") || "[]").slice(0, 250),
+      customName: localStorage.getItem("eeegpt_mon_custom_name_v1") || "",
+      updatedAt: Date.now()
+    };
+    window.setCloudSyncState("syncing");
+    set(ref(db, "users/" + auth.currentUser.uid + "/monitoringSuite"), payload)
+      .then(() => window.setCloudSyncState("synced"))
+      .catch(err => {
+        console.warn("Suite sync failed:", err);
+        window.setCloudSyncState("error", err.message);
+      });
+  } catch (e) {}
+};
+
+window.forceCloudSyncNow = async function () {
+  if (!auth.currentUser) {
+    window.eeegptGoogleLogin();
+    return;
+  }
+  window.setCloudSyncState("syncing");
+  try {
+    const tasks = JSON.parse(localStorage.getItem("eeegpt_monitoring_items_v1") || "[]");
+    const audits = JSON.parse(localStorage.getItem("eeegpt_audit_reports_v1") || "[]");
+    await set(ref(db, "users/" + auth.currentUser.uid + "/monitoring"), { items: tasks, updatedAt: Date.now() });
+    await set(ref(db, "users/" + auth.currentUser.uid + "/auditReports"), { items: audits, updatedAt: Date.now() });
+    window.pushCloudSuiteMeta();
+    window.setCloudSyncState("synced");
+  } catch (err) {
+    window.setCloudSyncState("error", err.message);
+    alert("Cloud sync failed: " + err.message);
+  }
+};
+
+window.eeegptGoogleLogin = async function () {
+  try {
+    await signInWithPopup(auth, googleProvider);
+  } catch (err) {
+    if (err.code === "auth/popup-blocked" || err.code === "auth/operation-not-supported-in-this-environment") {
+      try {
+        await signInWithRedirect(auth, googleProvider);
+      } catch (reErr) {
+        alert("Google Login error: " + reErr.message);
+      }
+    } else if (err.code !== "auth/popup-closed-by-user") {
+      alert("Google Login failed: " + err.message);
+    }
+  }
+};
+
+window.eeegptGoogleLogout = async function () {
+  if (!confirm("Sign out from Google Sync?")) return;
+  if (unsubUserCloud) {
+    unsubUserCloud();
+    unsubUserCloud = null;
+  }
+  await signOut(auth);
+};
+
+window.renderCloudAuthBars = function () {
+  const user = window.currentCloudUser;
+  const googleSvg = `<svg width="16" height="16" viewBox="0 0 24 24"><path fill="#EA4335" d="M12 5c1.6 0 3 .6 4.1 1.6l3.1-3.1C17.3 1.7 14.8 1 12 1 7.4 1 3.5 3.6 1.6 7.4l3.7 2.8C6.2 7.2 8.9 5 12 5z"/><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5c-.3 1.5-1.1 2.8-2.4 3.6l3.7 2.9c2.2-2 3.7-5 3.7-8.7z"/><path fill="#FBBC05" d="M5.3 14.8c-.2-.7-.4-1.5-.4-2.3s.2-1.6.4-2.3L1.6 7.4C.6 9.3 0 11.1 0 12.5s.6 3.2 1.6 5.1l3.7-2.8z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-3l-3.7-2.9c-1.1.7-2.5 1.2-4.3 1.2-3.1 0-5.8-2.1-6.7-5l-3.7 2.8C3.5 21.4 7.4 24 12 24z"/></svg>`;
+
+  const loggedInHtml = user
+    ? `<div class="cloud-auth-info">
+        ${user.photoURL ? `<img src="${escAttr(user.photoURL)}" class="cloud-auth-avatar" alt="User">` : `<span class="cloud-auth-dot"></span>`}
+        <div class="cloud-auth-text">
+          <strong>${escAttr(user.displayName || "Google Account")}</strong>
+          <small>${escAttr(user.email || "")} • <span style="color:#059669; font-weight:700;">● Live Sync</span></small>
+        </div>
+      </div>
+      <button type="button" class="cloud-logout-btn" onclick="eeegptGoogleLogout()">Sign Out</button>`
+    : "";
+
+  const loggedOutHtml = `<div class="cloud-auth-info">
+      <span class="cloud-auth-icon">☁️</span>
+      <div class="cloud-auth-text">
+        <strong>Sync Phone &amp; PC</strong>
+        <small>Sign in with Gmail for live auto-sync</small>
+      </div>
+    </div>
+    <button type="button" class="cloud-login-btn" onclick="eeegptGoogleLogin()">${googleSvg}<span>Sign in</span></button>`;
+
+  ["monAuthBar", "auditAuthBar"].forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    if (user) {
+      el.style.display = "none";
+      el.innerHTML = "";
+    } else {
+      el.style.display = "flex";
+      el.innerHTML = loggedOutHtml;
+    }
+  });
+
+  const settingsBox = document.getElementById("settingsAuthBox");
+  if (settingsBox) {
+    settingsBox.style.display = "flex";
+    settingsBox.innerHTML = user ? loggedInHtml : loggedOutHtml;
+  }
+};
+
+getRedirectResult(auth).catch(() => {});
+
+onAuthStateChanged(auth, (user) => {
+  window.currentCloudUser = user || null;
+  window.renderCloudAuthBars();
+
+  if (unsubUserCloud) {
+    unsubUserCloud();
+    unsubUserCloud = null;
+  }
+
+  if (!user) {
+    window.setCloudSyncState("local");
+    return;
+  }
+
+  window.setCloudSyncState("syncing");
+  const userRef = ref(db, "users/" + user.uid);
+  unsubUserCloud = onValue(userRef, (snap) => {
+    const val = snap.val() || {};
+
+    // 1. Monitoring Tasks Sync
+    const monMergeKey = "eeegpt_cloud_merged_mon_" + user.uid;
+    let localMon = [];
+    try { localMon = JSON.parse(localStorage.getItem("eeegpt_monitoring_items_v1") || "[]"); } catch (e) {}
+
+    if (!val.monitoring) {
+      localStorage.setItem(monMergeKey, "1");
+      if (localMon.length > 0) window.pushCloudMonitoring(localMon);
+    } else {
+      const cloudMon = toArray(val.monitoring.items);
+      if (!localStorage.getItem(monMergeKey) && localMon.length > 0) {
+        const merged = mergeById(cloudMon, localMon);
+        localStorage.setItem(monMergeKey, "1");
+        localStorage.setItem("eeegpt_monitoring_items_v1", JSON.stringify(merged));
+        if (merged.length > cloudMon.length) window.pushCloudMonitoring(merged);
+      } else {
+        localStorage.setItem(monMergeKey, "1");
+        localStorage.setItem("eeegpt_monitoring_items_v1", JSON.stringify(cloudMon));
+      }
+    }
+
+    // 2. Audit Reports Sync
+    const audMergeKey = "eeegpt_cloud_merged_aud_" + user.uid;
+    let localAud = [];
+    try { localAud = JSON.parse(localStorage.getItem("eeegpt_audit_reports_v1") || "[]"); } catch (e) {}
+
+    if (!val.auditReports) {
+      localStorage.setItem(audMergeKey, "1");
+      if (localAud.length > 0) window.pushCloudAuditReports(localAud);
+    } else {
+      const cloudAud = toArray(val.auditReports.items);
+      if (!localStorage.getItem(audMergeKey) && localAud.length > 0) {
+        const mergedAud = mergeById(cloudAud, localAud);
+        localStorage.setItem(audMergeKey, "1");
+        localStorage.setItem("eeegpt_audit_reports_v1", JSON.stringify(mergedAud));
+        if (mergedAud.length > cloudAud.length) window.pushCloudAuditReports(mergedAud);
+      } else {
+        localStorage.setItem(audMergeKey, "1");
+        localStorage.setItem("eeegpt_audit_reports_v1", JSON.stringify(cloudAud));
+      }
+    }
+
+    // 3. Suite Metadata Sync (Schedules, Units, Categories, Settings, Activity Log)
+    if (!val.monitoringSuite) {
+      window.pushCloudSuiteMeta();
+    } else {
+      const ms = val.monitoringSuite;
+      if (Array.isArray(ms.schedules)) localStorage.setItem("eeegpt_mon_schedules_v1", JSON.stringify(ms.schedules));
+      if (Array.isArray(ms.units) && ms.units.length > 0) localStorage.setItem("eeegpt_mon_units_v1", JSON.stringify(ms.units));
+      if (Array.isArray(ms.categories) && ms.categories.length > 0) localStorage.setItem("eeegpt_mon_categories_v1", JSON.stringify(ms.categories));
+      if (ms.settings && typeof ms.settings === "object") localStorage.setItem("eeegpt_mon_settings_v1", JSON.stringify(ms.settings));
+      if (Array.isArray(ms.activityLog)) localStorage.setItem("eeegpt_mon_activity_log_v1", JSON.stringify(ms.activityLog));
+      if (typeof ms.customName === "string" && ms.customName) localStorage.setItem("eeegpt_mon_custom_name_v1", ms.customName);
+    }
+
+    window.setCloudSyncState("synced");
+    if (typeof window.renderAuditReports === "function") window.renderAuditReports();
+    if (typeof window.updateAuditBadges === "function") window.updateAuditBadges(false);
+    if (typeof window.renderMonDashboard === "function") window.renderMonDashboard();
+    if (typeof window.updateMonHomeBadge === "function") window.updateMonHomeBadge();
+  }, (err) => {
+    console.warn("Cloud listener error:", err);
+    window.setCloudSyncState("error", err.message);
+  });
+});
+
+document.addEventListener("DOMContentLoaded", () => {
+  window.renderCloudAuthBars();
+  if (typeof window.updateMonSyncUI === "function") window.updateMonSyncUI();
+});
+</script>
+</head>
+
+<body>
+
+<div class="app">
 
 <!-- =========================================================
      HTML: HOME
@@ -205,6 +515,7 @@
         </svg>
       </span>
     </button>
+</div>
 
   <!-- BOTTOM SKYLINE & TAGLINE -->
   <div class="home-footer-art">
@@ -1611,7 +1922,8 @@
           <option value="high">Heavy Rectifier/Weld (&gt;25%) — 14% Reactor (525V)</option>
         </select>
       </div>
-    </div>
+    </div> 
+  </div>
 
   <!-- 02A. AUTO MODE STAGE CONFIGURATION -->
   <div class="card" id="pfiAutoPanel" style="margin-bottom:12px;">
@@ -3374,7 +3686,6 @@
           </div>
 
           <div>
-             <div>
             <label for="monUnit">Factory Unit</label>
             <select id="monUnit"></select>
           </div>
@@ -3984,7 +4295,7 @@
       <div id="monActLogList" class="mon-actlog-list"></div>
     </div>
   </div>
-  <!-- DESKTOP ADD/EDIT MODAL -->
+ <!-- DESKTOP ADD/EDIT MODAL -->
   <div id="monDtModal" class="mon-dt-modal-backdrop" onclick="if(event.target===this) closeMonDtModal()">
     <div class="mon-dt-modal-box">
       <div class="mon-dt-modal-head">
@@ -3995,336 +4306,9 @@
     </div>
   </div>
 
+</section>
 
 </div><!-- /.app -->
-
-<!-- =========================================================
-     EXTERNAL SCRIPTS
-========================================================= -->
-<script src="./standards-db.js"></script>
-<script src="./sim-lab.js"></script>
-<script src="./ai-chat.js"></script>
-<script src="./electrical-tools.js"></script>
-<script src="./verification-suite.js"></script>
-<script src="./app.js"></script>
-<script src="./monitoring.js"></script>
-
-
-
-
-<!-- =========================================================
-     JAVASCRIPT: FIREBASE
-========================================================= -->
-<script type="module">
-import { initializeApp } from "https://www.gstatic.com/firebasejs/12.3.0/firebase-app.js";
-import { getDatabase, ref, get, set, onValue } from "https://www.gstatic.com/firebasejs/12.3.0/firebase-database.js";
-import {
-  getAuth,
-  GoogleAuthProvider,
-  signInWithPopup,
-  signInWithRedirect,
-  getRedirectResult,
-  signOut,
-  onAuthStateChanged
-} from "https://www.gstatic.com/firebasejs/12.3.0/firebase-auth.js";
-
-const firebaseConfig = {
-  apiKey: "AIzaSyB2eSpoIifYtShwMRvWzRMlX7SN2d5f8PY",
-  authDomain: "innos-eee-world.firebaseapp.com",
-  databaseURL: "https://innos-eee-world-default-rtdb.asia-southeast1.firebasedatabase.app",
-  projectId: "innos-eee-world",
-  storageBucket: "innos-eee-world.firebasestorage.app",
-  messagingSenderId: "386510428321",
-  appId: "1:386510428321:web:8a4ded4c1757b0981df8e0"
-};
-
-const firebaseApp = initializeApp(firebaseConfig);
-const db = getDatabase(firebaseApp);
-const auth = getAuth(firebaseApp);
-const googleProvider = new GoogleAuthProvider();
-googleProvider.setCustomParameters({ prompt: "select_account" });
-
-window.firebaseDB = db;
-window.firebaseRef = ref;
-window.firebaseGet = get;
-window.firebaseSet = set;
-window.firebaseOnValue = onValue;
-window.firebaseAuth = auth;
-window.currentCloudUser = null;
-window.eeegptCloudStatus = { state: "local", lastSyncAt: null, lastError: "" };
-
-let unsubUserCloud = null;
-
-function escAttr(str) {
-  return String(str || "").replace(/[&<>"']/g, m => ({
-    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-  }[m]));
-}
-
-function toArray(val) {
-  if (!val) return [];
-  return Array.isArray(val) ? val : Object.values(val);
-}
-
-function mergeById(cloudList, localList) {
-  const map = new Map();
-  cloudList.forEach(item => { if (item && item.id) map.set(item.id, item); });
-  localList.forEach(item => { if (item && item.id && !map.has(item.id)) map.set(item.id, item); });
-  return Array.from(map.values());
-}
-
-window.setCloudSyncState = function (state, errMsg = "") {
-  window.eeegptCloudStatus = {
-    state,
-    lastSyncAt: state === "synced" ? Date.now() : window.eeegptCloudStatus.lastSyncAt,
-    lastError: errMsg || ""
-  };
-  if (state === "synced") {
-    try { localStorage.setItem("eeegpt_last_cloud_sync_v1", String(window.eeegptCloudStatus.lastSyncAt)); } catch (e) {}
-  }
-  if (typeof window.updateMonSyncUI === "function") window.updateMonSyncUI();
-};
-
-window.pushCloudMonitoring = function (items) {
-  if (typeof window.saveMonAutoBackupSnapshot === "function") window.saveMonAutoBackupSnapshot(false);
-  if (!auth.currentUser) return;
-  window.setCloudSyncState("syncing");
-  set(ref(db, "users/" + auth.currentUser.uid + "/monitoring"), {
-    items: Array.isArray(items) ? items : [],
-    updatedAt: Date.now()
-  })
-    .then(() => window.setCloudSyncState("synced"))
-    .catch(err => {
-      console.warn("Monitoring sync failed:", err);
-      window.setCloudSyncState("error", err.message);
-    });
-};
-
-window.pushCloudAuditReports = function (reports) {
-  if (typeof window.saveMonAutoBackupSnapshot === "function") window.saveMonAutoBackupSnapshot(false);
-  if (!auth.currentUser) return;
-  window.setCloudSyncState("syncing");
-  set(ref(db, "users/" + auth.currentUser.uid + "/auditReports"), {
-    items: Array.isArray(reports) ? reports : [],
-    updatedAt: Date.now()
-  })
-    .then(() => window.setCloudSyncState("synced"))
-    .catch(err => {
-      console.warn("Audit sync failed:", err);
-      window.setCloudSyncState("error", err.message);
-    });
-};
-
-window.pushCloudSuiteMeta = function () {
-  if (typeof window.saveMonAutoBackupSnapshot === "function") window.saveMonAutoBackupSnapshot(false);
-  if (!auth.currentUser) return;
-  try {
-    const payload = {
-      schedules: JSON.parse(localStorage.getItem("eeegpt_mon_schedules_v1") || "[]"),
-      units: JSON.parse(localStorage.getItem("eeegpt_mon_units_v1") || "null"),
-      categories: JSON.parse(localStorage.getItem("eeegpt_mon_categories_v1") || "null"),
-      settings: JSON.parse(localStorage.getItem("eeegpt_mon_settings_v1") || "null"),
-      activityLog: JSON.parse(localStorage.getItem("eeegpt_mon_activity_log_v1") || "[]").slice(0, 250),
-      customName: localStorage.getItem("eeegpt_mon_custom_name_v1") || "",
-      updatedAt: Date.now()
-    };
-    window.setCloudSyncState("syncing");
-    set(ref(db, "users/" + auth.currentUser.uid + "/monitoringSuite"), payload)
-      .then(() => window.setCloudSyncState("synced"))
-      .catch(err => {
-        console.warn("Suite sync failed:", err);
-        window.setCloudSyncState("error", err.message);
-      });
-  } catch (e) {}
-};
-
-window.forceCloudSyncNow = async function () {
-  if (!auth.currentUser) {
-    window.eeegptGoogleLogin();
-    return;
-  }
-  window.setCloudSyncState("syncing");
-  try {
-    const tasks = JSON.parse(localStorage.getItem("eeegpt_monitoring_items_v1") || "[]");
-    const audits = JSON.parse(localStorage.getItem("eeegpt_audit_reports_v1") || "[]");
-    await set(ref(db, "users/" + auth.currentUser.uid + "/monitoring"), { items: tasks, updatedAt: Date.now() });
-    await set(ref(db, "users/" + auth.currentUser.uid + "/auditReports"), { items: audits, updatedAt: Date.now() });
-    window.pushCloudSuiteMeta();
-    window.setCloudSyncState("synced");
-  } catch (err) {
-    window.setCloudSyncState("error", err.message);
-    alert("Cloud sync failed: " + err.message);
-  }
-};
-
-window.eeegptGoogleLogin = async function () {
-  try {
-    await signInWithPopup(auth, googleProvider);
-  } catch (err) {
-    if (err.code === "auth/popup-blocked" || err.code === "auth/operation-not-supported-in-this-environment") {
-      try {
-        await signInWithRedirect(auth, googleProvider);
-      } catch (reErr) {
-        alert("Google Login error: " + reErr.message);
-      }
-    } else if (err.code !== "auth/popup-closed-by-user") {
-      alert("Google Login failed: " + err.message);
-    }
-  }
-};
-
-window.eeegptGoogleLogout = async function () {
-  if (!confirm("Sign out from Google Sync?")) return;
-  if (unsubUserCloud) {
-    unsubUserCloud();
-    unsubUserCloud = null;
-  }
-  await signOut(auth);
-};
-
-window.renderCloudAuthBars = function () {
-  const user = window.currentCloudUser;
-  const googleSvg = `<svg width="16" height="16" viewBox="0 0 24 24"><path fill="#EA4335" d="M12 5c1.6 0 3 .6 4.1 1.6l3.1-3.1C17.3 1.7 14.8 1 12 1 7.4 1 3.5 3.6 1.6 7.4l3.7 2.8C6.2 7.2 8.9 5 12 5z"/><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5c-.3 1.5-1.1 2.8-2.4 3.6l3.7 2.9c2.2-2 3.7-5 3.7-8.7z"/><path fill="#FBBC05" d="M5.3 14.8c-.2-.7-.4-1.5-.4-2.3s.2-1.6.4-2.3L1.6 7.4C.6 9.3 0 11.1 0 12.5s.6 3.2 1.6 5.1l3.7-2.8z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-3l-3.7-2.9c-1.1.7-2.5 1.2-4.3 1.2-3.1 0-5.8-2.1-6.7-5l-3.7 2.8C3.5 21.4 7.4 24 12 24z"/></svg>`;
-
-  const loggedInHtml = user
-    ? `<div class="cloud-auth-info">
-        ${user.photoURL ? `<img src="${escAttr(user.photoURL)}" class="cloud-auth-avatar" alt="User">` : `<span class="cloud-auth-dot"></span>`}
-        <div class="cloud-auth-text">
-          <strong>${escAttr(user.displayName || "Google Account")}</strong>
-          <small>${escAttr(user.email || "")} • <span style="color:#059669; font-weight:700;">● Live Sync</span></small>
-        </div>
-      </div>
-      <button type="button" class="cloud-logout-btn" onclick="eeegptGoogleLogout()">Sign Out</button>`
-    : "";
-
-  const loggedOutHtml = `<div class="cloud-auth-info">
-      <span class="cloud-auth-icon">☁️</span>
-      <div class="cloud-auth-text">
-        <strong>Sync Phone &amp; PC</strong>
-        <small>Sign in with Gmail for live auto-sync</small>
-      </div>
-    </div>
-    <button type="button" class="cloud-login-btn" onclick="eeegptGoogleLogin()">${googleSvg}<span>Sign in</span></button>`;
-
-  ["monAuthBar", "auditAuthBar"].forEach(id => {
-    const el = document.getElementById(id);
-    if (!el) return;
-    if (user) {
-      el.style.display = "none";
-      el.innerHTML = "";
-    } else {
-      el.style.display = "flex";
-      el.innerHTML = loggedOutHtml;
-    }
-  });
-
-  const settingsBox = document.getElementById("settingsAuthBox");
-  if (settingsBox) {
-    settingsBox.style.display = "flex";
-    settingsBox.innerHTML = user ? loggedInHtml : loggedOutHtml;
-  }
-};
-
-getRedirectResult(auth).catch(() => {});
-
-onAuthStateChanged(auth, (user) => {
-  window.currentCloudUser = user || null;
-  window.renderCloudAuthBars();
-
-  if (unsubUserCloud) {
-    unsubUserCloud();
-    unsubUserCloud = null;
-  }
-
-  if (!user) {
-    window.setCloudSyncState("local");
-    return;
-  }
-
-  window.setCloudSyncState("syncing");
-  const userRef = ref(db, "users/" + user.uid);
-  unsubUserCloud = onValue(userRef, (snap) => {
-    const val = snap.val() || {};
-
-    // 1. Monitoring Tasks Sync
-    const monMergeKey = "eeegpt_cloud_merged_mon_" + user.uid;
-    let localMon = [];
-    try { localMon = JSON.parse(localStorage.getItem("eeegpt_monitoring_items_v1") || "[]"); } catch (e) {}
-
-    if (!val.monitoring) {
-      localStorage.setItem(monMergeKey, "1");
-      if (localMon.length > 0) window.pushCloudMonitoring(localMon);
-    } else {
-      const cloudMon = toArray(val.monitoring.items);
-      if (!localStorage.getItem(monMergeKey) && localMon.length > 0) {
-        const merged = mergeById(cloudMon, localMon);
-        localStorage.setItem(monMergeKey, "1");
-        localStorage.setItem("eeegpt_monitoring_items_v1", JSON.stringify(merged));
-        if (merged.length > cloudMon.length) window.pushCloudMonitoring(merged);
-      } else {
-        localStorage.setItem(monMergeKey, "1");
-        localStorage.setItem("eeegpt_monitoring_items_v1", JSON.stringify(cloudMon));
-      }
-    }
-
-    // 2. Audit Reports Sync
-    const audMergeKey = "eeegpt_cloud_merged_aud_" + user.uid;
-    let localAud = [];
-    try { localAud = JSON.parse(localStorage.getItem("eeegpt_audit_reports_v1") || "[]"); } catch (e) {}
-
-    if (!val.auditReports) {
-      localStorage.setItem(audMergeKey, "1");
-      if (localAud.length > 0) window.pushCloudAuditReports(localAud);
-    } else {
-      const cloudAud = toArray(val.auditReports.items);
-      if (!localStorage.getItem(audMergeKey) && localAud.length > 0) {
-        const mergedAud = mergeById(cloudAud, localAud);
-        localStorage.setItem(audMergeKey, "1");
-        localStorage.setItem("eeegpt_audit_reports_v1", JSON.stringify(mergedAud));
-        if (mergedAud.length > cloudAud.length) window.pushCloudAuditReports(mergedAud);
-      } else {
-        localStorage.setItem(audMergeKey, "1");
-        localStorage.setItem("eeegpt_audit_reports_v1", JSON.stringify(cloudAud));
-      }
-    }
-
-    // 3. Suite Metadata Sync (Schedules, Units, Categories, Settings, Activity Log)
-    if (!val.monitoringSuite) {
-      window.pushCloudSuiteMeta();
-    } else {
-      const ms = val.monitoringSuite;
-      if (Array.isArray(ms.schedules)) localStorage.setItem("eeegpt_mon_schedules_v1", JSON.stringify(ms.schedules));
-      if (Array.isArray(ms.units) && ms.units.length > 0) localStorage.setItem("eeegpt_mon_units_v1", JSON.stringify(ms.units));
-      if (Array.isArray(ms.categories) && ms.categories.length > 0) localStorage.setItem("eeegpt_mon_categories_v1", JSON.stringify(ms.categories));
-      if (ms.settings && typeof ms.settings === "object") localStorage.setItem("eeegpt_mon_settings_v1", JSON.stringify(ms.settings));
-      if (Array.isArray(ms.activityLog)) localStorage.setItem("eeegpt_mon_activity_log_v1", JSON.stringify(ms.activityLog));
-      if (typeof ms.customName === "string" && ms.customName) localStorage.setItem("eeegpt_mon_custom_name_v1", ms.customName);
-    }
-
-    window.setCloudSyncState("synced");
-    if (typeof window.renderAuditReports === "function") window.renderAuditReports();
-    if (typeof window.updateAuditBadges === "function") window.updateAuditBadges(false);
-    if (typeof window.renderMonDashboard === "function") window.renderMonDashboard();
-    if (typeof window.updateMonHomeBadge === "function") window.updateMonHomeBadge();
-  }, (err) => {
-    console.warn("Cloud listener error:", err);
-    window.setCloudSyncState("error", err.message);
-  });
-});
-
-document.addEventListener("DOMContentLoaded", () => {
-  window.renderCloudAuthBars();
-  if (typeof window.updateMonSyncUI === "function") window.updateMonSyncUI();
-});
-</script>
-</head>
-
-<body>
-
-<div class="app">
-
-</body>
-</html>
 
 <!-- Vercel Analytics (Only loads on live server, not localhost) -->
 <script>
@@ -4337,6 +4321,9 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 </script>
 
+<!-- =========================================================
+     EXTERNAL SCRIPTS (শুধু একবারই লোড হবে)
+========================================================= -->
 <script defer src="./standards-db.js"></script>
 <script defer src="./sim-lab.js"></script>
 <script defer src="./ai-chat.js"></script>
@@ -4344,3 +4331,6 @@ document.addEventListener("DOMContentLoaded", () => {
 <script defer src="./verification-suite.js"></script>
 <script defer src="./app.js"></script>
 <script defer src="./monitoring.js"></script>
+
+</body>
+</html>

@@ -1,3 +1,4 @@
+
 /* =========================================================
    EEEGPT MAIN APPLICATION LOGIC (app.js - Part 1/2)
 ========================================================= */
@@ -82,6 +83,7 @@ function hideAllPages() {
     if (el) el.classList.remove('on');
   });
 }
+
 
 function home() {
   hideAllPages();
