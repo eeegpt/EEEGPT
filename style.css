@@ -3261,9 +3261,9 @@ select.unit option {
 
 .mon-pill {
   display: inline-block;
-  padding: 3px 8px;
+  padding: 3px 9px;
   border-radius: 99px;
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 700;
   white-space: nowrap;
 }
@@ -3272,7 +3272,7 @@ select.unit option {
 .mon-pill.pending { background: #fef2f2; color: #b91c1c; }
 .mon-pill.done    { background: #e2e8f0; color: #334155; }
 
-.mon-prio { font-size: 11px; font-weight: 700; }
+.mon-prio { font-size: 12.5px; font-weight: 700; }
 .mon-prio.urgent { color: #dc2626; }
 .mon-prio.high   { color: #d97706; }
 .mon-prio.normal { color: #059669; }
@@ -3288,8 +3288,8 @@ select.unit option {
   border: 1px solid #cbd5e1;
   background: #ffffff;
   border-radius: 6px;
-  padding: 4px 6px;
-  font-size: 11px;
+  padding: 4px 7px;
+  font-size: 12.5px;
   cursor: pointer;
 }
 .mon-form-toggle {
@@ -3549,9 +3549,9 @@ select.unit option {
   background: #fef2f2;
   color: #dc2626;
   border: 1px solid #fecaca;
-  padding: 2px 6px;
+  padding: 2px 7px;
   border-radius: 99px;
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 800;
 }
 
@@ -3560,22 +3560,22 @@ select.unit option {
   background: #fefce8;
   color: #a16207;
   border: 1px solid #fde047;
-  padding: 2px 6px;
+  padding: 2px 7px;
   border-radius: 99px;
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 800;
 }
 
 .mon-day-green {
   color: #059669;
   font-weight: 800;
-  font-size: 11px;
+  font-size: 12.5px;
 }
 
 .mon-day-done {
   color: var(--m);
   font-weight: 700;
-  font-size: 11px;
+  font-size: 12.5px;
 }
 
 @media screen {
@@ -4188,7 +4188,7 @@ select.unit option {
 }
 
 .mon-dt-card-title {
-  font-size: 14px;
+  font-size: 15.5px;
   font-weight: 800;
   color: #0f172a;
   display: flex;
@@ -4199,19 +4199,19 @@ select.unit option {
 .mon-dt-count-pill {
   background: #eff6ff;
   color: #1d4ed8;
-  font-size: 11px;
+  font-size: 12.5px;
   font-weight: 800;
-  padding: 2px 8px;
+  padding: 2px 9px;
   border-radius: 99px;
 }
 
 .mon-dt-pill-tag {
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 700;
   color: #475569;
   background: #f1f5f9;
   border: 1px solid #e2e8f0;
-  padding: 2px 8px;
+  padding: 2px 9px;
   border-radius: 8px;
 }
 
@@ -4219,7 +4219,7 @@ select.unit option {
   border: none;
   background: transparent;
   color: #2563eb;
-  font-size: 11.5px;
+  font-size: 13px;
   font-weight: 700;
   cursor: pointer;
 }
@@ -4240,8 +4240,8 @@ select.unit option {
 
 .mon-dt-donut-box {
   position: relative;
-  width: 96px;
-  height: 96px;
+  width: 102px;
+  height: 102px;
   flex-shrink: 0;
 }
 
@@ -4261,14 +4261,14 @@ select.unit option {
 }
 
 .mon-dt-donut-center strong {
-  font-size: 18px;
+  font-size: 20px;
   font-weight: 800;
   color: #0f172a;
   line-height: 1.1;
 }
 
 .mon-dt-donut-center span {
-  font-size: 9px;
+  font-size: 10.5px;
   color: #64748b;
   font-weight: 600;
 }
@@ -4276,7 +4276,7 @@ select.unit option {
 .mon-dt-legend {
   display: grid;
   gap: 6px;
-  min-width: 90px;
+  min-width: 105px;
 }
 
 .mon-dt-leg-row {
@@ -4284,7 +4284,7 @@ select.unit option {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  font-size: 11.5px;
+  font-size: 13px;
   color: #334155;
 }
 
@@ -4316,21 +4316,21 @@ select.unit option {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 700;
   color: #334155;
   margin-bottom: 2px;
 }
 
 .mon-dt-trend-leg {
-  font-size: 10px;
+  font-size: 11.5px;
   color: #64748b;
   font-weight: 600;
 }
 
 .mon-dt-trend-svg {
   width: 100%;
-  height: 102px;
+  height: 105px;
   display: block;
 }
 
@@ -4344,22 +4344,22 @@ select.unit option {
 
 .mon-dt-toolbar input,
 .mon-dt-toolbar select {
-  height: 30px;
+  height: 32px;
   width: auto;
-  font-size: 11px;
-  padding: 0 7px;
+  font-size: 12.5px;
+  padding: 0 8px;
   border-radius: 7px;
 }
 
 .mon-dt-toolbar input {
-  width: 110px;
+  width: 118px;
 }
 
 .mon-dt-btn {
-  height: 30px;
-  padding: 0 9px;
+  height: 32px;
+  padding: 0 10px;
   border-radius: 7px;
-  font-size: 11px;
+  font-size: 12.5px;
   font-weight: 700;
   cursor: pointer;
   border: 1px solid transparent;
@@ -4379,7 +4379,7 @@ select.unit option {
 .mon-dt-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 11.5px;
+  font-size: 13px;
   text-align: center;
 }
 
@@ -4387,13 +4387,13 @@ select.unit option {
   background: #f8fafc;
   color: #334155;
   font-weight: 800;
-  padding: 8px 6px;
+  padding: 9px 7px;
   border-bottom: 1px solid #e2e8f0;
   white-space: nowrap;
 }
 
 .mon-dt-table td {
-  padding: 7px 6px;
+  padding: 8px 7px;
   border-bottom: 1px solid #f1f5f9;
   color: #0f172a;
   vertical-align: middle;
@@ -4403,16 +4403,16 @@ select.unit option {
 .mon-dt-table tr.row-yellow { background: #fefce8; }
 
 .mon-dt-subtxt {
-  font-size: 10.5px;
+  font-size: 12px;
   color: #64748b;
   margin-top: 2px;
 }
 
 .mon-dt-badge {
   display: inline-block;
-  padding: 2px 8px;
+  padding: 2px 9px;
   border-radius: 99px;
-  font-size: 10px;
+  font-size: 11.5px;
   font-weight: 800;
   white-space: nowrap;
 }
@@ -4421,9 +4421,9 @@ select.unit option {
 .mon-dt-badge.expired { background: #fee2e2; color: #b91c1c; }
 
 .mon-dt-prio-pill {
-  padding: 2px 7px;
+  padding: 2px 8px;
   border-radius: 6px;
-  font-size: 10px;
+  font-size: 11.5px;
   font-weight: 700;
   white-space: nowrap;
 }
@@ -4437,13 +4437,13 @@ select.unit option {
   align-items: center;
   justify-content: space-between;
   margin-bottom: 5px;
-  font-size: 12px;
+  font-size: 13.5px;
   color: #0f172a;
 }
 
 .mon-dt-cal-nav button {
-  width: 24px;
-  height: 24px;
+  width: 26px;
+  height: 26px;
   border: 1px solid #e2e8f0;
   background: #f8fafc;
   border-radius: 6px;
@@ -4460,7 +4460,7 @@ select.unit option {
 }
 
 .mon-dt-cal-weekdays {
-  font-size: 10px;
+  font-size: 11.5px;
   font-weight: 700;
   color: #64748b;
   margin-bottom: 2px;
@@ -4468,11 +4468,11 @@ select.unit option {
 
 .mon-dt-cal-day {
   position: relative;
-  height: 25px;
+  height: 28px;
   border: none;
   background: transparent;
   border-radius: 6px;
-  font-size: 11px;
+  font-size: 12.5px;
   font-weight: 600;
   color: #1e293b;
   cursor: pointer;
@@ -4514,13 +4514,13 @@ select.unit option {
 
 .mon-dt-cal-info {
   margin-top: 6px;
-  padding: 5px 8px;
+  padding: 6px 8px;
   background: #f8fafc;
   border-top: 1px dashed #cbd5e1;
   border-radius: 6px;
-  font-size: 10.5px;
+  font-size: 12px;
   color: #475569;
-  line-height: 1.35;
+  line-height: 1.4;
 }
 
 /* FOOTER */
@@ -4528,7 +4528,7 @@ select.unit option {
   background: #ffffff;
   border-top: 1px solid #e2e8f0;
   padding: 8px 18px;
-  font-size: 11.5px;
+  font-size: 12.5px;
   color: #64748b;
   display: flex;
   justify-content: space-between;
@@ -5020,16 +5020,17 @@ select.unit option {
 ========================================================= */
 .mon-dt-cal-dots i.s { background: #8b5cf6; }
 
-.mon-dt-cal-evlink {
+.mon-att-pill {
   display: inline-block;
-  border: none;
-  border-radius: 5px;
-  padding: 2px 6px;
-  font-size: 10px;
-  font-weight: 700;
-  cursor: pointer;
-  margin: 2px 2px 0 0;
-  text-align: left;
+  margin-left: 5px;
+  padding: 1px 7px;
+  border-radius: 99px;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  color: #1d4ed8;
+  font-size: 11.5px;
+  font-weight: 800;
+  vertical-align: middle;
 }
 
 .mon-adv-cal-backdrop {
@@ -5739,27 +5740,27 @@ select.unit option {
 .mon-task-meta-line {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
-  margin-top: 3px;
+  gap: 5px;
+  margin-top: 4px;
 }
 
 .mon-assign-chip {
   display: inline-block;
-  font-size: 10px;
+  font-size: 11.5px;
   font-weight: 700;
   color: #0369a1;
   background: #e0f2fe;
-  padding: 1px 6px;
+  padding: 1.5px 7px;
   border-radius: 99px;
 }
 
 .mon-cat-mini {
   display: inline-block;
-  font-size: 10px;
+  font-size: 11.5px;
   font-weight: 700;
   color: #475569;
   background: #f1f5f9;
-  padding: 1px 6px;
+  padding: 1.5px 7px;
   border-radius: 99px;
 }
 
@@ -5768,7 +5769,7 @@ select.unit option {
   align-items: center;
   gap: 6px;
   margin-top: 4px;
-  max-width: 170px;
+  max-width: 185px;
 }
 
 .mon-prog-bar {
@@ -5787,10 +5788,10 @@ select.unit option {
 }
 
 .mon-prog-wrap span {
-  font-size: 10px;
+  font-size: 11.5px;
   font-weight: 800;
   color: #475569;
-  min-width: 28px;
+  min-width: 32px;
 }
 
 .mon-task-prog-box {
@@ -6078,17 +6079,17 @@ select.unit option {
 }
 
 .mon-unit-pill-card {
-  flex: 1 0 155px;
-  max-width: 230px;
+  flex: 1 0 175px;
+  max-width: 255px;
   background: #ffffff;
   border: 1.5px solid #e2e8f0;
   border-radius: 12px;
-  padding: 9px 11px;
+  padding: 10px 12px;
   text-align: left;
   cursor: pointer;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 5px;
   transition: border-color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
 }
 
@@ -6111,7 +6112,7 @@ select.unit option {
 }
 
 .mon-unit-pill-top strong {
-  font-size: 12.5px;
+  font-size: 14px;
   color: #0f172a;
   white-space: nowrap;
   overflow: hidden;
@@ -6119,9 +6120,9 @@ select.unit option {
 }
 
 .mon-unit-comp-badge {
-  font-size: 10px;
+  font-size: 11.5px;
   font-weight: 800;
-  padding: 1.5px 6px;
+  padding: 2px 7px;
   border-radius: 99px;
   background: #dcfce7;
   color: #15803d;
@@ -6134,19 +6135,19 @@ select.unit option {
 .mon-unit-pill-stats {
   display: flex;
   justify-content: space-between;
-  font-size: 10.5px;
+  font-size: 12px;
   color: #475569;
   font-weight: 600;
 }
 
 .mon-unit-overview-btn {
   flex: 0 0 auto;
-  padding: 8px 12px;
+  padding: 8px 14px;
   border-radius: 12px;
   border: 1.5px dashed #93c5fd;
   background: #f8fbff;
   color: #1d4ed8;
-  font-size: 11.5px;
+  font-size: 13px;
   font-weight: 800;
   cursor: pointer;
   display: flex;
@@ -6154,7 +6155,7 @@ select.unit option {
   align-items: center;
   justify-content: center;
   gap: 2px;
-  min-width: 96px;
+  min-width: 106px;
 }
 
 @media screen {
@@ -7191,4 +7192,112 @@ select.unit option {
   .pwa-update-toast {
     display: none !important;
   }
+}
+/* =========================================================
+   PER-BOX CUSTOM ZOOM CONTROLS (A- / 100% / A+)
+========================================================= */
+.mon-zoom-pill {
+  display: inline-flex;
+  align-items: center;
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  overflow: hidden;
+  height: 26px;
+  flex-shrink: 0;
+}
+
+.mon-zoom-pill button {
+  border: none;
+  background: transparent;
+  color: #334155;
+  font-size: 11px;
+  font-weight: 800;
+  padding: 0 7px;
+  height: 100%;
+  cursor: pointer;
+  line-height: 1;
+}
+
+.mon-zoom-pill button:hover {
+  background: #e2e8f0;
+  color: #0f172a;
+}
+
+.mon-zoom-pill span {
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #1d4ed8;
+  padding: 0 5px;
+  border-left: 1px solid #e2e8f0;
+  border-right: 1px solid #e2e8f0;
+  cursor: pointer;
+  user-select: none;
+  line-height: 24px;
+  min-width: 38px;
+  text-align: center;
+}
+
+.mon-zoom-pill span:hover {
+  background: #eff6ff;
+}
+
+.mon-dt-zoom-area {
+  overflow-x: auto;
+}
+
+.mon-unit-zoom-box {
+  flex: 0 0 auto;
+  padding: 6px 10px;
+  border-radius: 12px;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+
+.mon-unit-zoom-box small {
+  font-size: 10px;
+  font-weight: 800;
+  color: #64748b;
+}
+
+@media screen {
+  body.dark-mode .mon-zoom-pill,
+  body.dark-mode .mon-unit-zoom-box {
+    background: #0c1214 !important;
+    border-color: #2b3738 !important;
+  }
+  body.dark-mode .mon-zoom-pill button {
+    color: #cbd5e1 !important;
+  }
+  body.dark-mode .mon-zoom-pill button:hover {
+    background: #1e293b !important;
+    color: #ffffff !important;
+  }
+  body.dark-mode .mon-zoom-pill span {
+    color: #4fd18b !important;
+    border-color: #2b3738 !important;
+  }
+  body.dark-mode .mon-unit-zoom-box small {
+    color: #94a3b8 !important;
+  }
+}
+.mon-zoom-pill.mon-dt-top-zoom {
+  height: 34px;
+  border-radius: 10px;
+}
+
+.mon-zoom-pill.mon-dt-top-zoom button {
+  padding: 0 9px;
+  font-size: 12px;
+}
+
+.mon-zoom-pill.mon-dt-top-zoom span {
+  line-height: 32px;
+  font-size: 11.5px;
+  min-width: 42px;
 }

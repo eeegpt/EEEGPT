@@ -314,6 +314,14 @@ function renderMonDtUnitsStrip(allTasks, allAudits) {
       <span>📊</span>
       <span>Compare All</span>
     </button>
+    <div class="mon-unit-zoom-box mon-print-hide" title="Adjust Units Text Zoom">
+      <small>Units Zoom</small>
+      <div class="mon-zoom-pill">
+        <button type="button" onclick="adjustMonBoxZoom('units_strip', -0.05)" title="Zoom Out">A−</button>
+        <span id="monZoomLbl_units_strip" onclick="resetMonBoxZoom('units_strip')" title="Click to Reset 100%">100%</span>
+        <button type="button" onclick="adjustMonBoxZoom('units_strip', 0.05)" title="Zoom In">A+</button>
+      </div>
+    </div>
   `;
 }
 
@@ -1320,8 +1328,8 @@ function renderMonDesktopDashboard(allTasksIn, allAuditsIn, unitTasksIn, unitAud
   renderMonDtAuditTable(audits);
   renderMonDtTasksTable(tasks);
   renderMonDtCalendar(audits, tasks);
+  if (typeof applyMonBoxZooms === 'function') applyMonBoxZooms();
 }
-
 function renderMonDtAuditDonut(auditSum, successPct) {
   const svg = document.getElementById('monDtDonutSvg');
   if (!svg) return;
@@ -1389,7 +1397,7 @@ function renderMonDtTaskOverview(tasks, wipCount, pendingCount, completedCount, 
     const val = Math.round((maxVal / 2) * g);
     const y = getY(val);
     gridHtml += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#e2e8f0" stroke-dasharray="3,3"/>`;
-    gridHtml += `<text x="${padL - 4}" y="${y + 3}" text-anchor="end" font-size="8.5" fill="#64748b">${val}</text>`;
+    gridHtml += `<text x="${padL - 4}" y="${y + 3}" text-anchor="end" font-size="10" fill="#64748b">${val}</text>`;
   }
 
   const pts = buckets.map((b, i) => `${getX(i)},${getY(b.val)}`).join(' ');
@@ -1399,7 +1407,7 @@ function renderMonDtTaskOverview(tasks, wipCount, pendingCount, completedCount, 
   buckets.forEach((b, i) => {
     const x = getX(i), y = getY(b.val);
     dots += `<circle cx="${x}" cy="${y}" r="3" fill="#8b5cf6" stroke="#fff" stroke-width="1.2"/>`;
-    dots += `<text x="${x}" y="${H - 5}" text-anchor="middle" font-size="8.5" fill="#64748b">${b.label}</text>`;
+    dots += `<text x="${x}" y="${H - 5}" text-anchor="middle" font-size="10" fill="#64748b">${b.label}</text>`;
   });
 
   trendSvg.innerHTML = `
@@ -1463,7 +1471,7 @@ function renderMonDtAuditTrend(audits) {
     const val = Math.round((maxVal / 2) * g);
     const y = getY(val);
     gridHtml += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#e2e8f0" stroke-dasharray="3,3"/>`;
-    gridHtml += `<text x="${padL - 4}" y="${y + 3}" text-anchor="end" font-size="8.5" fill="#64748b">${val}</text>`;
+    gridHtml += `<text x="${padL - 4}" y="${y + 3}" text-anchor="end" font-size="10" fill="#64748b">${val}</text>`;
   }
 
   const totPts = points.map((p, i) => `${getX(i)},${getY(p.total)}`).join(' ');
@@ -1475,7 +1483,7 @@ function renderMonDtAuditTrend(audits) {
     const x = getX(i), yt = getY(p.total), yv = getY(p.valid);
     dotsAndLabels += `<circle cx="${x}" cy="${yt}" r="2.8" fill="#2563eb" stroke="#fff" stroke-width="1"/>`;
     dotsAndLabels += `<circle cx="${x}" cy="${yv}" r="2.8" fill="#10b981" stroke="#fff" stroke-width="1"/>`;
-    dotsAndLabels += `<text x="${x}" y="${H - 5}" text-anchor="middle" font-size="8.5" fill="#64748b">${p.label}</text>`;
+    dotsAndLabels += `<text x="${x}" y="${H - 5}" text-anchor="middle" font-size="10" fill="#64748b">${p.label}</text>`;
   });
 
   svg.innerHTML = `
@@ -1643,7 +1651,7 @@ function renderMonDtTasksTable(tasks) {
         <td class="mon-print-hide">
           <div class="mon-row-act">
             <button type="button" onclick="openMonTaskDetail('${item.id}')" title="View Details &amp; Progress">👁️</button>
-            <select onchange="monChangeStatus('${item.id}', this.value)" style="height:28px; width:auto; font-size:11px; padding:0 6px;">
+            <select onchange="monChangeStatus('${item.id}', this.value)" style="height:30px; width:auto; font-size:12.5px; padding:0 6px;">
               <option value="wip" ${item.status === 'wip' ? 'selected' : ''}>WIP</option>
               <option value="pending" ${item.status === 'pending' ? 'selected' : ''}>Pending</option>
               <option value="on_hold" ${item.status === 'on_hold' ? 'selected' : ''}>On Hold</option>
@@ -5286,3 +5294,73 @@ window.addEventListener('load', () => {
     updateMonSyncUI();
   }, 1200);
 });
+/* =========================================================
+   PER-BOX CUSTOM ZOOM ENGINE (SAVED IN LOCALSTORAGE)
+========================================================= */
+const MON_BOX_ZOOM_KEY = 'eeegpt_mon_box_zoom_v1';
+const MON_BOX_ZOOM_KEYS = [
+  'kpi_cards',
+  'units_strip',
+  'audit_overview',
+  'task_overview',
+  'audit_calendar',
+  'audit_table',
+  'task_table'
+];
+
+function getMonBoxZooms() {
+  try {
+    const raw = localStorage.getItem(MON_BOX_ZOOM_KEY);
+    const parsed = raw ? JSON.parse(raw) : {};
+    return (parsed && typeof parsed === 'object') ? parsed : {};
+  } catch (e) {
+    return {};
+  }
+}
+
+function saveMonBoxZooms(map) {
+  localStorage.setItem(MON_BOX_ZOOM_KEY, JSON.stringify(map));
+}
+
+function applyMonBoxZooms() {
+  const zooms = getMonBoxZooms();
+
+  MON_BOX_ZOOM_KEYS.forEach(key => {
+    const val = Math.max(0.7, Math.min(1.6, Number(zooms[key]) || 1));
+    const pctText = `${Math.round(val * 100)}%`;
+
+    const lbl = document.getElementById(`monZoomLbl_${key}`);
+    if (lbl) lbl.textContent = pctText;
+
+    if (key === 'kpi_cards') {
+      document.querySelectorAll('#monDesktopWrap .mon-dt-kpis')
+        .forEach(el => { el.style.zoom = String(val); });
+    } else if (key === 'units_strip') {
+      document.querySelectorAll('#monDtUnitsStrip .mon-unit-pill-card, #monDtUnitsStrip .mon-unit-overview-btn')
+        .forEach(el => { el.style.zoom = String(val); });
+    } else {
+      const target = document.getElementById(`monZoomTarget_${key}`);
+      if (target) target.style.zoom = String(val);
+    }
+  });
+}
+
+function adjustMonBoxZoom(boxKey, delta) {
+  const zooms = getMonBoxZooms();
+  const current = Number(zooms[boxKey]) || 1;
+  const next = Math.round(Math.max(0.7, Math.min(1.6, current + delta)) * 100) / 100;
+  zooms[boxKey] = next;
+  saveMonBoxZooms(zooms);
+  applyMonBoxZooms();
+}
+
+function resetMonBoxZoom(boxKey) {
+  const zooms = getMonBoxZooms();
+  delete zooms[boxKey];
+  saveMonBoxZooms(zooms);
+  applyMonBoxZooms();
+}
+
+window.adjustMonBoxZoom = adjustMonBoxZoom;
+window.resetMonBoxZoom = resetMonBoxZoom;
+window.applyMonBoxZooms = applyMonBoxZooms;

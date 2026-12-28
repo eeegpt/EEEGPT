@@ -3851,6 +3851,11 @@ document.addEventListener("DOMContentLoaded", () => {
               <select id="monDtUnitSelect" onchange="setMonActiveUnit(this.value)" title="Filter by Factory Unit"></select>
               <button type="button" class="mon-dt-unit-mgr-btn" onclick="openMonUnitsManager()" title="Manage Units">⚙️</button>
             </div>
+            <div class="mon-zoom-pill mon-dt-top-zoom mon-print-hide" title="Zoom Audit &amp; Task Cards">
+              <button type="button" onclick="adjustMonBoxZoom('kpi_cards', -0.05)" title="Zoom Out Audit &amp; Task">A−</button>
+              <span id="monZoomLbl_kpi_cards" onclick="resetMonBoxZoom('kpi_cards')" title="Click to Reset 100%">100%</span>
+              <button type="button" onclick="adjustMonBoxZoom('kpi_cards', 0.05)" title="Zoom In Audit &amp; Task">A+</button>
+            </div>
             <button type="button" id="monDtNotifBtn" class="mon-notif-bell-btn mon-print-hide" onclick="event.stopPropagation(); toggleMonNotifPanel();" title="Notification Center">
               <span>🔔</span>
               <span id="monDtNotifBadge" class="mon-notif-badge" style="display:none;">0</span>
@@ -3963,10 +3968,17 @@ document.addEventListener("DOMContentLoaded", () => {
             <div class="mon-dt-card">
               <div class="mon-dt-card-head">
                 <div class="mon-dt-card-title">📊 Audit Overview</div>
-                <span class="mon-dt-pill-tag">Compliance</span>
+                <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                  <div class="mon-zoom-pill mon-print-hide">
+                    <button type="button" onclick="adjustMonBoxZoom('audit_overview', -0.05)" title="Zoom Out">A−</button>
+                    <span id="monZoomLbl_audit_overview" onclick="resetMonBoxZoom('audit_overview')" title="Click to Reset 100%">100%</span>
+                    <button type="button" onclick="adjustMonBoxZoom('audit_overview', 0.05)" title="Zoom In">A+</button>
+                  </div>
+                  <span class="mon-dt-pill-tag">Compliance</span>
+                </div>
               </div>
 
-              <div class="mon-dt-overview-body">
+              <div id="monZoomTarget_audit_overview" class="mon-dt-overview-body mon-dt-zoom-area">
                 <div class="mon-dt-donut-wrap">
                   <div class="mon-dt-donut-box">
                     <svg id="monDtDonutSvg" viewBox="0 0 120 120" class="mon-dt-donut-svg"></svg>
@@ -3996,10 +4008,17 @@ document.addEventListener("DOMContentLoaded", () => {
             <div class="mon-dt-card">
               <div class="mon-dt-card-head">
                 <div class="mon-dt-card-title">📈 Task Overview</div>
-                <span class="mon-dt-pill-tag" id="monDtTaskDoneTag">0 Done</span>
+                <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                  <div class="mon-zoom-pill mon-print-hide">
+                    <button type="button" onclick="adjustMonBoxZoom('task_overview', -0.05)" title="Zoom Out">A−</button>
+                    <span id="monZoomLbl_task_overview" onclick="resetMonBoxZoom('task_overview')" title="Click to Reset 100%">100%</span>
+                    <button type="button" onclick="adjustMonBoxZoom('task_overview', 0.05)" title="Zoom In">A+</button>
+                  </div>
+                  <span class="mon-dt-pill-tag" id="monDtTaskDoneTag">0 Done</span>
+                </div>
               </div>
 
-              <div class="mon-dt-overview-body">
+              <div id="monZoomTarget_task_overview" class="mon-dt-overview-body mon-dt-zoom-area">
                 <div class="mon-dt-donut-wrap">
                   <div class="mon-dt-donut-box">
                     <svg id="monDtTaskDonutSvg" viewBox="0 0 120 120" class="mon-dt-donut-svg"></svg>
@@ -4029,21 +4048,28 @@ document.addEventListener("DOMContentLoaded", () => {
             <div class="mon-dt-card">
               <div class="mon-dt-card-head" style="margin-bottom:6px;">
                 <div class="mon-dt-card-title">📅 Audit Calendar</div>
-                <div style="display:flex; align-items:center; gap:8px;">
+                <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                  <div class="mon-zoom-pill mon-print-hide">
+                    <button type="button" onclick="adjustMonBoxZoom('audit_calendar', -0.05)" title="Zoom Out">A−</button>
+                    <span id="monZoomLbl_audit_calendar" onclick="resetMonBoxZoom('audit_calendar')" title="Click to Reset 100%">100%</span>
+                    <button type="button" onclick="adjustMonBoxZoom('audit_calendar', 0.05)" title="Zoom In">A+</button>
+                  </div>
                   <button type="button" class="mon-dt-link-btn" onclick="monDtCalGoToday()">Today</button>
                   <button type="button" class="mon-dt-link-btn" onclick="openMonAdvCalendar('month')" title="Open Advanced Calendar">⤢ Full</button>
                 </div>
               </div>
-              <div class="mon-dt-cal-nav">
-                <button type="button" onclick="monDtCalShift(-1)">‹</button>
-                <strong id="monDtCalTitle">December 2026</strong>
-                <button type="button" onclick="monDtCalShift(1)">›</button>
+              <div id="monZoomTarget_audit_calendar" class="mon-dt-zoom-area">
+                <div class="mon-dt-cal-nav">
+                  <button type="button" onclick="monDtCalShift(-1)">‹</button>
+                  <strong id="monDtCalTitle">December 2026</strong>
+                  <button type="button" onclick="monDtCalShift(1)">›</button>
+                </div>
+                <div class="mon-dt-cal-weekdays">
+                  <span>Su</span><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span>
+                </div>
+                <div id="monDtCalGrid" class="mon-dt-cal-grid"></div>
+                <div id="monDtCalInfo" class="mon-dt-cal-info">No deadline</div>
               </div>
-              <div class="mon-dt-cal-weekdays">
-                <span>Su</span><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span>
-              </div>
-              <div id="monDtCalGrid" class="mon-dt-cal-grid"></div>
-              <div id="monDtCalInfo" class="mon-dt-cal-info">No deadline</div>
             </div>
           </div>
 
@@ -4055,6 +4081,11 @@ document.addEventListener("DOMContentLoaded", () => {
               <div class="mon-dt-card-head wrap">
                 <div class="mon-dt-card-title">📑 Audit Reports / Testing <span id="monDtAuditCountBadge" class="mon-dt-count-pill">0</span></div>
                 <div class="mon-dt-toolbar mon-print-hide">
+                  <div class="mon-zoom-pill">
+                    <button type="button" onclick="adjustMonBoxZoom('audit_table', -0.05)" title="Zoom Out">A−</button>
+                    <span id="monZoomLbl_audit_table" onclick="resetMonBoxZoom('audit_table')" title="Click to Reset 100%">100%</span>
+                    <button type="button" onclick="adjustMonBoxZoom('audit_table', 0.05)" title="Zoom In">A+</button>
+                  </div>
                   <input id="monDtAuditSearch" type="text" placeholder="Search..." oninput="renderMonDesktopDashboard()">
                   <select id="monDtAuditFilter" onchange="renderMonDesktopDashboard()">
                     <option value="all">All</option>
@@ -4069,7 +4100,7 @@ document.addEventListener("DOMContentLoaded", () => {
               </div>
 
               <div class="mon-dt-table-wrap">
-                <table class="mon-dt-table">
+                <table id="monZoomTarget_audit_table" class="mon-dt-table">
                   <thead>
                     <tr>
                       <th>Sl. No.</th>
@@ -4093,8 +4124,13 @@ document.addEventListener("DOMContentLoaded", () => {
               <div class="mon-dt-card-head wrap">
                 <div class="mon-dt-card-title">📌 Task &amp; Work Tracker <span id="monDtTasksCountBadge" class="mon-dt-count-pill">0</span></div>
                 <div class="mon-dt-toolbar mon-print-hide">
+                  <div class="mon-zoom-pill">
+                    <button type="button" onclick="adjustMonBoxZoom('task_table', -0.05)" title="Zoom Out">A−</button>
+                    <span id="monZoomLbl_task_table" onclick="resetMonBoxZoom('task_table')" title="Click to Reset 100%">100%</span>
+                    <button type="button" onclick="adjustMonBoxZoom('task_table', 0.05)" title="Zoom In">A+</button>
+                  </div>
                   <input id="monDtTaskSearch" type="text" placeholder="Search..." oninput="renderMonDesktopDashboard()">
-                 <select id="monDtTaskFilter" onchange="setMonFilter(this.value)">
+                  <select id="monDtTaskFilter" onchange="setMonFilter(this.value)">
                     <option value="all_tasks">WIP + Pending + Hold</option>
                     <option value="wip">Work in Progress</option>
                     <option value="pending">Pending Tasks</option>
@@ -4110,7 +4146,7 @@ document.addEventListener("DOMContentLoaded", () => {
               </div>
 
               <div class="mon-dt-table-wrap">
-                <table class="mon-dt-table">
+                <table id="monZoomTarget_task_table" class="mon-dt-table">
                   <thead>
                     <tr>
                       <th>Sl. No.</th>
