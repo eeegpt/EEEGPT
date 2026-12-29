@@ -5542,7 +5542,7 @@ function exportPlcGuidePdf() {
     </div>
 
     <div class="plcg-print-foot">
-      <span>EEEGPT Engineering Suite • Hrridoy Hassen Inno (inno.eee@hotmail.com)</span>
+      <span>PLC Lab Sponsored by: Pacific Engineering & Automation</span>
       <span>Learn • Program • Simulate • Troubleshoot</span>
     </div>
   `;
