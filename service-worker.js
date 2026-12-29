@@ -1,7 +1,7 @@
 /* =========================================================
    EEEGPT – NON-BLOCKING CACHE-FIRST SERVICE WORKER
 ========================================================= */
-const CACHE_NAME = 'EEEGPT-cache-v30';
+const CACHE_NAME = 'EEEGPT-cache-v31';
 
 const FILES_TO_CACHE = [
   './',
@@ -13,6 +13,7 @@ const FILES_TO_CACHE = [
   './monitoring.js',
   './standards-db.js',
   './sim-lab.js',
+  './plc-lab.js',
   './ai-chat.js',
   './manifest.json',
   './assets/icon.webp',
@@ -65,6 +66,7 @@ self.addEventListener('activate', event => {
 self.addEventListener('fetch', event => {
   const request = event.request;
   if (request.method !== 'GET') return;
+  if (self.location.hostname === 'localhost' || self.location.hostname === '127.0.0.1') return;
 
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;

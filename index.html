@@ -67,7 +67,16 @@
 <meta name="theme-color" content="#06449e">
 <link rel="stylesheet" href="./style.css">
 
-
+<script>
+  window.__deferredInstallPrompt = null;
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault();
+    window.__deferredInstallPrompt = e;
+    if (typeof window.updateInstallButtonUI === 'function') {
+      window.updateInstallButtonUI();
+    }
+  });
+</script>
 <!-- =========================================================
      JAVASCRIPT: FIREBASE
 ========================================================= -->
@@ -3275,6 +3284,14 @@ document.addEventListener("DOMContentLoaded", () => {
   <div class="card">
     <div class="label">AUTOMATION TOOLS</div>
 
+    <button type="button" class="tool" onclick="showPlcLab()">
+      <span class="tool-icon">🏭</span>
+      <span>
+        <b>Virtual PLC Lab (Learning &amp; Simulator)</b>
+        <small>Ladder • Timer/Counter • HMI • Mobile &amp; Desktop IDE</small>
+      </span>
+    </button>
+
     <button type="button" class="tool" onclick="showSimulationLab()">
       <span class="tool-icon">🎛️</span>
       <span>
@@ -3475,6 +3492,285 @@ document.addEventListener("DOMContentLoaded", () => {
 </section>
 
 
+<!-- =========================================================
+     HTML: EEEGPT VIRTUAL PLC LAB (STAGE 05 + CLEAN MULTI-PAGE PDF)
+========================================================= -->
+<section class="page" id="plcLabPage">
+  <div class="print-watermark" style="display:none;">
+    <img src="assets/android-icon.webp" alt="EEEGPT Watermark">
+  </div>
+
+  <!-- TOP HEADER BAR -->
+  <header class="plc-topbar plc-print-hide">
+    <div class="plc-top-left">
+      <button type="button" class="plc-back-btn" onclick="backFromPlcLab()">‹ Back</button>
+      <div class="plc-title-wrap" onclick="renamePlcProject()" style="cursor:pointer;" title="Tap to Rename Project">
+        <strong id="plcProjTitle">Motor_StartStop_Timer</strong>
+        <small>EEEGPT Virtual PLC Lab ✏️</small>
+      </div>
+    </div>
+
+    <div class="plc-top-actions">
+      <button type="button" class="plc-act-btn plc-dt-only" onclick="togglePlcDock('left')" title="Project Explorer">
+        <span>📁</span><small>Explorer</small>
+      </button>
+      <button type="button" class="plc-act-btn plc-dt-only" onclick="togglePlcDock('right')" title="Instruction Toolbox">
+        <span>🧰</span><small>Toolbox</small>
+      </button>
+      <button type="button" class="plc-act-btn" onclick="undoPlc()" title="Undo">
+        <span>↶</span><small>Undo</small>
+      </button>
+      <button type="button" class="plc-act-btn" onclick="redoPlc()" title="Redo">
+        <span>↷</span><small>Redo</small>
+      </button>
+      <button type="button" class="plc-act-btn" id="plcRunBtn" onclick="togglePlcRun()">
+        <span>▶️</span><small>RUN</small>
+      </button>
+      <button type="button" class="plc-act-btn" id="plcStepBtn" onclick="stepPlcScan()" title="Step-by-Step Scan">
+        <span>⏭️</span><small>Step</small>
+      </button>
+      <button type="button" class="plc-act-btn" id="plcUiSwitchBtn" onclick="togglePlcUiMode()">
+        <span>🖥️</span><small>Desktop</small>
+      </button>
+      <button type="button" class="plc-act-btn" onclick="exportPlcPdf()" title="Export A4 PDF">
+        <span>📄</span><small>PDF</small>
+      </button>
+      <div style="position:relative;">
+        <button type="button" class="plc-act-btn" onclick="togglePlcMenu()" title="Project Menu">
+          <span>⋮</span><small>Menu</small>
+        </button>
+        <div id="plcOverflowMenu" class="plc-overflow-menu hidden">
+          <button type="button" onclick="loadPlcPreset('blank')">📄 New Blank Project</button>
+          <button type="button" onclick="loadPlcPreset('dol')">⚡ Preset: DOL + Timer</button>
+          <button type="button" onclick="loadPlcPreset('rev')">🔄 Preset: Fwd / Rev</button>
+          <button type="button" onclick="loadPlcPreset('tank')">💧 Preset: Water Tank</button>
+          <button type="button" onclick="loadPlcPreset('batch')">🔢 Preset: Counter + Math</button>
+          <button type="button" onclick="loadPlcPreset('analog')">🌡️ Preset: Analog + I/O Lab</button>
+          <button type="button" onclick="savePlcToLocal()">💾 Save Project</button>
+          <button type="button" onclick="loadPlcFromLocal()">📂 Open Saved</button>
+          <button type="button" onclick="exportPlcJson()">📤 Export JSON</button>
+          <button type="button" onclick="importPlcJson()">📥 Import JSON</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- STATUS BAR -->
+  <div id="plcStatusBar" class="plc-status-bar is-stop plc-print-hide">
+    <span>● EDIT / STOP MODE • Stage 08 Ready</span>
+    <span>Zoom (+ / -) or Pinch • Multi-Page PDF</span>
+  </div>
+
+  <!-- MOBILE LANGUAGE BAR (LD / FBD / ST / SFC / PROJECTS) -->
+  <div class="plc-mob-lang-bar plc-mob-only plc-print-hide">
+    <button type="button" class="plc-lang-tab active" data-lang="ladder" onclick="setPlcDesktopLang('ladder')">LD</button>
+    <button type="button" class="plc-lang-tab" data-lang="fbd" onclick="setPlcDesktopLang('fbd')">FBD</button>
+    <button type="button" class="plc-lang-tab" data-lang="st" onclick="setPlcDesktopLang('st')">ST</button>
+    <button type="button" class="plc-lang-tab" data-lang="sfc" onclick="setPlcDesktopLang('sfc')">SFC</button>
+    <button type="button" class="plc-lang-tab" data-lang="projects" onclick="setPlcDesktopLang('projects')">🏭 Proj</button>
+    <button type="button" class="plc-lang-tab" data-lang="vfd" onclick="setPlcDesktopLang('vfd')">⚡ VFD</button>
+    <button type="button" class="plc-lang-tab" data-lang="ai" onclick="setPlcDesktopLang('ai')">🤖 AI</button>
+  </div>
+
+  <!-- DESKTOP LANGUAGE & RUNG TOOLBAR -->
+  <div class="plc-lang-bar plc-dt-only plc-print-hide">
+    <button type="button" class="plc-lang-tab active" data-lang="ladder" onclick="setPlcDesktopLang('ladder')">Ladder (LD)</button>
+    <button type="button" class="plc-lang-tab" data-lang="iolab" onclick="setPlcDesktopLang('iolab')">🔌 I/O Lab</button>
+    <button type="button" class="plc-lang-tab" data-lang="monitor" onclick="setPlcDesktopLang('monitor')">📊 T/C/D</button>
+    <button type="button" class="plc-lang-tab" data-lang="fbd" onclick="setPlcDesktopLang('fbd')">FBD</button>
+    <button type="button" class="plc-lang-tab" data-lang="st" onclick="setPlcDesktopLang('st')">ST</button>
+    <button type="button" class="plc-lang-tab" data-lang="hmi" onclick="setPlcDesktopLang('hmi')">HMI</button>
+      <button type="button" class="plc-lang-tab" data-lang="projects" onclick="setPlcDesktopLang('projects')">🏭 Projects</button>
+      <button type="button" class="plc-lang-tab" data-lang="vfd" onclick="setPlcDesktopLang('vfd')">⚡ VFD/Comm</button>
+      <button type="button" class="plc-lang-tab" data-lang="ai" onclick="setPlcDesktopLang('ai')">🤖 AI &amp; Test</button>
+      <button type="button" class="plc-lang-tab" data-lang="learn" onclick="setPlcDesktopLang('learn')">📘 Learn</button>
+
+    <div class="plc-dt-edit-btns">
+      <button type="button" onclick="addPlcRung()">＋ Rung</button>
+      <button type="button" onclick="addPlcParallelBranch()">⑂ Branch</button>
+      <button type="button" onclick="addPlcParallelOutput()">⑂ Out</button>
+      <button type="button" onclick="moveSelectedPlcRung(-1)" title="Move Rung Up">↑</button>
+      <button type="button" onclick="moveSelectedPlcRung(1)" title="Move Rung Down">↓</button>
+      <button type="button" onclick="openPlcInspectorModal()">✏️ Edit</button>
+      <button type="button" class="del" onclick="deleteSelectedPlcItem()">🗑️ Del</button>
+    </div>
+
+    <div class="plc-brand-pick">
+      <label for="plcBrandSelect">Profile:</label>
+      <select id="plcBrandSelect" onchange="setPlcBrand(this.value)">
+        <option value="IEC-Generic">IEC 61131-3</option>
+        <option value="Siemens S7-1200">Siemens S7-1200</option>
+        <option value="Mitsubishi FX">Mitsubishi FX</option>
+        <option value="Delta DVP">Delta DVP</option>
+        <option value="Omron CP1">Omron CP1</option>
+        <option value="Schneider M221">Schneider M221</option>
+        <option value="Allen-Bradley">Allen-Bradley</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- MAIN WORKSPACE -->
+  <div class="plc-workspace">
+
+    <!-- LEFT DOCK: PROJECT EXPLORER -->
+    <aside id="plcLeftDock" class="plc-dock plc-left-dock plc-dt-only plc-print-hide">
+      <div class="plc-dock-head">Project Explorer</div>
+      <div class="plc-tree">
+        <div class="plc-tree-group">📁 Program</div>
+        <button type="button" id="plcExplorerMainBtn" class="plc-tree-item active" onclick="setPlcDesktopLang('ladder')">↳ Main Program (5 Rungs)</button>
+        <button type="button" class="plc-tree-item" onclick="setPlcDesktopLang('iolab')">↳ Virtual I/O &amp; Analog Lab</button>
+        <button type="button" class="plc-tree-item" onclick="setPlcDesktopLang('monitor')">↳ Data &amp; T/C Monitor</button>
+        <button type="button" class="plc-tree-item" onclick="setPlcDesktopLang('hmi')">↳ Virtual HMI Screen</button>
+        <button type="button" class="plc-tree-item" onclick="setPlcDesktopLang('learn')">↳ Brand Profiles &amp; Quiz</button>
+
+        <div class="plc-tree-group">🔌 Memory Map</div>
+        <div class="plc-tree-meta">DI: I0.0–I0.7 (PB/Sw/Sens)</div>
+        <div class="plc-tree-meta">DO: Q0.0–Q0.7 (Motor/Relay)</div>
+        <div class="plc-tree-meta">AI: AI0→D8, AI1→D9</div>
+        <div class="plc-tree-meta">AQ: D7→AQ0 (0–100%)</div>
+        <div class="plc-tree-meta">T/C: T1–T6, C1–C4</div>
+
+        <div class="plc-tree-group">🏭 Progress</div>
+        <div class="plc-tree-badge">Stage 12: Complete PLC Lab ✓</div>
+      </div>
+    </aside>
+
+    <!-- CENTER WORKSPACE -->
+    <main class="plc-center-col">
+
+      <!-- LADDER CANVAS WRAPPER -->
+      <div id="plcCanvasWrap" class="plc-canvas-wrap plc-mob-panel" data-panel="ladder"
+           ondragover="event.preventDefault()" ondrop="onPlcCanvasDrop(event)">
+        <svg id="plcLadderSvg" viewBox="0 0 820 480" preserveAspectRatio="xMidYMid meet"></svg>
+
+        <div class="plc-zoom-controls plc-print-hide">
+          <button type="button" onclick="plcZoomAt(1.2)" title="Zoom In">＋</button>
+          <span id="plcZoomBadge" onclick="plcFitToScreen()" title="Fit Program">100%</span>
+          <button type="button" onclick="plcZoomAt(0.83)" title="Zoom Out">－</button>
+          <button type="button" onclick="plcFitToScreen()" title="Fit Full Program">⌖ Fit</button>
+        </div>
+      </div>
+
+      <!-- FBD / ST / SFC / HMI / LEARN WORKSPACE PANEL -->
+      <div id="plcStageStubPanel" class="plc-stub-panel plc-mob-panel hidden plc-print-hide" data-panel="ladder"></div>
+
+      <!-- MOBILE OTHER TABS -->
+      <div id="plcMobIoLabWrap" class="plc-mob-panel plc-mob-only hidden plc-print-hide" data-panel="iolab"></div>
+
+      <div id="plcMobHmiWrap" class="plc-mob-panel plc-mob-only hidden plc-print-hide" data-panel="hmi"></div>
+
+      <div id="plcMobMonitorWrap" class="plc-mob-panel plc-mob-only hidden plc-print-hide" data-panel="monitor"></div>
+
+      <div id="plcMobLearnWrap" class="plc-mob-panel plc-mob-only hidden plc-print-hide" data-panel="learn"></div>
+
+      <!-- MOBILE TOUCH EDITOR TOOLBAR -->
+      <div class="plc-mob-edit-bar plc-mob-only plc-print-hide">
+        <button type="button" onclick="addPlcRung()">＋Rung</button>
+        <button type="button" onclick="addPlcParallelBranch()">⑂Branch</button>
+        <button type="button" onclick="addPlcParallelOutput()">⑂Out</button>
+        <button type="button" onclick="insertPlcElement('NO')">┤ ├─NO</button>
+        <button type="button" onclick="insertPlcElement('NC')">┤/├─NC</button>
+        <button type="button" onclick="insertPlcElement('P')">┤P├─</button>
+        <button type="button" onclick="insertPlcElement('N')">┤N├─</button>
+        <button type="button" onclick="insertPlcElement('CMP')">[CMP]</button>
+        <button type="button" onclick="insertPlcElement('COIL')">( )Coil</button>
+        <button type="button" onclick="insertPlcElement('SET')">(S)</button>
+        <button type="button" onclick="insertPlcElement('RST')">(R)</button>
+        <button type="button" onclick="insertPlcElement('TON')">TON</button>
+        <button type="button" onclick="insertPlcElement('TOF')">TOF</button>
+        <button type="button" onclick="insertPlcElement('TP')">TP</button>
+        <button type="button" onclick="insertPlcElement('CTU')">CTU</button>
+        <button type="button" onclick="insertPlcElement('CTD')">CTD</button>
+        <button type="button" onclick="insertPlcElement('MOV')">MOV</button>
+        <button type="button" onclick="insertPlcElement('MATH')">MATH</button>
+        <button type="button" class="edit" onclick="openPlcInspectorModal()">✏️Edit</button>
+        <button type="button" class="del" onclick="deleteSelectedPlcItem()">🗑️Del</button>
+      </div>
+
+      <!-- MOBILE TOUCH I/O BAR -->
+      <div class="plc-mob-io-bar plc-mob-only plc-print-hide">
+        <div class="plc-io-row">
+          <span class="plc-io-lbl">OUT</span>
+          <div id="plcMobOutputs" class="plc-io-strip"></div>
+        </div>
+        <div class="plc-io-row">
+          <span class="plc-io-lbl">IN</span>
+          <div id="plcMobInputs" class="plc-io-strip"></div>
+        </div>
+      </div>
+
+      <!-- DESKTOP BOTTOM LIVE I/O WATCH BAR -->
+      <div class="plc-dt-watchbar plc-dt-only plc-print-hide">
+        <div class="plc-dt-io-group">
+          <strong>INPUTS:</strong>
+          <div id="plcDtInputs" class="plc-dt-io-list"></div>
+        </div>
+        <div class="plc-dt-io-group">
+          <strong>OUTPUTS:</strong>
+          <div id="plcDtOutputs" class="plc-dt-io-list"></div>
+        </div>
+      </div>
+
+    </main>
+
+    <!-- RIGHT DOCK: INTERACTIVE INSTRUCTION TOOLBOX -->
+    <aside id="plcRightDock" class="plc-dock plc-right-dock plc-dt-only plc-print-hide">
+      <div class="plc-dock-head">Instruction Toolbox</div>
+      <div class="plc-toolbox-list">
+        <div class="plc-tb-cat">Contacts &amp; Compare</div>
+        <button type="button" class="plc-tb-item" draggable="true" ondragstart="onPlcToolDragStart(event,'NO')" onclick="insertPlcElement('NO')">─┤ ├─ NO Contact</button>
+        <button type="button" class="plc-tb-item" draggable="true" ondragstart="onPlcToolDragStart(event,'NC')" onclick="insertPlcElement('NC')">─┤/├─ NC Contact</button>
+        <button type="button" class="plc-tb-item" draggable="true" ondragstart="onPlcToolDragStart(event,'P')" onclick="insertPlcElement('P')">─┤P├─ Rising Edge</button>
+        <button type="button" class="plc-tb-item" draggable="true" ondragstart="onPlcToolDragStart(event,'N')" onclick="insertPlcElement('N')">─┤N├─ Falling Edge</button>
+        <button type="button" class="plc-tb-item" draggable="true" ondragstart="onPlcToolDragStart(event,'CMP')" onclick="insertPlcElement('CMP')">⚖️ CMP (==, &gt;, &lt;)</button>
+
+        <div class="plc-tb-cat">Coils</div>
+        <button type="button" class="plc-tb-item" draggable="true" ondragstart="onPlcToolDragStart(event,'COIL')" onclick="insertPlcElement('COIL')">─( )─ Output Coil</button>
+        <button type="button" class="plc-tb-item" draggable="true" ondragstart="onPlcToolDragStart(event,'SET')" onclick="insertPlcElement('SET')">─(S)─ Set Latch</button>
+        <button type="button" class="plc-tb-item" draggable="true" ondragstart="onPlcToolDragStart(event,'RST')" onclick="insertPlcElement('RST')">─(R)─ Reset</button>
+
+        <div class="plc-tb-cat">Timers &amp; Counters</div>
+        <button type="button" class="plc-tb-item" draggable="true" ondragstart="onPlcToolDragStart(event,'TON')" onclick="insertPlcElement('TON')">⏱️ TON (On-Delay)</button>
+        <button type="button" class="plc-tb-item" draggable="true" ondragstart="onPlcToolDragStart(event,'TOF')" onclick="insertPlcElement('TOF')">⏱️ TOF (Off-Delay)</button>
+        <button type="button" class="plc-tb-item" draggable="true" ondragstart="onPlcToolDragStart(event,'TP')" onclick="insertPlcElement('TP')">⏱️ TP (Pulse Timer)</button>
+        <button type="button" class="plc-tb-item" draggable="true" ondragstart="onPlcToolDragStart(event,'CTU')" onclick="insertPlcElement('CTU')">🔢 CTU (Up Counter)</button>
+        <button type="button" class="plc-tb-item" draggable="true" ondragstart="onPlcToolDragStart(event,'CTD')" onclick="insertPlcElement('CTD')">🔢 CTD (Down Counter)</button>
+
+        <div class="plc-tb-cat">Data &amp; Math (Registers)</div>
+        <button type="button" class="plc-tb-item" draggable="true" ondragstart="onPlcToolDragStart(event,'MOV')" onclick="insertPlcElement('MOV')">📦 MOV (Move Data)</button>
+        <button type="button" class="plc-tb-item" draggable="true" ondragstart="onPlcToolDragStart(event,'MATH')" onclick="insertPlcElement('MATH')">➕ MATH (+, -, ×, ÷)</button>
+      </div>
+    </aside>
+
+  </div>
+
+  <!-- MOBILE BOTTOM VIEW SWITCHER -->
+  <nav class="plc-mob-bottom plc-mob-only plc-print-hide">
+    <button type="button" class="plc-mob-tab active" data-tab="ladder" onclick="setPlcMobileTab('ladder')">⚡ Ladder</button>
+    <button type="button" class="plc-mob-tab" data-tab="iolab" onclick="setPlcMobileTab('iolab')">🔌 I/O Lab</button>
+    <button type="button" class="plc-mob-tab" data-tab="hmi" onclick="setPlcMobileTab('hmi')">🎛️ HMI</button>
+    <button type="button" class="plc-mob-tab" data-tab="monitor" onclick="setPlcMobileTab('monitor')">⏱️ T/C/D</button>
+    <button type="button" class="plc-mob-tab" data-tab="learn" onclick="setPlcMobileTab('learn')">📘 Learn</button>
+  </nav>
+
+  <!-- ELEMENT / RUNG INSPECTOR MODAL -->
+  <div id="plcInspectorModal" class="plc-insp-backdrop plc-print-hide" onclick="if(event.target===this) closePlcInspectorModal()">
+    <div class="plc-insp-box">
+      <div class="plc-insp-head">
+        <h3 id="plcInspTitle">Edit Element</h3>
+        <button type="button" class="home-modal-close" onclick="closePlcInspectorModal()">×</button>
+      </div>
+      <div id="plcInspBody"></div>
+    </div>
+  </div>
+
+  <!-- PDF PRINT TITLE BLOCK -->
+  <div id="plcPrintTitleBlock" class="plc-print-titleblock"></div>
+
+  <!-- MULTI-PAGE A4 PDF PRINT SHEET (3-4 RUNGS/PAGE + HEADER + FOOTER + INSTALL GUIDE) -->
+  <div id="plcPdfPrintSheet" class="plc-pdf-sheet"></div>
+
+</section>
 
 <!-- =========================================================
      HTML: SIMULATION LAB PAGE (SIMURELAY CAD UI)
@@ -4362,6 +4658,7 @@ document.addEventListener("DOMContentLoaded", () => {
 ========================================================= -->
 <script defer src="./standards-db.js"></script>
 <script defer src="./sim-lab.js"></script>
+<script defer src="./plc-lab.js"></script>
 <script defer src="./ai-chat.js"></script>
 <script defer src="./electrical-tools.js"></script>
 <script defer src="./verification-suite.js"></script>

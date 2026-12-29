@@ -77,7 +77,8 @@ function hideAllPages() {
    'electronicsPage',
     'automationPage',
     'simulationLabPage',
-    'automationToolsPage'
+    'automationToolsPage',
+    'plcLabPage'
   ].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.classList.remove('on');
@@ -1140,6 +1141,10 @@ window.addEventListener('popstate', function () {
     renderSimCanvas();
     return;
   }
+  if (state && state.page === 'plcLab') {
+    if (typeof showPlcLab === 'function') showPlcLab(false);
+    return;
+  }
   if (state && state.page === 'converter') {
     document.getElementById('converterPage').classList.add('on');
     return;
@@ -1247,6 +1252,9 @@ function openHomeModal(type) {
         </button>
         <button class="tool" onclick="closeHomeModal(); showAutomation();">
           <span class="tool-icon">🤖</span><span><b>Automation Tools</b><small>PLC Scaling • VFD • Star-Delta</small></span>
+        </button>
+        <button class="tool" onclick="closeHomeModal(); showPlcLab();">
+          <span class="tool-icon">🏭</span><span><b>Virtual PLC Lab</b><small>Ladder • Timer/Counter • Dual UI</small></span>
         </button>
         <button class="tool" onclick="closeHomeModal(); showSimulationLab();">
           <span class="tool-icon">🎛️</span><span><b>Simulation Lab</b><small>Interactive Control Circuit Simulator</small></span>
@@ -1454,7 +1462,7 @@ function openHomeModal(type) {
         <button type="button" class="audit-btn-sec" onclick="closeHomeModal(); checkPwaUpdateNow(true);">
           ⬆️ Check for App Update
         </button>
-        <button type="button" class="audit-btn-sec" onclick="location.reload()">
+       <button type="button" class="audit-btn-sec" onclick="forceAppCacheRefresh()">
           🔄 Refresh App &amp; Sync Cache
         </button>
       </div>
@@ -1536,6 +1544,20 @@ function dismissPwaUpdateBanner() {
   if (toast) toast.classList.add('hidden');
 }
 
+async function forceAppCacheRefresh() {
+  try {
+    if ('caches' in window) {
+      const keys = await caches.keys();
+      await Promise.all(keys.map(k => caches.delete(k)));
+    }
+    if ('serviceWorker' in navigator) {
+      const reg = await navigator.serviceWorker.getRegistration();
+      if (reg) await reg.update();
+    }
+  } catch (e) {}
+  location.reload();
+}
+
 function applyPwaUpdateNow() {
   const btn = document.getElementById('pwaUpdateNowBtn');
   if (btn) {
@@ -1577,7 +1599,23 @@ async function checkPwaUpdateNow(manual = false) {
   }
 }
 
-if ('serviceWorker' in navigator) {
+const isLocalDev = ['127.0.0.1', 'localhost'].includes(location.hostname);
+
+if ('serviceWorker' in navigator && isLocalDev) {
+  // Local Dev Mode: ক্যাশ ছাড়া সরাসরি লাইভ ফাইল দেখাবে
+  navigator.serviceWorker.getRegistrations().then(regs => {
+    const hadReg = regs.length > 0;
+    Promise.all(regs.map(r => r.unregister())).then(() => {
+      if ('caches' in window) {
+        caches.keys().then(keys => Promise.all(keys.map(k => caches.delete(k)))).then(() => {
+          if (hadReg) location.reload();
+        });
+      } else if (hadReg) {
+        location.reload();
+      }
+    });
+  });
+} else if ('serviceWorker' in navigator) {
   const hadController = Boolean(navigator.serviceWorker.controller);
 
   navigator.serviceWorker.addEventListener('controllerchange', () => {
@@ -1683,6 +1721,8 @@ document.addEventListener('click', function (e) {
     gtag('event', 'open_automation_section', { section: 'Automation' });
     } else if (action.includes('showSimulationLab')) {
     gtag('event', 'open_simulation_lab', { tool_name: 'Simulation Lab' });
+    } else if (action.includes('showPlcLab')) {
+    gtag('event', 'open_plc_lab', { tool_name: 'Virtual PLC Lab' });
   } else if (action.includes('calculateCable')) {
     gtag('event', 'calculate_new_cable', { button: label });
   } else if (action.includes('calculateExistingCable')) {
@@ -1697,7 +1737,7 @@ document.addEventListener('click', function (e) {
 /* =========================================================
    PWA INSTALL BUTTON LOGIC
 ========================================================= */
-let deferredInstallPrompt = null;
+let deferredInstallPrompt = window.__deferredInstallPrompt || null;
 
 function isAppInstalled() {
   return window.matchMedia('(display-mode: standalone)').matches ||
@@ -1706,6 +1746,9 @@ function isAppInstalled() {
 }
 
 function updateInstallButtonUI() {
+  if (!deferredInstallPrompt && window.__deferredInstallPrompt) {
+    deferredInstallPrompt = window.__deferredInstallPrompt;
+  }
   const btn = document.getElementById('installAppBtn');
   const label = document.getElementById('installBtnLabel');
   const icon = document.getElementById('installBtnIcon');
@@ -1725,15 +1768,18 @@ function updateInstallButtonUI() {
     }
   }
 }
+window.updateInstallButtonUI = updateInstallButtonUI;
 
 window.addEventListener('beforeinstallprompt', (e) => {
   e.preventDefault();
   deferredInstallPrompt = e;
+  window.__deferredInstallPrompt = e;
   updateInstallButtonUI();
 });
 
 window.addEventListener('appinstalled', () => {
   deferredInstallPrompt = null;
+  window.__deferredInstallPrompt = null;
   updateInstallButtonUI();
   if (typeof gtag === 'function') {
     gtag('event', 'app_installed', { method: 'pwa_prompt' });
@@ -1741,6 +1787,9 @@ window.addEventListener('appinstalled', () => {
 });
 
 async function handleInstallClick() {
+  if (!deferredInstallPrompt && window.__deferredInstallPrompt) {
+    deferredInstallPrompt = window.__deferredInstallPrompt;
+  }
   const modal = document.getElementById('homeModal');
   const title = document.getElementById('homeModalTitle');
   const body = document.getElementById('homeModalBody');
@@ -1766,12 +1815,12 @@ async function handleInstallClick() {
     }
     if (choiceResult.outcome === 'accepted') {
       deferredInstallPrompt = null;
+      window.__deferredInstallPrompt = null;
     }
     updateInstallButtonUI();
     return;
   }
 
-  // Fallback guide for iOS Safari / In-app browsers / when prompt is not ready
   const ua = navigator.userAgent || '';
   const isIOS = /iPhone|iPad|iPod/i.test(ua);
   const isInApp = /FBAN|FBAV|Instagram|WhatsApp|Messenger/i.test(ua);
@@ -1789,11 +1838,10 @@ async function handleInstallClick() {
       `;
     } else if (isIOS) {
       body.innerHTML = `
-        <p style="margin:0 0 8px;">iPhone / iPad-এ EEEGPT ইনস্টল করতে নিচের ধাপগুলো অনুসরণ করুন:</p>
+        <p style="margin:0 0 8px;">iPhone / iPad-এ EEEGPT ইনস্টল করতে:</p>
         <ol style="margin:0; padding-left:18px;">
-          <li>Safari ব্রাউজারের নিচে <strong>Share (□↑)</strong> বাটনে ট্যাপ করুন।</li>
-          <li>নিচে স্ক্রল করে <strong>Add to Home Screen</strong> সিলেক্ট করুন।</li>
-          <li>উপরের ডানে <strong>Add</strong> চাপুন।</li>
+          <li>Safari-এর নিচে <strong>Share (□↑)</strong> বাটনে ট্যাপ করুন।</li>
+          <li><strong>Add to Home Screen</strong> সিলেক্ট করে <strong>Add</strong> চাপুন।</li>
         </ol>
       `;
     } else {
@@ -1801,11 +1849,8 @@ async function handleInstallClick() {
         <p style="margin:0 0 8px;">আপনার ডিভাইসে EEEGPT অ্যাপ হিসেবে ইনস্টল করতে:</p>
         <ol style="margin:0; padding-left:18px;">
           <li>ব্রাউজারের উপরের ডান কোণায় <strong>⋮ (Menu)</strong> বাটনে ট্যাপ করুন।</li>
-          <li><strong>Install app</strong> অথবা <strong>Add to Home screen</strong> অপশনে ক্লিক করুন।</li>
+          <li><strong>Install app</strong> বা <strong>Add to Home screen</strong> অপশনে ক্লিক করুন।</li>
         </ol>
-        <p style="margin:10px 0 0; font-size:12px; color:#64748b;">
-          (নোট: অ্যাপ আগে থেকেই ইনস্টল করা থাকলে বা ব্রাউজার প্রম্পট আটকে রাখলে এখান থেকেই সরাসরি ইনস্টল করা যাবে।)
-        </p>
       `;
     }
     modal.classList.add('open');
