@@ -5355,7 +5355,7 @@ function exportPlcPdf() {
         ${isLastPage ? installBoxHtml : ''}
 
         <div class="plc-pdf-foot">
-          <span>EEEGPT Engineering Suite • Hrridoy Hassen Inno (inno.eee@hotmail.com)</span>
+          <span>PLC Lab Sponsored by: Pacific Engineering & Automation</span>
           <span>https://eeegpt.vercel.app • Page ${p + 1} / ${totalPages}</span>
         </div>
       </div>
