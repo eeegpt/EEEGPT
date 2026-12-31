@@ -1,7 +1,7 @@
 /* =========================================================
    EEEGPT – NON-BLOCKING CACHE-FIRST SERVICE WORKER
 ========================================================= */
-const CACHE_NAME = 'EEEGPT-cache-v36';
+const CACHE_NAME = 'EEEGPT-cache-v37';
 
 const FILES_TO_CACHE = [
   './',

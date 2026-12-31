@@ -5,6 +5,8 @@ const DEFAULT_DB_URL = 'https://innos-eee-world-default-rtdb.asia-southeast1.fir
 // আপনার ৪টি Admin Email এখানে কমা দিয়ে রাখতে পারেন অথবা Vercel Env Var (EEEGPT_ADMIN_EMAILS)-এ দেবেন
 const DEFAULT_ADMIN_EMAILS = [
   'inno.eee@hotmail.com',
+  'hrridoyhasseninno@gmail.com',
+  'hrridoy11041999@gmail.com',
   'inno.eee.bd@gmail.com'
 ];
 
