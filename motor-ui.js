@@ -13,7 +13,9 @@
     { id: '1ph_cap_start_run', label: '1-Phase Dual Capacitor (Start + Run)', phase: '1' },
     { id: '3ph_induction',     label: '3-Phase Induction Motor (ইন্ডাস্ট্রিয়াল মোটর)', phase: '3' },
     { id: 'submersible',       label: 'Submersible Motor (সাবমার্সিবল পাম্প)', phase: '1' },
-    { id: 'fan_motor',         label: 'Ceiling / Table Fan (সিলিং / টেবিল ফ্যান)', phase: '1' }
+    { id: 'fan_motor',         label: 'Ceiling / Table Fan (সিলিং / টেবিল ফ্যান)', phase: '1' },
+    { id: 'dahlander_2speed',  label: 'Special: 2-Speed Dahlander Motor (Δ / YY)', phase: '3' },
+    { id: '1ph_split_phase',   label: 'Special: 1-Ph Split-Phase (No Capacitor)', phase: '1' }
   ];
 
   const FIELD_VISUAL_HELP = {
@@ -256,7 +258,7 @@
 
   function renderMethodFieldsHtml() {
     const mType = mrUiState.motorType;
-    const is1Ph = mType !== '3ph_induction';
+    const is1Ph = mType !== '3ph_induction' && mType !== 'dahlander_2speed';
     const isSub = mType === 'submersible';
     const isFan = mType === 'fan_motor';
 
@@ -616,6 +618,27 @@
           </select>
           <small class="mrui-hint">কাজের পরিবেশ ও কুলিং অনুযায়ী</small>
         </div>
+
+        ${!is1Ph ? `
+        <div class="mrui-field">
+          <div class="mrui-lbl-row">
+            <label for="mrC_conn">3-Phase Connection &amp; Layer</label>
+          </div>
+          <div class="mrui-pair">
+            <select id="mrC_conn">
+              <option value="" selected>Auto (Industrial Standard)</option>
+              <option value="star">Star (Y)</option>
+              <option value="delta">Delta (Δ)</option>
+            </select>
+            <select id="mrC_layer">
+              <option value="" selected>Auto Layer</option>
+              <option value="single">Single Layer</option>
+              <option value="double">Double Layer</option>
+            </select>
+          </div>
+          <small class="mrui-hint">খালি রাখলে Core পাওয়ার অনুযায়ী Auto নির্বাচন হবে</small>
+        </div>
+        ` : ''}
       </div>
     `;
   }
@@ -924,7 +947,9 @@
       poles: Number(document.getElementById('mrC_poles')?.value),
       targetPower: Number(document.getElementById('mrC_targetPower')?.value) || null,
       targetUnit: document.getElementById('mrC_targetUnit')?.value || 'hp',
-      duty: document.getElementById('mrC_duty')?.value || 'standard'
+      duty: document.getElementById('mrC_duty')?.value || 'standard',
+      connection: document.getElementById('mrC_conn')?.value || '',
+      windingLayer: document.getElementById('mrC_layer')?.value || ''
     };
   }
 
@@ -940,26 +965,7 @@
     }
 
     mrUiState.lastPayload = check.payload;
-
     await executeSecureRewindingDesign(check.payload);
-
-    const inp = check.payload.inputs;
-    const summaryPairs = Object.entries(inp)
-      .filter(([k, v]) => v !== null && v !== '' && k !== 'motorType' && k !== 'method')
-      .map(([k, v]) => `<span class="mrui-chip-kv"><b>${k}:</b> ${v}</span>`)
-      .join(' ');
-
-    showUiBanner(
-      `<strong>✅ Input Validated! (Stage 03 Visual UI Ready)</strong>
-       <div style="margin:6px 0; font-size:11.5px;">
-         <b>Motor:</b> ${check.payload.motorLabel} &nbsp;|&nbsp; <b>Method:</b> ${check.payload.method}
-       </div>
-       <div class="mrui-kv-list">${summaryPairs}</div>
-       <div style="margin-top:8px; font-size:11px; color:#065f46;">
-         🔒 Calculation Engine ও Formula সম্পূর্ণভাবে Secure Backend-এ (Stage 04–06) রান করবে, কোনো Formula ব্রাউজারে থাকবে না।
-       </div>`,
-      false
-    );
   }
 
   function clearMrVisualInputs() {
@@ -1035,142 +1041,597 @@
   }
   global.switchMr3PhOption = switch3PhOption;
 
-  function renderRewindingResultHtml(design) {
-    const r = design.ratings || {};
-    const t = design.totals || {};
+  let mrActiveDiagramView = 'circular'; // 'circular' | 'linear' | 'terminal'
 
-    const alertsHtml = (design.alerts && design.alerts.length > 0)
-      ? `<div class="mrui-res-alerts">${design.alerts.map(x => `<div>${x}</div>`).join('')}</div>`
-      : '';
+  function renderCircularSlotSvg(wd) {
+    const slots = wd.slots || 24;
+    const map = wd.slotMap || [];
+    const cx = 190;
+    const cy = 175;
+    const rOuter = 136;
+    const rInner = 98;
+    const rNum = 152;
+    const rBot = 82;
 
-    const testHtml = (design.testing || []).map(line => `<li>${line}</li>`).join('');
-
-    // 3-PHASE RESULT VIEW
-    if (design.isThreePhase && design.threePhase) {
-      const p3 = design.threePhase;
-      const isStar = p3.connBase === 'star';
-      const isDouble = p3.layerKey === 'double';
+    const slotShapes = map.map((s, idx) => {
+      const deg = (idx * 360) / slots - 90;
+      const rad = (deg * Math.PI) / 180;
+      const x1 = cx + rInner * Math.cos(rad);
+      const y1 = cy + rInner * Math.sin(rad);
+      const x2 = cx + rOuter * Math.cos(rad);
+      const y2 = cy + rOuter * Math.sin(rad);
+      const xn = cx + rNum * Math.cos(rad);
+      const yn = cy + rNum * Math.sin(rad);
+      const xb = cx + rBot * Math.cos(rad);
+      const yb = cy + rBot * Math.sin(rad);
+      const slotR = slots > 36 ? 5.2 : 6.8;
 
       return `
-        <div class="mrui-res-card" id="mrDesignResultCard">
-          <div class="mrui-res-head mrui-res-head-flex">
-            <div>
-              <span class="mrui-res-badge">✓ VERIFIED 3-PHASE DESIGN</span>
-              <h3>${design.motorTypeLabel}</h3>
-              <small>${design.methodLabel} • ${p3.connection} • ${p3.layer}</small>
-            </div>
-            <div class="mrui-3ph-toggles">
-              <button type="button" class="${isStar ? 'active' : ''}" onclick="switchMr3PhOption('connection','star')">Star (Y)</button>
-              <button type="button" class="${!isStar ? 'active' : ''}" onclick="switchMr3PhOption('connection','delta')">Delta (Δ)</button>
-              <button type="button" class="${!isDouble ? 'active' : ''}" onclick="switchMr3PhOption('windingLayer','single')">Single Layer</button>
-              <button type="button" class="${isDouble ? 'active' : ''}" onclick="switchMr3PhOption('windingLayer','double')">Double Layer</button>
-            </div>
+        <line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${s.color}" stroke-width="${slots > 36 ? 4 : 5.5}" stroke-linecap="round"/>
+        <circle cx="${x2.toFixed(1)}" cy="${y2.toFixed(1)}" r="${slotR}" fill="${s.color}"/>
+        <text x="${x2.toFixed(1)}" y="${(y2 + 2.5).toFixed(1)}" text-anchor="middle" font-size="${slots > 36 ? 6.5 : 7.5}" font-weight="800" fill="#ffffff">${s.topPhase}${s.topPol}</text>
+        ${s.bottomPhase ? `<circle cx="${xb.toFixed(1)}" cy="${yb.toFixed(1)}" r="${slotR - 0.8}" fill="${s.bottomColor}" opacity="0.85"/>` : ''}
+        <text x="${xn.toFixed(1)}" y="${(yn + 3).toFixed(1)}" text-anchor="middle" font-size="${slots > 36 ? 7 : 8.5}" font-weight="700" fill="#334155">${s.slot}</text>
+      `;
+    }).join('');
+
+    return `
+      <svg viewBox="0 0 380 350" class="mrui-diag-svg">
+        <circle cx="${cx}" cy="${cy}" r="120" fill="#f8fafc" stroke="#cbd5e1" stroke-width="26"/>
+        <circle cx="${cx}" cy="${cy}" r="64" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="4,3"/>
+        <text x="${cx}" y="${cy - 8}" text-anchor="middle" font-size="11.5" font-weight="900" fill="#06449e">${wd.slots} SLOTS • ${wd.poles} POLES</text>
+        <text x="${cx}" y="${cy + 7}" text-anchor="middle" font-size="9.5" font-weight="700" fill="#475569">${wd.layer === 'double' ? 'Double Layer' : 'Single Layer'} • Pitch Span: ${wd.span}</text>
+        <text x="${cx}" y="${cy + 21}" text-anchor="middle" font-size="8.5" fill="#059669">${wd.type === '3ph' ? wd.connLabel : 'Main (Blue) + Aux (Orange)'}</text>
+        ${slotShapes}
+      </svg>
+    `;
+  }
+
+  function renderLinearCoilSvg(wd) {
+    const slots = wd.slots || 24;
+    const map = wd.slotMap || [];
+    const coils = wd.coils || [];
+    const showSlots = Math.min(slots, 36);
+    const step = 20;
+    const leftPad = 22;
+    const width = Math.max(460, leftPad * 2 + showSlots * step);
+    const ySlot = 112;
+
+    const slotNodes = map.slice(0, showSlots).map((s, idx) => {
+      const x = leftPad + idx * step;
+      return `
+        <rect x="${x}" y="${ySlot}" width="12" height="36" rx="2.5" fill="#f1f5f9" stroke="${s.color}" stroke-width="1.8"/>
+        <text x="${x + 6}" y="${ySlot + 13}" text-anchor="middle" font-size="6.8" font-weight="800" fill="${s.color}">${s.topPhase}</text>
+        <text x="${x + 6}" y="${ySlot + 24}" text-anchor="middle" font-size="7" font-weight="800" fill="#0f172a">${s.topPol}</text>
+        <text x="${x + 6}" y="${ySlot + 48}" text-anchor="middle" font-size="7.5" font-weight="700" fill="#334155">${s.slot}</text>
+      `;
+    }).join('');
+
+    const coilArches = coils
+      .filter(c => c.from <= showSlots && c.to <= showSlots && c.to > c.from)
+      .slice(0, 18)
+      .map((c, idx) => {
+        const x1 = leftPad + (c.from - 1) * step + 6;
+        const x2 = leftPad + (c.to - 1) * step + 6;
+        const archH = Math.max(24, ySlot - 32 - (idx % 3) * 14);
+        const mx = (x1 + x2) / 2;
+        return `
+          <path d="M ${x1} ${ySlot} Q ${mx} ${archH}, ${x2} ${ySlot}" fill="none" stroke="${c.color}" stroke-width="2" opacity="0.9"/>
+          <line x1="${x1}" y1="${ySlot + 36}" x2="${x1}" y2="${ySlot + 58}" stroke="${c.color}" stroke-width="1.6"/>
+          <line x1="${x2}" y1="${ySlot + 36}" x2="${x2}" y2="${ySlot + 58}" stroke="${c.color}" stroke-width="1.6" stroke-dasharray="2,2"/>
+        `;
+      }).join('');
+
+    return `
+      <svg viewBox="0 0 ${width} 195" class="mrui-diag-svg">
+        <text x="${width / 2}" y="18" text-anchor="middle" font-size="11" font-weight="800" fill="#06449e">
+          LINEAR SLOT-WISE WINDING DIAGRAM (SLOTS 1–${showSlots}${slots > 36 ? ` of ${slots}` : ''} • SPAN ${wd.span})
+        </text>
+        ${coilArches}
+        ${slotNodes}
+        <text x="${width / 2}" y="186" text-anchor="middle" font-size="9" font-weight="700" fill="#475569">Solid Line = Start Lead (S)  |  Dashed Line = Finish Lead (F)</text>
+      </svg>
+    `;
+  }
+
+  function renderTerminalConnectionSvg(wd) {
+    if (wd.type === '3ph') {
+      const isStar = wd.connBase === 'star';
+      return `
+        <svg viewBox="0 0 420 200" class="mrui-diag-svg">
+          <rect x="8" y="8" width="404" height="184" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+          <text x="210" y="27" text-anchor="middle" font-size="11.5" font-weight="800" fill="#06449e">3-PHASE TERMINAL BOX &amp; GROUP CONNECTION (${wd.connLabel})</text>
+
+          <text x="24" y="50" font-size="10" font-weight="800" fill="#0f172a">Phase Group Chain (${wd.groupsPerPhase} Groups/Phase):</text>
+          <rect x="24" y="58" width="52" height="24" rx="5" fill="#fee2e2" stroke="#dc2626"/><text x="50" y="74" text-anchor="middle" font-size="9.5" font-weight="800" fill="#991b1b">G1 (N)</text>
+          <line x1="76" y1="70" x2="106" y2="70" stroke="#0f172a" stroke-width="1.8"/>
+          <rect x="106" y="58" width="52" height="24" rx="5" fill="#fee2e2" stroke="#dc2626"/><text x="132" y="74" text-anchor="middle" font-size="9.5" font-weight="800" fill="#991b1b">G2 (S)</text>
+          <text x="24" y="98" font-size="9" fill="#475569">F1→F2, S2→S3 (অল্টারনেট পোলারিটি) — মোট ৬টি লিড: U1,V1,W1 ও U2,V2,W2</text>
+
+          <rect x="55" y="110" width="310" height="72" rx="8" fill="#ffffff" stroke="#334155" stroke-width="1.8"/>
+          ${isStar
+            ? `<line x1="115" y1="128" x2="305" y2="128" stroke="#059669" stroke-width="5" stroke-linecap="round"/>
+               <text x="210" y="121" text-anchor="middle" font-size="9" font-weight="800" fill="#059669">STAR (Y) SHORTING BAR</text>`
+            : `<line x1="115" y1="128" x2="115" y2="164" stroke="#dc2626" stroke-width="5" stroke-linecap="round"/>
+               <line x1="210" y1="128" x2="210" y2="164" stroke="#d97706" stroke-width="5" stroke-linecap="round"/>
+               <line x1="305" y1="128" x2="305" y2="164" stroke="#2563eb" stroke-width="5" stroke-linecap="round"/>
+               <text x="210" y="121" text-anchor="middle" font-size="9" font-weight="800" fill="#dc2626">DELTA (Δ) VERTICAL LINKS</text>`
+          }
+          <circle cx="115" cy="128" r="9" fill="#2563eb"/><text x="115" y="131" text-anchor="middle" font-size="8" font-weight="800" fill="#fff">W2</text>
+          <circle cx="210" cy="128" r="9" fill="#dc2626"/><text x="210" y="131" text-anchor="middle" font-size="8" font-weight="800" fill="#fff">U2</text>
+          <circle cx="305" cy="128" r="9" fill="#d97706"/><text x="305" y="131" text-anchor="middle" font-size="8" font-weight="800" fill="#fff">V2</text>
+
+          <circle cx="115" cy="164" r="9" fill="#dc2626"/><text x="115" y="167" text-anchor="middle" font-size="8" font-weight="800" fill="#fff">U1</text>
+          <circle cx="210" cy="164" r="9" fill="#d97706"/><text x="210" y="167" text-anchor="middle" font-size="8" font-weight="800" fill="#fff">V1</text>
+          <circle cx="305" cy="164" r="9" fill="#2563eb"/><text x="305" y="167" text-anchor="middle" font-size="8" font-weight="800" fill="#fff">W1</text>
+
+          <text x="115" y="191" text-anchor="middle" font-size="9" font-weight="800" fill="#dc2626">L1 (R)</text>
+          <text x="210" y="191" text-anchor="middle" font-size="9" font-weight="800" fill="#b45309">L2 (Y)</text>
+          <text x="305" y="191" text-anchor="middle" font-size="9" font-weight="800" fill="#2563eb">L3 (B)</text>
+        </svg>
+      `;
+    }
+
+    return `
+      <svg viewBox="0 0 420 190" class="mrui-diag-svg">
+        <rect x="8" y="8" width="404" height="174" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+        <text x="210" y="28" text-anchor="middle" font-size="11.5" font-weight="800" fill="#06449e">1-PHASE CONNECTION &amp; CAPACITOR SCHEMATIC</text>
+
+        <rect x="110" y="48" width="110" height="32" rx="6" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/>
+        <text x="165" y="68" text-anchor="middle" font-size="10.5" font-weight="800" fill="#1e40af">MAIN (M1 — M2)</text>
+
+        <rect x="110" y="108" width="110" height="32" rx="6" fill="#ffedd5" stroke="#ea580c" stroke-width="2"/>
+        <text x="165" y="128" text-anchor="middle" font-size="10.5" font-weight="800" fill="#9a3412">AUX (A1 — A2)</text>
+
+        <line x1="60" y1="64" x2="110" y2="64" stroke="#0f172a" stroke-width="2.2"/>
+        <line x1="60" y1="124" x2="110" y2="124" stroke="#0f172a" stroke-width="2.2"/>
+        <line x1="60" y1="64" x2="60" y2="124" stroke="#0f172a" stroke-width="2.2"/>
+        <circle cx="60" cy="94" r="5" fill="#0f172a"/>
+        <text x="32" y="98" text-anchor="middle" font-size="10" font-weight="800" fill="#0f172a">N (Com)</text>
+
+        <line x1="220" y1="64" x2="340" y2="64" stroke="#dc2626" stroke-width="2.2"/>
+        <text x="366" y="68" text-anchor="middle" font-size="10" font-weight="800" fill="#dc2626">L (230V)</text>
+
+        <line x1="220" y1="124" x2="295" y2="124" stroke="#ea580c" stroke-width="2.2"/>
+        <line x1="295" y1="64" x2="295" y2="86" stroke="#059669" stroke-width="2.2"/>
+        <line x1="295" y1="102" x2="295" y2="124" stroke="#059669" stroke-width="2.2"/>
+        <line x1="278" y1="86" x2="312" y2="86" stroke="#059669" stroke-width="3"/>
+        <line x1="278" y1="102" x2="312" y2="102" stroke="#059669" stroke-width="3"/>
+        <text x="355" y="98" text-anchor="middle" font-size="9.5" font-weight="800" fill="#059669">${wd.capText || 'Capacitor'}</text>
+
+        <text x="210" y="168" text-anchor="middle" font-size="9.5" font-weight="700" fill="#475569">ঘূর্ণন দিক উল্টাতে চাইলে শুধু Aux-এর A1 ও A2 তার অদলবদল করুন</text>
+      </svg>
+    `;
+  }
+
+  function renderWindingDiagramSection(design, isForPdf) {
+    const wd = design.windingDiagram;
+    if (!wd) return '';
+
+    const legendHtml = (wd.phaseLegend || []).map(p =>
+      `<span class="mrui-wd-leg-pill"><i style="background:${p.color};"></i><b>${p.code}</b> (${p.leads})</span>`
+    ).join('');
+
+    if (isForPdf) {
+      return `
+        <div class="mrui-wd-box">
+          <div class="mrui-wd-head">
+            <strong>🗺️ Slot-wise Winding &amp; Connection Diagram</strong>
           </div>
-
-          <div class="mrui-res-kpis">
-            <div><small>POWER</small><strong>${r.power || '—'}</strong></div>
-            <div><small>VOLTAGE &amp; FREQ</small><strong>${r.voltage || '—'}</strong></div>
-            <div><small>LINE / PHASE AMP</small><strong>${r.estLineCurrent || '—'}</strong></div>
-            <div><small>POLES &amp; SLOTS</small><strong>${r.poles || '—'} • ${r.slots || '—'}</strong></div>
+          <div class="mrui-wd-legend">${legendHtml}</div>
+          <div class="mrui-wd-pdf-2col">
+            <div class="mrui-wd-svg-wrap">${renderCircularSlotSvg(wd)}</div>
+            <div class="mrui-wd-svg-wrap">${renderTerminalConnectionSvg(wd)}</div>
           </div>
-
-          <div class="mrui-res-cols">
-            <div class="mrui-res-box main">
-              <h4>⚡ 3-Phase Balanced Winding (R-Y-B / U-V-W)</h4>
-              <div><b>Winding Layer:</b> ${p3.layer}</div>
-              <div><b>Coil Pitch:</b> <span class="mrui-hl">${p3.coilPitch}</span></div>
-              <div><b>Turns / Coil:</b> <span class="mrui-hl">${p3.turnsPerCoil} Turns</span></div>
-              <div><b>Wire Gauge:</b> <span class="mrui-hl">${p3.swg}</span> × ${p3.parallelStrands}</div>
-              <div><b>Copper Area:</b> ${p3.totalAreaMm2} mm²</div>
-              <div><b>Coils Distribution:</b> ${p3.totalCoils} Total Coils (${p3.coilsPerPhase}/Phase, ${p3.coilsPerGroup}/Group)</div>
-              <div><b>Winding Factors:</b> Kd = ${p3.kd} | Kp = ${p3.kp} | Kw = ${p3.kw}</div>
-            </div>
-
-            <div class="mrui-res-box aux">
-              <h4>🔌 Connection, Copper &amp; Resistance</h4>
-              <div><b>Connection:</b> <span class="mrui-hl">${p3.connection}</span> (Vp = ${p3.vPhase} V, Ip = ${p3.iPhase} A)</div>
-              <div><b>Internal Groups:</b> ${p3.groupConnection}</div>
-              <div><b>Per-Phase Wire:</b> ${p3.perPhaseLenM} m (~${p3.perPhaseWeightG} g / phase)</div>
-              <div><b>Phase Res (20°C / 75°C):</b> ${p3.rPhase20} Ω / ${p3.rPhase75} Ω</div>
-              <div><b>Line-to-Line (20°C / 75°C):</b> <span class="mrui-hl">${p3.rLine20} Ω / ${p3.rLine75} Ω</span></div>
-              <div class="mrui-lead-box"><b>Terminal Leads:</b> ${p3.terminalGuide}</div>
-            </div>
-          </div>
-
-          <div class="mrui-res-cap-bar">
-            <div><b>📦 Total 3-Phase Copper:</b> <strong>${t.totalCopperKg} kg</strong> (${t.totalLengthM} m total) | <b>Insulation:</b> ${t.insulationGrade}</div>
-          </div>
-
-          ${alertsHtml}
-
-          <div class="mrui-res-test">
-            <strong>🛠️ 3-Phase Testing &amp; Direction Instructions (বাংলায়):</strong>
-            <ol>${testHtml}</ol>
+          <div class="mrui-wd-svg-wrap" style="margin-top:6px;">${renderLinearCoilSvg(wd)}</div>
+          <div class="mrui-wd-notes">
+            <div><b>Group Rule:</b> ${wd.groupRule}</div>
+            <div><b>Terminal Leads:</b> ${wd.terminalNotes}</div>
           </div>
         </div>
       `;
     }
 
-    // 1-PHASE RESULT VIEW
-    const m = design.mainWinding || {};
-    const a = design.auxWinding || {};
-    const c = design.capacitor || {};
+    const svgBody = mrActiveDiagramView === 'linear'
+      ? renderLinearCoilSvg(wd)
+      : (mrActiveDiagramView === 'terminal' ? renderTerminalConnectionSvg(wd) : renderCircularSlotSvg(wd));
 
     return `
-      <div class="mrui-res-card" id="mrDesignResultCard">
-        <div class="mrui-res-head">
-          <div>
-            <span class="mrui-res-badge">✓ VERIFIED 1-PHASE DESIGN</span>
-            <h3>${design.motorTypeLabel}</h3>
-            <small>${design.methodLabel}</small>
+      <div class="mrui-wd-box" id="mrWindingDiagramBox">
+        <div class="mrui-wd-head">
+          <strong>🗺️ Interactive Slot-wise Winding Diagram</strong>
+          <div class="mrui-3ph-toggles">
+            <button type="button" class="${mrActiveDiagramView === 'circular' ? 'active' : ''}" onclick="setMrDiagramView('circular')">Stator Map</button>
+            <button type="button" class="${mrActiveDiagramView === 'linear' ? 'active' : ''}" onclick="setMrDiagramView('linear')">Linear Pitch</button>
+            <button type="button" class="${mrActiveDiagramView === 'terminal' ? 'active' : ''}" onclick="setMrDiagramView('terminal')">Terminal / Leads</button>
           </div>
         </div>
+        <div class="mrui-wd-legend">${legendHtml}</div>
+        <div class="mrui-wd-svg-wrap" id="mrWdSvgWrap">${svgBody}</div>
+        <div class="mrui-wd-notes">
+          <div><b>Group Rule:</b> ${wd.groupRule}</div>
+          <div><b>Terminal Leads:</b> ${wd.terminalNotes}</div>
+        </div>
+      </div>
+    `;
+  }
 
+  function setMrDiagramView(view) {
+    mrActiveDiagramView = view;
+    const design = global.__lastMrDesignResult;
+    if (!design || !design.windingDiagram) return;
+    const box = document.getElementById('mrWindingDiagramBox');
+    if (box) {
+      box.outerHTML = renderWindingDiagramSection(design, false);
+    }
+  }
+  global.setMrDiagramView = setMrDiagramView;
+
+  function renderDesignCoreSectionsHtml(design, isForPdf) {
+    const r = design.ratings || {};
+    const t = design.totals || {};
+    const rawAlerts = Array.isArray(design.alerts) ? design.alerts : [];
+    const alerts = isForPdf
+      ? rawAlerts.filter(x => !String(x).includes('Quick Switch'))
+      : rawAlerts;
+
+    const alertsHtml = alerts.length > 0
+      ? `<div class="mrui-res-alerts">${alerts.map(x => `<div>${x}</div>`).join('')}</div>`
+      : '';
+
+    const testHtml = (design.testing || []).map(line => `<li>${line}</li>`).join('');
+
+    
+    const cv = design.coreValidation;
+    const coreValHtml = cv && Array.isArray(cv.checks) ? `
+      <div class="mrui-core-val-box">
+        <div class="mrui-core-val-title">📐 Stage 06 Core &amp; Electromagnetic Validation</div>
+        <div class="mrui-core-val-grid">
+          ${cv.checks.map(chk => `
+            <div class="mrui-cv-chip">
+              <small>${chk.label}</small>
+              <strong>${chk.value}</strong>
+              <span>${chk.status}</span>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    ` : '';
+
+    const diagramHtml = renderWindingDiagramSection(design, isForPdf);
+
+    if (design.isThreePhase && design.threePhase) {
+      const p3 = design.threePhase;
+      return `
         <div class="mrui-res-kpis">
           <div><small>POWER</small><strong>${r.power || '—'}</strong></div>
           <div><small>VOLTAGE &amp; FREQ</small><strong>${r.voltage || '—'}</strong></div>
-          <div><small>LINE CURRENT</small><strong>${r.estLineCurrent || '—'}</strong></div>
+          <div><small>LINE / PHASE AMP</small><strong>${r.estLineCurrent || '—'}</strong></div>
           <div><small>POLES &amp; SLOTS</small><strong>${r.poles || '—'} • ${r.slots || '—'}</strong></div>
         </div>
 
         <div class="mrui-res-cols">
           <div class="mrui-res-box main">
-            <h4>🔵 Main (Running) Winding</h4>
-            <div><b>Coil Pitch:</b> ${m.coilPitch}</div>
-            <div><b>Turns / Coil:</b> <span class="mrui-hl">${m.turnsPerCoil}</span> (Pole Total: ${m.turnsPerPole})</div>
-            <div><b>Wire Gauge:</b> <span class="mrui-hl">${m.swg}</span> × ${m.parallel}</div>
-            <div><b>Total Area:</b> ${m.totalAreaMm2} mm²</div>
-            <div><b>Connection:</b> ${m.connection}</div>
-            <div><b>Wire Length &amp; Wt:</b> ${m.wireLengthM} m (~${m.copperWeightG} g)</div>
-            <div><b>Resistance (20°C / 75°C):</b> ${m.resistance20C} Ω / ${m.resistance75C} Ω</div>
+            <h4>⚡ 3-Phase Balanced Winding (R-Y-B / U-V-W)</h4>
+            <div><b>Winding Layer:</b> ${p3.layer}</div>
+            <div><b>Coil Pitch:</b> <span class="mrui-hl">${p3.coilPitch}</span></div>
+            <div><b>Turns / Coil:</b> <span class="mrui-hl">${p3.turnsPerCoil} Turns</span></div>
+            <div><b>Wire Gauge:</b> <span class="mrui-hl">${p3.swg}</span> × ${p3.parallelStrands}</div>
+            <div><b>Copper Area:</b> ${p3.totalAreaMm2} mm²</div>
+            <div><b>Coils Distribution:</b> ${p3.totalCoils} Total Coils (${p3.coilsPerPhase}/Phase, ${p3.coilsPerGroup}/Group)</div>
+            <div><b>Winding Factors:</b> Kd = ${p3.kd} | Kp = ${p3.kp} | Kw = ${p3.kw}</div>
           </div>
 
           <div class="mrui-res-box aux">
-            <h4>🟠 Auxiliary (Starting) Winding</h4>
-            <div><b>Coil Pitch:</b> ${a.coilPitch}</div>
-            <div><b>Turns / Coil:</b> <span class="mrui-hl">${a.turnsPerCoil}</span> (Pole Total: ${a.turnsPerPole})</div>
-            <div><b>Wire Gauge:</b> <span class="mrui-hl">${a.swg}</span> × ${a.parallel}</div>
-            <div><b>Total Area:</b> ${a.totalAreaMm2} mm²</div>
-            <div><b>Connection:</b> ${a.connection}</div>
-            <div><b>Wire Length &amp; Wt:</b> ${a.wireLengthM} m (~${a.copperWeightG} g)</div>
-            <div><b>Resistance (20°C / 75°C):</b> ${a.resistance20C} Ω / ${a.resistance75C} Ω</div>
+            <h4>🔌 Connection, Copper &amp; Resistance</h4>
+            <div><b>Connection:</b> <span class="mrui-hl">${p3.connection}</span> (Vp = ${p3.vPhase} V, Ip = ${p3.iPhase} A)</div>
+            <div><b>Internal Groups:</b> ${p3.groupConnection}</div>
+            <div><b>Per-Phase Wire:</b> ${p3.perPhaseLenM} m (~${p3.perPhaseWeightG} g / phase)</div>
+            <div><b>Phase Res (20°C / 75°C):</b> ${p3.rPhase20} Ω / ${p3.rPhase75} Ω</div>
+            <div><b>Line-to-Line (20°C / 75°C):</b> <span class="mrui-hl">${p3.rLine20} Ω / ${p3.rLine75} Ω</span></div>
+            <div class="mrui-lead-box"><b>Terminal Leads:</b> ${p3.terminalGuide}</div>
           </div>
         </div>
 
         <div class="mrui-res-cap-bar">
-          <div><b>🔋 Capacitor (${c.type || 'Standard'}):</b> Run: <strong>${c.runCap}</strong> | Start: <strong>${c.startCap}</strong></div>
-          <div><b>📦 Total Copper:</b> <strong>${t.totalCopperKg} kg</strong> (${t.totalLengthM} m) | <b>Insulation:</b> ${t.insulationGrade}</div>
-        </div>
+            <div><b>📦 Total 3-Phase Copper:</b> <strong>${t.totalCopperKg} kg</strong> (${t.totalLengthM} m total) | <b>Insulation:</b> ${t.insulationGrade}</div>
+          </div>
 
-        ${alertsHtml}
+          ${coreValHtml}
+          ${diagramHtml}
+          ${alertsHtml}
 
         <div class="mrui-res-test">
-          <strong>🛠️ Winding Testing &amp; Direction Instructions (বাংলায়):</strong>
+          <strong>🛠️ 3-Phase Testing &amp; Direction Instructions (বাংলায়):</strong>
           <ol>${testHtml}</ol>
+        </div>
+      `;
+    }
+
+    const m = design.mainWinding || {};
+    const a = design.auxWinding || {};
+    const c = design.capacitor || {};
+
+    return `
+      <div class="mrui-res-kpis">
+        <div><small>POWER</small><strong>${r.power || '—'}</strong></div>
+        <div><small>VOLTAGE &amp; FREQ</small><strong>${r.voltage || '—'}</strong></div>
+        <div><small>LINE CURRENT</small><strong>${r.estLineCurrent || '—'}</strong></div>
+        <div><small>POLES &amp; SLOTS</small><strong>${r.poles || '—'} • ${r.slots || '—'}</strong></div>
+      </div>
+
+      <div class="mrui-res-cols">
+        <div class="mrui-res-box main">
+          <h4>🔵 Main (Running) Winding</h4>
+          <div><b>Coil Pitch:</b> ${m.coilPitch}</div>
+          <div><b>Turns / Coil:</b> <span class="mrui-hl">${m.turnsPerCoil}</span> (Pole Total: ${m.turnsPerPole})</div>
+          <div><b>Wire Gauge:</b> <span class="mrui-hl">${m.swg}</span> × ${m.parallel}</div>
+          <div><b>Total Area:</b> ${m.totalAreaMm2} mm²</div>
+          <div><b>Connection:</b> ${m.connection}</div>
+          <div><b>Wire Length &amp; Wt:</b> ${m.wireLengthM} m (~${m.copperWeightG} g)</div>
+          <div><b>Resistance (20°C / 75°C):</b> ${m.resistance20C} Ω / ${m.resistance75C} Ω</div>
+        </div>
+
+        <div class="mrui-res-box aux">
+          <h4>🟠 Auxiliary (Starting) Winding</h4>
+          <div><b>Coil Pitch:</b> ${a.coilPitch}</div>
+          <div><b>Turns / Coil:</b> <span class="mrui-hl">${a.turnsPerCoil}</span> (Pole Total: ${a.turnsPerPole})</div>
+          <div><b>Wire Gauge:</b> <span class="mrui-hl">${a.swg}</span> × ${a.parallel}</div>
+          <div><b>Total Area:</b> ${a.totalAreaMm2} mm²</div>
+          <div><b>Connection:</b> ${a.connection}</div>
+          <div><b>Wire Length &amp; Wt:</b> ${a.wireLengthM} m (~${a.copperWeightG} g)</div>
+          <div><b>Resistance (20°C / 75°C):</b> ${a.resistance20C} Ω / ${a.resistance75C} Ω</div>
+        </div>
+      </div>
+
+      <div class="mrui-res-cap-bar">
+        <div><b>🔋 Capacitor (${c.type || 'Standard'}):</b> Run: <strong>${c.runCap}</strong> | Start: <strong>${c.startCap}</strong></div>
+        <div><b>📦 Total Copper:</b> <strong>${t.totalCopperKg} kg</strong> (${t.totalLengthM} m) | <b>Insulation:</b> ${t.insulationGrade}</div>
+      </div>
+
+      ${coreValHtml}
+      ${diagramHtml}
+      ${alertsHtml}
+
+      <div class="mrui-res-test">
+        <strong>🛠️ Winding Testing &amp; Direction Instructions (বাংলায়):</strong>
+        <ol>${testHtml}</ol>
+      </div>
+    `;
+  }
+
+  function renderWindingDiagramBlockHtml(wd, isForPdf) {
+    const slotList = Array.isArray(wd.slotMap) ? wd.slotMap : [];
+    const totalSlots = Number(wd.totalSlots) || slotList.length || 24;
+    const boxW = Math.max(540, totalSlots * 18 + 36);
+    const stepX = (boxW - 36) / Math.max(1, totalSlots);
+
+    const colorOf = (label) => {
+      const s = String(label || '').toUpperCase();
+      if (s.startsWith('R') || s.startsWith('U')) return '#dc2626';
+      if (s.startsWith('Y') || s.startsWith('V')) return '#d97706';
+      if (s.startsWith('B') || s.startsWith('W')) return '#2563eb';
+      if (s.includes('M+A')) return '#7c3aed';
+      if (s.startsWith('M')) return '#2563eb';
+      if (s.startsWith('A')) return '#ea580c';
+      return '#64748b';
+    };
+
+    const barsSvg = slotList.map((sl, idx) => {
+      const x = 18 + idx * stepX;
+      const w = Math.max(10, stepX - 3);
+      const c1 = colorOf(sl.top || sl.main || sl.phase);
+      const c2 = sl.bottom ? colorOf(sl.bottom) : c1;
+      const lbl = sl.short || sl.top || sl.phase || '—';
+      return `
+        <rect x="${x.toFixed(1)}" y="24" width="${w.toFixed(1)}" height="24" rx="2.5" fill="${c1}" opacity="0.9"/>
+        ${sl.bottom ? `<rect x="${x.toFixed(1)}" y="50" width="${w.toFixed(1)}" height="18" rx="2.5" fill="${c2}" opacity="0.75"/>` : ''}
+        <text x="${(x + w / 2).toFixed(1)}" y="40" text-anchor="middle" font-size="8" font-weight="800" fill="#ffffff">${lbl}</text>
+        <text x="${(x + w / 2).toFixed(1)}" y="${sl.bottom ? 80 : 62}" text-anchor="middle" font-size="8.5" font-weight="700" fill="#334155">${sl.slot || (idx + 1)}</text>
+      `;
+    }).join('');
+
+    const legendHtml = wd.isThreePhase
+      ? `<span class="mrui-wd-leg"><i style="background:#dc2626"></i> R (U)</span>
+         <span class="mrui-wd-leg"><i style="background:#d97706"></i> Y (V)</span>
+         <span class="mrui-wd-leg"><i style="background:#2563eb"></i> B (W)</span>`
+      : `<span class="mrui-wd-leg"><i style="background:#2563eb"></i> Main (Run)</span>
+         <span class="mrui-wd-leg"><i style="background:#ea580c"></i> Aux (Start)</span>
+         <span class="mrui-wd-leg"><i style="background:#7c3aed"></i> Shared (M+A)</span>`;
+
+    const connText = wd.connectionDiagramText || '';
+
+    return `
+      <div class="mrui-wd-box ${isForPdf ? 'is-pdf' : ''}">
+        <div class="mrui-wd-head">
+          <strong>🗺️ Slot-wise Winding &amp; Connection Diagram (${totalSlots} Slots • ${wd.poles || 4}-Pole)</strong>
+          <div class="mrui-wd-legs">${legendHtml}</div>
+        </div>
+        <div class="mrui-wd-svg-scroll">
+          <svg viewBox="0 0 ${boxW} ${slotList[0]?.bottom ? 92 : 74}" class="mrui-wd-svg">
+            <text x="18" y="14" font-size="9.5" font-weight="800" fill="#06449e">Slot-wise Coil Placement (1 to ${totalSlots})</text>
+            ${barsSvg}
+          </svg>
+        </div>
+        ${connText ? `<div class="mrui-wd-conn">${connText}</div>` : ''}
+      </div>
+    `;
+  }
+
+  function renderRewindingResultHtml(design) {
+    const is3Ph = Boolean(design.isThreePhase && design.threePhase);
+    const p3 = design.threePhase || {};
+    const isStar = p3.connBase === 'star';
+    const isDouble = p3.layerKey === 'double';
+
+    const switchBar = is3Ph ? `
+      <div class="mrui-3ph-toggles">
+        <button type="button" class="${isStar ? 'active' : ''}" onclick="switchMr3PhOption('connection','star')">Star (Y)</button>
+        <button type="button" class="${!isStar ? 'active' : ''}" onclick="switchMr3PhOption('connection','delta')">Delta (Δ)</button>
+        <button type="button" class="${!isDouble ? 'active' : ''}" onclick="switchMr3PhOption('windingLayer','single')">Single Layer</button>
+        <button type="button" class="${isDouble ? 'active' : ''}" onclick="switchMr3PhOption('windingLayer','double')">Double Layer</button>
+      </div>
+    ` : '';
+
+    return `
+      <div class="mrui-res-card" id="mrDesignResultCard">
+        <div class="mrui-res-head mrui-res-head-flex">
+          <div>
+            <span class="mrui-res-badge">✓ VERIFIED ${is3Ph ? '3-PHASE' : '1-PHASE'} DESIGN</span>
+            <h3>${design.motorTypeLabel}</h3>
+            <small>${design.methodLabel}${is3Ph ? ` • ${p3.connection} • ${p3.layer}` : ''}</small>
+          </div>
+          <div class="mrui-res-actions">
+            ${switchBar}
+            <div class="mrui-pdf-btns">
+              <button type="button" class="mrui-pdf-dl-btn" onclick="downloadRewindingDesignPdf()">📥 Download PDF</button>
+              <button type="button" class="mrui-pdf-pr-btn" onclick="printRewindingDesignPdf()">🖨️ Print</button>
+            </div>
+          </div>
+        </div>
+
+        ${renderDesignCoreSectionsHtml(design, false)}
+      </div>
+    `;
+  }
+
+  function ensureDesignPdfHost() {
+    let host = document.getElementById('mrDesignPrintHost');
+    if (!host) {
+      host = document.createElement('div');
+      host.id = 'mrDesignPrintHost';
+      host.className = 'mr-guide-print-host';
+      document.body.appendChild(host);
+    }
+    return host;
+  }
+
+  function buildDesignReportPdfHtml(design) {
+    const helpers = global.__mrPdfHelpers || {};
+    const dateStr = typeof helpers.getFormattedDate === 'function'
+      ? helpers.getFormattedDate()
+      : new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+    const qrSvg = typeof helpers.buildQrSvgMarkup === 'function'
+      ? helpers.buildQrSvgMarkup('https://eeegpt.vercel.app/')
+      : '';
+    const refId = 'EEEGPT-MR-' + String(Date.now()).slice(-6);
+    const is3Ph = Boolean(design.isThreePhase && design.threePhase);
+    const subTitle = is3Ph
+      ? `${design.motorTypeLabel} • ${design.methodLabel} • ${design.threePhase.connection}`
+      : `${design.motorTypeLabel} • ${design.methodLabel}`;
+
+    return `
+      <div class="mr-guide-pages">
+        <div class="mr-pdf-page is-last mr-design-pdf-page">
+          <div class="mr-pdf-watermark" aria-hidden="true">
+            <img src="assets/android-icon.webp" alt="EEEGPT Watermark">
+            <span>EEEGPT</span>
+          </div>
+
+          <div class="mr-pdf-header">
+            <div class="mr-pdf-head-l">
+              <img src="assets/icon.webp" alt="EEEGPT">
+              <div>
+                <strong>EEEGPT — MOTOR REWINDING DESIGN REPORT</strong>
+                <small>Professional Electrical Engineering Platform</small>
+              </div>
+            </div>
+            <div class="mr-pdf-head-r">
+              <strong>Ref: ${refId}</strong>
+              <small>Date: ${dateStr} • Verified Engineering Sheet</small>
+            </div>
+          </div>
+
+          <div class="mr-pdf-body">
+            <div class="mr-pdf-title-box">
+              <h1>${design.motorTypeLabel}</h1>
+              <p>${subTitle}</p>
+            </div>
+            ${renderDesignCoreSectionsHtml(design, true)}
+          </div>
+
+          <div class="mr-pdf-footer">
+            <div class="mr-pdf-install-col">
+              <strong>📱 Install EEEGPT App (https://eeegpt.vercel.app/):</strong>
+              <span>1) Android ব্রাউজারে ওপেন করুন <b>https://eeegpt.vercel.app/</b> &nbsp; 2) Menu → <b>Install App / Add to Home Screen</b> চাপুন &nbsp; 3) Home Screen থেকে Offline সুবিধাসহ ব্যবহার করুন।</span>
+            </div>
+            <div class="mr-pdf-qr-box" title="Scan to open EEEGPT">
+              ${qrSvg}
+            </div>
+            <div class="mr-pdf-page-col">
+              <strong>EEEGPT</strong>
+              <small>Page 1 of 1</small>
+            </div>
+          </div>
         </div>
       </div>
     `;
   }
+
+  async function downloadRewindingDesignPdf() {
+    const design = global.__lastMrDesignResult;
+    if (!design) {
+      alert('প্রথমে Validate & Prepare Design বাটনে ক্লিক করে একটি ডিজাইন তৈরি করুন।');
+      return;
+    }
+
+    const helpers = global.__mrPdfHelpers || {};
+    const notify = typeof helpers.showGuideToast === 'function' ? helpers.showGuideToast : () => {};
+    notify('📥 Generating Motor Rewinding Design Report PDF...');
+
+    try {
+      if (typeof helpers.ensureQrLib === 'function') await helpers.ensureQrLib();
+      const html2pdf = typeof helpers.ensureHtml2Pdf === 'function'
+        ? await helpers.ensureHtml2Pdf()
+        : global.html2pdf;
+
+      if (!html2pdf) throw new Error('PDF library unavailable');
+
+      const host = ensureDesignPdfHost();
+      host.innerHTML = buildDesignReportPdfHtml(design);
+      host.classList.add('is-rendering-pdf');
+
+      const target = host.querySelector('.mr-guide-pages');
+      const safeName = String(design.motorTypeLabel || 'Motor_Rewinding')
+        .replace(/[^a-zA-Z0-9]+/g, '_')
+        .replace(/^_+|_+$/g, '');
+
+      await html2pdf().set({
+        margin: 0,
+        filename: `EEEGPT_${safeName}_Design_Report.pdf`,
+        image: { type: 'jpeg', quality: 0.96 },
+        html2canvas: { scale: 2, useCORS: true, logging: false },
+        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+      }).from(target).save();
+
+      host.classList.remove('is-rendering-pdf');
+      notify('✅ Design Report PDF downloaded!');
+    } catch (err) {
+      const host = document.getElementById('mrDesignPrintHost');
+      if (host) host.classList.remove('is-rendering-pdf');
+      printRewindingDesignPdf();
+    }
+  }
+
+  async function printRewindingDesignPdf() {
+    const design = global.__lastMrDesignResult;
+    if (!design) {
+      alert('প্রথমে একটি ডিজাইন তৈরি করুন।');
+      return;
+    }
+    const helpers = global.__mrPdfHelpers || {};
+    if (typeof helpers.ensureQrLib === 'function') await helpers.ensureQrLib().catch(() => {});
+    const host = ensureDesignPdfHost();
+    host.innerHTML = buildDesignReportPdfHtml(design);
+    document.body.classList.add('printing-mr-design');
+    setTimeout(() => {
+      global.print();
+      setTimeout(() => document.body.classList.remove('printing-mr-design'), 600);
+    }, 120);
+  }
+
+  global.downloadRewindingDesignPdf = downloadRewindingDesignPdf;
+  global.printRewindingDesignPdf = printRewindingDesignPdf;
 
   async function executeSecureRewindingDesign(payload) {
     const user = global.currentCloudUser;
@@ -1180,7 +1641,7 @@
     }
 
    showUiBanner('⏳ Secure Server-এ Winding Design হিসাব হচ্ছে...', false);
-   
+
     try {
       const token = await user.getIdToken();
       const apiUrl = `${getMrApiBase()}/api/rewinding/calculate`;
@@ -1205,6 +1666,7 @@
 
       global.__lastMrPayload = payload;
       global.__lastMrDesignResult = data.design;
+      global.__lastMrDesignRef = data.historyId || ('EEEGPT-MR-' + String(Date.now()).slice(-6));
       showUiBanner(renderRewindingResultHtml(data.design), false);
     } catch (err) {
       showUiBanner(`❌ ক্যালকুলেশন ব্যর্থ হয়েছে: ${err.message}`, true);
@@ -1269,6 +1731,69 @@
   global.setMrFieldHelp = setMrFieldHelp;
   global.updateMrAirGapPreview = updateMrAirGapPreview;
   global.loadMrSampleInput = loadMrSampleInput;
+  function reopenMrSavedDesign(item) {
+    if (!item || !item.inputs) return;
+    mrUiState.motorType = item.motorType || item.inputs.motorType || '1ph_cap_run';
+    mrUiState.method = item.method || item.inputs.method || 'A';
+    rerenderVisualBody();
+
+    const inp = item.inputs;
+    const setVal = (id, v) => {
+      const el = document.getElementById(id);
+      if (el && v !== undefined && v !== null) el.value = v;
+    };
+
+    if (mrUiState.method === 'A') {
+      setVal('mrA_power', inp.power);
+      setVal('mrA_powerUnit', inp.powerUnit);
+      setVal('mrA_volt', inp.voltage);
+      setVal('mrA_amp', inp.current);
+      setVal('mrA_rpm', inp.rpm);
+      setVal('mrA_poles', inp.poles);
+      setVal('mrA_freq', inp.freq);
+      setVal('mrA_phase', inp.phase);
+      onMrPhaseSync();
+      setVal('mrA_conn', inp.connection);
+      setVal('mrA_slots', inp.slots);
+      setVal('mrA_insClass', inp.insulationClass);
+    } else if (mrUiState.method === 'B') {
+      setVal('mrB_slots', inp.slots);
+      setVal('mrB_poles', inp.poles);
+      setVal('mrB_pitch', inp.pitch);
+      setVal('mrB_turns', inp.turns);
+      setVal('mrB_gauge', inp.wireGauge);
+      setVal('mrB_gaugeUnit', inp.wireGaugeUnit);
+      setVal('mrB_parallel', inp.parallel);
+      setVal('mrB_windingType', inp.windingType);
+      setVal('mrB_conn', inp.connection);
+      setVal('mrB_auxTurns', inp.auxTurns);
+      setVal('mrB_auxPitch', inp.auxPitch);
+      setVal('mrB_auxGauge', inp.auxGauge);
+      setVal('mrB_capUf', inp.capUf);
+    } else if (mrUiState.method === 'C') {
+      setVal('mrC_boreId', inp.boreId);
+      setVal('mrC_coreLen', inp.coreLen);
+      setVal('mrC_slots', inp.slots);
+      setVal('mrC_rotorOd', inp.rotorOd);
+      setVal('mrC_slotDepth', inp.slotDepth);
+      setVal('mrC_slotWidth', inp.slotWidth);
+      setVal('mrC_toothWidth', inp.toothWidth);
+      setVal('mrC_volt', inp.voltage);
+      setVal('mrC_poles', inp.poles);
+      setVal('mrC_targetPower', inp.targetPower);
+      setVal('mrC_targetUnit', inp.targetUnit);
+      setVal('mrC_duty', inp.duty);
+      setVal('mrC_conn', inp.connection);
+      setVal('mrC_layer', inp.windingLayer);
+      updateMrAirGapPreview();
+    }
+
+    const host = document.getElementById('mrVisualUiMount');
+    if (host) host.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    submitMrVisualInputs();
+  }
+
+  global.reopenMrSavedDesign = reopenMrSavedDesign;
   global.submitMrVisualInputs = submitMrVisualInputs;
   global.clearMrVisualInputs = clearMrVisualInputs;
   global.validateAndBuildRewindingPayload = validateAndBuildRewindingPayload;

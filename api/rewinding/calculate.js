@@ -1,6 +1,9 @@
 const { setCorsHeaders, verifyRewindingRequest } = require('../_lib/firebase-admin');
 const { calculateSinglePhase } = require('../_lib/engine-1ph');
 const { calculateThreePhase } = require('../_lib/engine-3ph');
+const { calculateFromEmptyCore } = require('../_lib/engine-core');
+const { calculateSpecialMotor } = require('../_lib/engine-special');
+const { attachWindingDiagram } = require('../_lib/winding-diagram');
 
 module.exports = async function handler(req, res) {
   setCorsHeaders(req, res);
@@ -27,8 +30,14 @@ module.exports = async function handler(req, res) {
       return res.status(400).json({ error: 'Invalid design payload.' });
     }
 
-    const isThreePhase = motorType === '3ph_induction' || String(inputs.phase || '') === '3';
-    const design = isThreePhase ? calculateThreePhase(payload) : calculateSinglePhase(payload);
+    const isSpecial = motorType === 'dahlander_2speed' || motorType === '1ph_split_phase';
+    const isThreePhase = motorType === '3ph_induction' || motorType === 'dahlander_2speed' || String(inputs.phase || '') === '3';
+    const design = isSpecial
+      ? calculateSpecialMotor(payload)
+      : (method === 'C'
+          ? calculateFromEmptyCore(payload)
+          : (isThreePhase ? calculateThreePhase(payload) : calculateSinglePhase(payload)));
+    attachWindingDiagram(design, payload);
 
     // Optional Design History Save to Firebase RTDB
     let historyId = null;
@@ -51,6 +60,16 @@ module.exports = async function handler(req, res) {
             auxTurns: design.auxWinding.turnsPerCoil,
             capacitor: design.capacitor.runCap !== 'Not Required' ? design.capacitor.runCap : design.capacitor.startCap
           };
+
+      // Log User Activity for Admin Monitoring
+      await authUser.db.ref('rewinding_activity_log').push({
+        at: Date.now(),
+        uid: authUser.uid,
+        email: authUser.email,
+        motorType,
+        motorTypeLabel: design.motorTypeLabel,
+        method
+      }).catch(() => {});
 
       await authUser.db.ref(`rewinding_history/${authUser.uid}/${historyId}`).set({
         id: historyId,

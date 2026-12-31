@@ -13,6 +13,24 @@ module.exports = async function handler(req, res) {
 
   try {
     const authUser = await verifyRewindingRequest(req);
+
+    // Mask Admin email from non-admin users before sending response
+    let safeSub = authUser.subscription || null;
+    if (safeSub && authUser.role !== 'admin') {
+      safeSub = { ...safeSub };
+      if (safeSub.approvedBy) safeSub.approvedBy = 'Admin';
+      if (Array.isArray(safeSub.history)) {
+        safeSub.history = safeSub.history.map(item => {
+          const byVal = String(item?.by || '');
+          const isSelf = byVal && authUser.email && byVal.toLowerCase() === authUser.email.toLowerCase();
+          return {
+            ...item,
+            by: isSelf ? 'User' : 'Admin'
+          };
+        });
+      }
+    }
+
     return res.status(200).json({
       ok: true,
       authenticated: authUser.authenticated,
@@ -24,7 +42,7 @@ module.exports = async function handler(req, res) {
       hasFormulaAccess: authUser.hasFormulaAccess,
       status: authUser.status,
       daysLeft: authUser.daysLeft,
-      subscription: authUser.subscription
+      subscription: safeSub
     });
   } catch (err) {
     const code = err.statusCode || 500;

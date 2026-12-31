@@ -12,6 +12,7 @@ const FILES_TO_CACHE = [
   './motor-guide.js',
   './motor-rewinding.js',
   './motor-ui.js',
+  './global-pdf-branding.js',
   './verification-suite.js',
   './monitoring.js',
   './standards-db.js',

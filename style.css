@@ -1452,8 +1452,8 @@ select.unit option {
   .home,
   .page:not(.on),
   #electricalPage,
-  #loadPage,
-  #converterPage,
+  #auditPage,
+  #automationPage,
   #cablePage .load-tabs,
   #cablePage .actions,
   #cablePage .tag,
@@ -11177,4 +11177,724 @@ select.unit option {
   border-radius: 7px;
   font-size: 11px;
   color: #1e40af;
+}
+
+/* =========================================================
+   MOTOR REWINDING: DESKTOP UI, COMPACT HEADER & DESIGN PDF
+========================================================= */
+.mr-top-btns {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.mr-top-mini-btn {
+  height: 32px !important;
+  padding: 0 9px !important;
+  font-size: 11px !important;
+}
+
+.mr-view-switch-btn {
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 99px;
+  border: 1px solid #bfdbfe;
+  background: #eff6ff;
+  color: #1d4ed8;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.mr-exp-mini {
+  font-size: 11px;
+  font-weight: 700;
+  color: #047857;
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  padding: 2px 9px;
+  border-radius: 99px;
+}
+
+/* Desktop Mode Expansion */
+.app:has(#motorRewindingPage.on.mr-desktop-active) {
+  max-width: 1280px !important;
+  width: 100% !important;
+  padding: 16px 20px !important;
+}
+
+#motorRewindingPage.mr-desktop-active .mrui-workspace-grid {
+  grid-template-columns: 1.35fr 0.9fr;
+  gap: 18px;
+}
+
+#motorRewindingPage.mr-desktop-active .mrui-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.mrui-res-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+.mrui-pdf-btns {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.mrui-pdf-dl-btn {
+  height: 29px;
+  padding: 0 10px;
+  border: none;
+  border-radius: 7px;
+  background: #06449e;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.mrui-pdf-pr-btn {
+  height: 29px;
+  padding: 0 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  background: #ffffff;
+  color: #0f172a;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.mr-design-pdf-page .mrui-res-kpis {
+  margin: 4px 0 8px;
+}
+
+.mr-design-pdf-page .mrui-res-box {
+  padding: 8px 10px;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.mr-design-pdf-page .mrui-res-cap-bar,
+.mr-design-pdf-page .mrui-res-alerts,
+.mr-design-pdf-page .mrui-res-test {
+  margin-top: 7px;
+  padding: 7px 10px;
+  font-size: 10.5px;
+}
+
+@media screen {
+  body.dark-mode .mr-view-switch-btn {
+    background: #10231b;
+    border-color: #285c43;
+    color: #4fd18b;
+  }
+  body.dark-mode .mr-exp-mini {
+    background: #10231b;
+    border-color: #285c43;
+    color: #6ee7b7;
+  }
+  body.dark-mode .mrui-pdf-pr-btn {
+    background: #0c1214;
+    border-color: #2b3738;
+    color: #edf3f1;
+  }
+}
+
+@media print {
+  body.printing-mr-design > *:not(#mrDesignPrintHost) {
+    display: none !important;
+  }
+  body.printing-mr-design #mrDesignPrintHost {
+    display: block !important;
+    width: 100% !important;
+  }
+  body.printing-mr-design .mr-pdf-page {
+    border: none !important;
+    border-radius: 0 !important;
+    width: 100% !important;
+    min-height: 274mm !important;
+    padding: 4mm 5mm !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+}
+
+/* Stage 06: Core Validation Scorecard */
+.mrui-core-val-box {
+  margin-top: 9px;
+  padding: 9px 11px;
+  border-radius: 9px;
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+}
+
+.mrui-core-val-title {
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #06449e;
+  margin-bottom: 6px;
+}
+
+.mrui-core-val-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 6px;
+}
+
+.mrui-cv-chip {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 7px;
+  padding: 6px 8px;
+}
+
+.mrui-cv-chip small {
+  display: block;
+  font-size: 9.5px;
+  font-weight: 700;
+  color: #64748b;
+}
+
+.mrui-cv-chip strong {
+  display: block;
+  font-size: 12px;
+  color: #0f172a;
+  margin: 2px 0;
+}
+
+.mrui-cv-chip span {
+  display: inline-block;
+  font-size: 9.5px;
+  font-weight: 700;
+  color: #059669;
+}
+
+@media screen {
+  body.dark-mode .mrui-core-val-box,
+  body.dark-mode .mrui-cv-chip {
+    background: #0c1214 !important;
+    border-color: #2b3738 !important;
+    color: #edf3f1 !important;
+  }
+  body.dark-mode .mrui-cv-chip strong {
+    color: #edf3f1 !important;
+  }
+  body.dark-mode .mrui-core-val-title {
+    color: #60a5fa !important;
+  }
+}
+/* Stage 06 & 07: Core Validation, Winding Diagram & Design PDF Styles */
+.mrui-core-val-box {
+  margin-top: 9px;
+  padding: 9px 11px;
+  border-radius: 9px;
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+}
+
+.mrui-core-val-title {
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #06449e;
+  margin-bottom: 6px;
+}
+
+.mrui-core-val-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 6px;
+}
+
+.mrui-cv-chip {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 7px;
+  padding: 6px 8px;
+}
+
+.mrui-cv-chip small { display: block; font-size: 9.5px; font-weight: 700; color: #64748b; }
+.mrui-cv-chip strong { display: block; font-size: 12px; color: #0f172a; margin: 2px 0; }
+.mrui-cv-chip span { display: inline-block; font-size: 9.5px; font-weight: 700; color: #059669; }
+
+.mrui-res-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+.mrui-pdf-btns {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.mrui-wd-box {
+  margin-top: 10px;
+  padding: 10px;
+  border-radius: 10px;
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+}
+
+.mrui-wd-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 6px;
+  font-size: 12.5px;
+  color: #06449e;
+}
+
+.mrui-wd-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-bottom: 7px;
+}
+
+.mrui-wd-leg-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10.5px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 99px;
+  padding: 2px 8px;
+  color: #334155;
+}
+
+.mrui-wd-leg-pill i {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+
+.mrui-wd-svg-wrap {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 6px;
+  overflow-x: auto;
+}
+
+.mrui-wd-pdf-2col {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.mrui-wd-notes {
+  margin-top: 6px;
+  font-size: 11px;
+  line-height: 1.45;
+  color: #334155;
+}
+
+.mr-design-pdf-page .mrui-res-kpis {
+  margin: 4px 0 6px;
+  gap: 5px;
+}
+
+.mr-design-pdf-page .mrui-res-cols {
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.mr-design-pdf-page .mrui-res-box,
+.mr-design-pdf-page .mrui-core-val-box,
+.mr-design-pdf-page .mrui-wd-box,
+.mr-design-pdf-page .mrui-res-test,
+.mr-design-pdf-page .mrui-res-cap-bar {
+  padding: 6px 8px;
+  font-size: 10px;
+  line-height: 1.4;
+  margin-top: 5px;
+}
+
+.mr-design-pdf-page .mrui-diag-svg {
+  max-height: 135px;
+}
+
+@media screen {
+  body.dark-mode .mrui-core-val-box,
+  body.dark-mode .mrui-cv-chip,
+  body.dark-mode .mrui-wd-box,
+  body.dark-mode .mrui-wd-leg-pill,
+  body.dark-mode .mrui-wd-svg-wrap {
+    background: #0c1214 !important;
+    border-color: #2b3738 !important;
+    color: #edf3f1 !important;
+  }
+  body.dark-mode .mrui-cv-chip strong,
+  body.dark-mode .mrui-wd-notes {
+    color: #edf3f1 !important;
+  }
+  body.dark-mode .mrui-core-val-title,
+  body.dark-mode .mrui-wd-head {
+    color: #60a5fa !important;
+  }
+}
+
+@media print {
+  body.printing-mr-design > *:not(#mrDesignPrintHost) {
+    display: none !important;
+  }
+  body.printing-mr-design #mrDesignPrintHost {
+    display: block !important;
+    width: 100% !important;
+  }
+  body.printing-mr-design .mr-pdf-page {
+    border: none !important;
+    border-radius: 0 !important;
+    width: 100% !important;
+    min-height: 274mm !important;
+    padding: 4mm 5mm !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+}
+/* Stage 08: Admin Engineering Panel & User Design History */
+.mr-hist-flex {
+  flex-direction: row !important;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.mr-adm-fgroup {
+  margin-bottom: 11px;
+  border: 1px solid var(--l);
+  border-radius: 10px;
+  padding: 9px 11px;
+  background: #f8fafc;
+}
+
+.mr-adm-fgroup h4 {
+  margin: 0 0 7px;
+  font-size: 12.5px;
+  color: #06449e;
+}
+
+.mr-adm-fitem {
+  padding: 6px 0;
+  border-top: 1px dashed #cbd5e1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 11.5px;
+}
+
+.mr-adm-fitem code {
+  display: inline-block;
+  width: fit-content;
+  background: #eef2ff;
+  color: #1e40af;
+  padding: 2px 7px;
+  border-radius: 5px;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.mr-adm-fitem small {
+  color: var(--m);
+  font-size: 10.5px;
+}
+
+.mr-adm-json {
+  background: #0f172a;
+  color: #86efac;
+  border-radius: 9px;
+  padding: 10px;
+  font-size: 11px;
+  max-height: 280px;
+  overflow: auto;
+  margin: 0;
+}
+
+@media screen {
+  body.dark-mode .mr-adm-fgroup {
+    background: #0c1214 !important;
+    border-color: #2b3738 !important;
+  }
+  body.dark-mode .mr-adm-fgroup h4 {
+    color: #60a5fa !important;
+  }
+  body.dark-mode .mr-adm-fitem code {
+    background: #111c33;
+    color: #93c5fd;
+  }
+}
+/* =========================================================
+   STAGE 09: GLOBAL PDF BRANDING (WATERMARK, HEADER & INSTALL FOOTER)
+========================================================= */
+.eeegpt-global-watermark,
+.eeegpt-global-print-header,
+.eeegpt-global-print-footer {
+  display: none;
+}
+
+.egp-auto-print-bar {
+  display: flex;
+  justify-content: flex-end;
+  margin: 10px 0 6px;
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 10mm 10mm 14mm 10mm;
+    @bottom-right {
+      content: "Page " counter(page) " of " counter(pages);
+      font-size: 8.5pt;
+      color: #475569;
+    }
+  }
+
+  .egp-auto-print-bar {
+    display: none !important;
+  }
+
+  /* Prevent duplicate per-page watermark when global watermark is active */
+  .page .print-watermark {
+    display: none !important;
+  }
+
+  /* Do not overlay global chrome on modules that have their own custom multi-page A4 sheet */
+  body.printing-plc-pdf .eeegpt-global-watermark,
+  body.printing-plc-pdf .eeegpt-global-print-header,
+  body.printing-plc-pdf .eeegpt-global-print-footer,
+  body.printing-plc-guide .eeegpt-global-watermark,
+  body.printing-plc-guide .eeegpt-global-print-header,
+  body.printing-plc-guide .eeegpt-global-print-footer,
+  body.printing-mr-guide .eeegpt-global-watermark,
+  body.printing-mr-guide .eeegpt-global-print-header,
+  body.printing-mr-guide .eeegpt-global-print-footer,
+  body.printing-mr-design .eeegpt-global-watermark,
+  body.printing-mr-design .eeegpt-global-print-header,
+  body.printing-mr-design .eeegpt-global-print-footer {
+    display: none !important;
+  }
+
+  /* Global Transparent Watermark on every printed page */
+  .eeegpt-global-watermark {
+    display: flex !important;
+    flex-direction: column;
+    position: fixed !important;
+    inset: 0 !important;
+    align-items: center !important;
+    justify-content: center !important;
+    pointer-events: none !important;
+    z-index: 9999 !important;
+    opacity: 0.08 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  .eeegpt-global-watermark img {
+    width: 240px !important;
+    height: 240px !important;
+    border-radius: 50% !important;
+    object-fit: cover !important;
+  }
+
+  .eeegpt-global-watermark span {
+    font-size: 38px !important;
+    font-weight: 900 !important;
+    letter-spacing: 10px !important;
+    color: #06449e !important;
+    margin-top: 8px !important;
+  }
+
+  /* Global Header */
+  .eeegpt-global-print-header {
+    display: flex !important;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    border-bottom: 2px solid #06449e;
+    padding-bottom: 7px;
+    margin-bottom: 10px;
+    color: #0f172a !important;
+  }
+
+  .egp-head-l {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+  }
+
+  .egp-head-l img {
+    width: 34px !important;
+    height: 34px !important;
+    border-radius: 50%;
+    border: 1.5px solid #059669;
+  }
+
+  .egp-head-l strong,
+  .egp-head-r strong {
+    display: block;
+    font-size: 12px;
+    color: #0f172a !important;
+  }
+
+  .egp-head-l small,
+  .egp-head-r small {
+    display: block;
+    font-size: 9.5px;
+    color: #475569 !important;
+  }
+
+  .egp-head-r {
+    text-align: right;
+    flex-shrink: 0;
+  }
+
+  /* Global App Install & Branding Footer */
+  .eeegpt-global-print-footer {
+    display: block !important;
+    margin-top: 14px;
+    padding-top: 8px;
+    border-top: 1.5px solid #06449e;
+    page-break-inside: avoid;
+    break-inside: avoid;
+    color: #0f172a !important;
+  }
+
+  .egp-foot-install {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    background: #f0fdf4 !important;
+    border: 1px solid #a7f3d0;
+    border-left: 3.5px solid #059669;
+    border-radius: 6px;
+    padding: 6px 9px;
+    margin-bottom: 5px;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  .egp-foot-text {
+    font-size: 9px;
+    line-height: 1.4;
+    color: #065f46 !important;
+  }
+
+  .egp-foot-text strong {
+    display: block;
+    font-size: 9.5px;
+    color: #06449e !important;
+    margin-bottom: 2px;
+  }
+
+  .egp-foot-qr {
+    width: 38px;
+    height: 38px;
+    flex-shrink: 0;
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 4px;
+    padding: 2px;
+  }
+
+  .egp-foot-qr svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  .egp-foot-bar {
+    display: flex;
+    justify-content: space-between;
+    font-size: 8.5px;
+    color: #475569 !important;
+  }
+}
+/* Winding Diagram Box (Stage 07/10) */
+.mrui-wd-box {
+  margin-top: 9px;
+  padding: 9px 11px;
+  border-radius: 9px;
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+}
+
+.mrui-wd-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 6px;
+  font-size: 11.5px;
+  color: #06449e;
+}
+
+.mrui-wd-legs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 10px;
+  font-weight: 700;
+  color: #334155;
+}
+
+.mrui-wd-leg i {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  margin-right: 3px;
+  vertical-align: middle;
+}
+
+.mrui-wd-svg-scroll {
+  overflow-x: auto;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 7px;
+  padding: 4px;
+}
+
+.mrui-wd-svg {
+  width: 100%;
+  min-width: 460px;
+  height: auto;
+  display: block;
+}
+
+.mrui-wd-box.is-pdf .mrui-wd-svg {
+  min-width: 0;
+}
+
+.mrui-wd-conn {
+  margin-top: 6px;
+  font-size: 11px;
+  color: #1e293b;
+  line-height: 1.45;
+}
+
+@media screen {
+  body.dark-mode .mrui-wd-box,
+  body.dark-mode .mrui-wd-svg-scroll {
+    background: #0c1214 !important;
+    border-color: #2b3738 !important;
+    color: #edf3f1 !important;
+  }
+  body.dark-mode .mrui-wd-head { color: #60a5fa !important; }
+  body.dark-mode .mrui-wd-legs,
+  body.dark-mode .mrui-wd-conn { color: #cbd5e1 !important; }
 }

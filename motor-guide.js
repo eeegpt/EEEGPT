@@ -238,7 +238,7 @@
     return `
       <div class="mr-guide-pages">
 
-        <!-- PAGE 1: OVERVIEW & SUBSCRIPTION -->
+        <!-- PAGE 1: OVERVIEW & WORKFLOW -->
         <div class="mr-pdf-page">
           ${p1.watermark}
           ${p1.header}
@@ -249,15 +249,15 @@
             </div>
 
             <div class="mr-pdf-sec">
-              <h3>১. কার জন্য কোন সুবিধা (Access &amp; Subscription Rules)</h3>
+              <h3>১. সাপোর্টেড মোটর ও ইঞ্জিনিয়ারিং আউটপুট</h3>
               <table class="mr-pdf-table">
                 <thead>
-                  <tr><th>User Type</th><th>কী কী ব্যবহার করতে পারবেন</th></tr>
+                  <tr><th>Motor Category</th><th>টুল থেকে যা যা পাবেন</th></tr>
                 </thead>
                 <tbody>
-                  <tr><td><b>Free User</b></td><td>এই সম্পূর্ণ User Guide PDF ডাউনলোড ও Subscription তথ্য দেখতে পারবেন।</td></tr>
-                  <tr><td><b>Premium User</b></td><td>সম্পূর্ণ Motor Rewinding Design Tool (1-Ph, 3-Ph, Submersible, Fan), Winding Diagram ও Design Report PDF ডাউনলোড করতে পারবেন।</td></tr>
-                  <tr><td><b>Admin</b></td><td>সম্পূর্ণ Tool + সব Engineering Formula + SWG/Wire Database + Subscription Management।</td></tr>
+                  <tr><td><b>1-Phase Motors</b></td><td>Capacitor Run, Capacitor Start, Dual Capacitor, Submersible Pump ও Ceiling/Table Fan ডিজাইন।</td></tr>
+                  <tr><td><b>3-Phase Induction</b></td><td>Single/Double Layer, Star (Y) / Delta (Δ), Short-Pitch Factor (Kp, Kd), 6-Terminal Lead ও Line-to-Line Ω।</td></tr>
+                  <tr><td><b>Engineering Output</b></td><td>Coil Pitch, Turns/Coil, SWG ও Parallel Wire, Copper Length/Weight (kg), Capacitor ও A4 PDF Report।</td></tr>
                 </tbody>
               </table>
             </div>
@@ -272,12 +272,12 @@
             </div>
 
             <div class="mr-pdf-sec">
-              <h3>৩. Premium Subscription নেওয়ার নিয়ম</h3>
+              <h3>৩. ধাপে ধাপে ডিজাইন ও PDF রিপোর্ট তৈরির নিয়ম</h3>
               <ol class="mr-pdf-list">
-                <li>EEEGPT অ্যাপে <b>Electrical → Motor Rewinding Design</b> ওপেন করে <b>Sign in with Google</b> দিন।</li>
-                <li>পছন্দের প্ল্যান (১ মাস / ৩ মাস / ৬ মাস / ১ বছর) বেছে নিয়ে পেমেন্ট করুন।</li>
-                <li><b>Request Premium Subscription</b> ফর্মে Payment Method, <b>Transaction ID (TrxID)</b> ও মোবাইল নম্বর লিখে Submit করুন।</li>
-                <li>Admin পেমেন্ট যাচাই করে Approve করলেই সাথে সাথে আপনার Premium Access চালু হবে এবং মেয়াদ (Expiry Date) দেখতে পাবেন।</li>
+                <li>EEEGPT অ্যাপে <b>Electrical → Motor Rewinding Design</b> ওপেন করে <b>Google Sign In</b> সম্পন্ন করুন।</li>
+                <li>মোটরের ধরন (1-Phase / 3-Phase / Submersible / Fan) এবং উপযুক্ত Input Method (A, B অথবা C) নির্বাচন করুন।</li>
+                <li>প্রতিটি ঘরের পাশে থাকা <b>(? ছবি)</b> বাটনে ক্লিক করে মাপ নেওয়ার নিয়ম দেখে সঠিক সংখ্যা বসান।</li>
+                <li><b>Validate &amp; Prepare Design</b> চাপলে রেজাল্ট পাওয়া যাবে এবং সেখান থেকে <b>Download Design PDF</b> দিয়ে প্রিন্ট/সেভ করতে পারবেন।</li>
               </ol>
             </div>
           </div>
@@ -482,12 +482,15 @@
     }
   }
 
-  global.triggerPublicRewindingGuideOnOpen = function () {
-    try {
-      if (sessionStorage.getItem(GUIDE_AUTODL_KEY) === '1') return;
-      sessionStorage.setItem(GUIDE_AUTODL_KEY, '1');
-    } catch (e) {}
-    setTimeout(() => downloadRewindingGuidePdf({ auto: true }), 250);
+  // Auto PDF download disabled: user can download User Guide PDF manually when needed
+  global.triggerPublicRewindingGuideOnOpen = function () {};
+
+  global.__mrPdfHelpers = {
+    ensureHtml2Pdf,
+    ensureQrLib,
+    buildQrSvgMarkup,
+    showGuideToast,
+    getFormattedDate
   };
 
   global.openRewindingGuideModal = openRewindingGuideModal;
