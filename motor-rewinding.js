@@ -386,11 +386,10 @@
 
       ${renderPublicGuideCard()}
 
-      <div class="card" style="margin-top:12px;">
-        <div class="label">MOTOR REWINDING WORKSPACE (STAGE 03–07 TARGET)</div>
-        <p class="mr-desc">
-          ✓ Permission Verified via Backend! পরবর্তী স্টেজে এখানে Visual Input UI (Nameplate / Old Winding / New Stator Design),
-          Secure Backend Calculation Engine এবং Winding Diagram + Branded PDF Generator যুক্ত হবে।
+      <div class="card mr-tool-card" style="margin-top:12px;">
+        <div class="label">MOTOR REWINDING WORKSPACE (SECURE ENGINE ACTIVE)</div>
+        <p class="mr-desc mr-placeholder-box">
+          ⏳ Loading Visual Input UI...
         </p>
       </div>
 
