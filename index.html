@@ -295,6 +295,9 @@ getRedirectResult(auth).catch(() => {});
 onAuthStateChanged(auth, (user) => {
   window.currentCloudUser = user || null;
   window.renderCloudAuthBars();
+  if (typeof window.onRewindingAuthChanged === 'function') {
+    window.onRewindingAuthChanged(user || null);
+  }
 
   if (unsubUserCloud) {
     unsubUserCloud();
@@ -705,6 +708,14 @@ document.addEventListener("DOMContentLoaded", () => {
       <span>
         <b>IPS / UPS &amp; Battery Backup</b>
         <small>Backup Time • Inverter VA • Charger Sizing</small>
+      </span>
+    </button>
+
+    <button class="tool" onclick="showMotorRewinding()">
+      <span class="tool-icon">🌀</span>
+      <span>
+        <b>Motor Rewinding Design <span class="audit-badge" style="background:#d97706;">PRO</span></b>
+        <small>1-Ph &amp; 3-Ph Winding • Slot &amp; SWG • User Guide PDF</small>
       </span>
     </button>
   </div>
@@ -4640,6 +4651,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
 </section>
 
+<!-- =========================================================
+     HTML: MOTOR REWINDING DESIGN PAGE (PREMIUM MODULE)
+========================================================= -->
+<section class="page" id="motorRewindingPage"></section>
+
 </div><!-- /.app -->
 
 <!-- Vercel Analytics (Only loads on live server, not localhost) -->
@@ -4662,6 +4678,9 @@ document.addEventListener("DOMContentLoaded", () => {
 <script defer src="./ai-chat.js"></script>
 <script defer src="./electrical-tools.js"></script>
 <script defer src="./verification-suite.js"></script>
+<script defer src="./motor-guide.js"></script>
+<script defer src="./motor-rewinding.js"></script>
+<script defer src="./motor-ui.js"></script>
 <script defer src="./app.js"></script>
 <script defer src="./monitoring.js"></script>
 

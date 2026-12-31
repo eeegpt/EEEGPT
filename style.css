@@ -10296,3 +10296,885 @@ select.unit option {
     color: #64748b;
   }
 }
+
+/* =========================================================
+   MOTOR REWINDING PREMIUM MODULE (STAGE 01 STYLES)
+========================================================= */
+.mr-gate-banner {
+  border-radius: 12px;
+  padding: 13px 14px;
+  margin-bottom: 12px;
+  border: 1px solid var(--l);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+.mr-gate-banner strong { display: block; font-size: 14px; margin-bottom: 4px; }
+.mr-gate-banner p { margin: 0 0 8px; }
+.mr-gate-banner.is-guest,
+.mr-gate-banner.is-free    { background: #eff6ff; border-color: #bfdbfe; color: #1e3a8a; }
+.mr-gate-banner.is-pending { background: #fffbeb; border-color: #fde68a; color: #92400e; }
+.mr-gate-banner.is-expired { background: #fef2f2; border-color: #fecaca; color: #991b1b; }
+.mr-gate-banner.is-active  { background: #ecfdf5; border-color: #a7f3d0; color: #065f46; }
+
+.mr-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.mr-desc { margin: 0; font-size: 12.5px; line-height: 1.55; color: var(--m); }
+
+.mr-role-pill {
+  padding: 4px 10px;
+  border-radius: 99px;
+  font-size: 11px;
+  font-weight: 800;
+}
+.mr-role-pill.admin   { background: #1d4ed8; color: #ffffff; }
+.mr-role-pill.premium { background: #059669; color: #ffffff; }
+
+.mr-hist-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+}
+.mr-hist-row {
+  background: #f8fafc;
+  border: 1px solid var(--l);
+  border-radius: 8px;
+  padding: 7px 10px;
+  font-size: 11.5px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+@media screen {
+  body.dark-mode .mr-gate-banner.is-guest,
+  body.dark-mode .mr-gate-banner.is-free    { background: #111c33; border-color: #1d4ed8; color: #bfdbfe; }
+  body.dark-mode .mr-gate-banner.is-pending { background: #261c0f; border-color: #854d0e; color: #fde68a; }
+  body.dark-mode .mr-gate-banner.is-expired { background: #2a1215; border-color: #7f1d1d; color: #fecaca; }
+  body.dark-mode .mr-gate-banner.is-active  { background: #10231b; border-color: #285c43; color: #a7f3d0; }
+  body.dark-mode .mr-hist-row { background: #0c1214; border-color: #2b3738; color: #edf3f1; }
+}
+
+/* =========================================================
+   MOTOR REWINDING PUBLIC USER GUIDE PDF & BRANDING (STAGE 02)
+========================================================= */
+.mr-guide-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translate(-50%, 16px);
+  z-index: 10050;
+  background: #0f172a;
+  color: #ffffff;
+  border: 1px solid #334155;
+  border-radius: 99px;
+  padding: 9px 16px;
+  font-size: 12px;
+  font-weight: 700;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.28);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.mr-guide-toast.show {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+.mr-guide-print-host {
+  display: none;
+}
+.mr-guide-print-host.is-rendering-pdf {
+  display: block !important;
+  position: fixed;
+  left: -9999px;
+  top: 0;
+  width: 210mm;
+  background: #ffffff;
+  z-index: -1;
+}
+
+.mr-guide-pages {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.mr-pdf-page {
+  position: relative;
+  width: 100%;
+  max-width: 210mm;
+  min-height: 296mm;
+  margin: 0 auto;
+  padding: 10mm 11mm;
+  background: #ffffff;
+  color: #0f172a;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.mr-guide-print-host.is-rendering-pdf .mr-pdf-page {
+  width: 210mm;
+  height: 296.5mm;
+  min-height: 296.5mm;
+  border: none;
+  border-radius: 0;
+}
+
+.mr-pdf-watermark {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 1;
+  opacity: 0.085;
+}
+.mr-pdf-watermark img {
+  width: 230px;
+  height: 230px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.mr-pdf-watermark span {
+  font-size: 36px;
+  font-weight: 900;
+  letter-spacing: 10px;
+  color: #06449e;
+  margin-top: 6px;
+}
+
+.mr-pdf-header,
+.mr-pdf-body,
+.mr-pdf-footer {
+  position: relative;
+  z-index: 2;
+}
+
+.mr-pdf-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  border-bottom: 2px solid #06449e;
+  padding-bottom: 6px;
+  margin-bottom: 8px;
+}
+.mr-pdf-head-l {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.mr-pdf-head-l img {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1.5px solid #059669;
+}
+.mr-pdf-head-l strong,
+.mr-pdf-head-r strong {
+  display: block;
+  font-size: 11.5px;
+  color: #0f172a;
+}
+.mr-pdf-head-l small,
+.mr-pdf-head-r small {
+  display: block;
+  font-size: 9px;
+  color: #475569;
+}
+.mr-pdf-head-r {
+  text-align: right;
+  flex-shrink: 0;
+}
+
+.mr-pdf-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.mr-pdf-title-box {
+  background: linear-gradient(135deg, #eff6ff, #ecfdf5);
+  border: 1px solid #bfdbfe;
+  border-left: 4px solid #06449e;
+  border-radius: 8px;
+  padding: 9px 11px;
+}
+.mr-pdf-title-box h1 {
+  margin: 0 0 3px;
+  font-size: 15px;
+  font-weight: 900;
+  color: #06449e;
+}
+.mr-pdf-title-box p {
+  margin: 0;
+  font-size: 11px;
+  color: #334155;
+}
+
+.mr-pdf-sec h3 {
+  margin: 0 0 5px;
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #06449e;
+  border-bottom: 1px dashed #cbd5e1;
+  padding-bottom: 3px;
+}
+
+.mr-pdf-list {
+  margin: 4px 0 0;
+  padding-left: 17px;
+  font-size: 11px;
+  line-height: 1.5;
+  color: #1e293b;
+}
+.mr-pdf-list li { margin-bottom: 3px; }
+
+.mr-pdf-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 10.5px;
+}
+.mr-pdf-table th {
+  background: #f1f5f9;
+  color: #0f172a;
+  text-align: left;
+  padding: 5px 7px;
+  border: 1px solid #cbd5e1;
+}
+.mr-pdf-table td {
+  padding: 5px 7px;
+  border: 1px solid #cbd5e1;
+  color: #1e293b;
+  vertical-align: top;
+}
+
+.mr-diag-svg {
+  width: 100%;
+  max-width: 390px;
+  height: auto;
+  display: block;
+  margin: 4px auto 6px;
+}
+
+.mr-pdf-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border-top: 1.5px solid #06449e;
+  padding-top: 6px;
+  margin-top: 8px;
+  font-size: 8.5px;
+  line-height: 1.35;
+  color: #334155;
+}
+.mr-pdf-install-col {
+  flex: 1;
+}
+.mr-pdf-install-col strong {
+  display: block;
+  font-size: 9px;
+  color: #06449e;
+  margin-bottom: 1px;
+}
+.mr-pdf-qr-box {
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  border: 1px solid #cbd5e1;
+  border-radius: 4px;
+  padding: 2px;
+  background: #ffffff;
+}
+.mr-pdf-qr-box svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.mr-pdf-page-col {
+  text-align: right;
+  flex-shrink: 0;
+  min-width: 58px;
+}
+.mr-pdf-page-col strong,
+.mr-pdf-page-col small {
+  display: block;
+}
+
+@media print {
+  body.printing-mr-guide > *:not(#mrGuidePrintHost) {
+    display: none !important;
+  }
+  body.printing-mr-guide #mrGuidePrintHost {
+    display: block !important;
+    width: 100% !important;
+  }
+  body.printing-mr-guide .mr-pdf-page {
+    border: none !important;
+    border-radius: 0 !important;
+    width: 100% !important;
+    min-height: 274mm !important;
+    padding: 4mm 5mm !important;
+    page-break-after: always;
+    break-after: page;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  body.printing-mr-guide .mr-pdf-page.is-last {
+    page-break-after: auto;
+    break-after: auto;
+  }
+}
+
+/* =========================================================
+   MOTOR REWINDING VISUAL INPUT UI (STAGE 03)
+========================================================= */
+.mrui-shell {
+  margin-top: 10px;
+}
+
+.mrui-top-cfg {
+  background: #f8fafc;
+  border: 1px solid var(--l);
+  border-radius: 12px;
+  padding: 11px;
+  margin-bottom: 11px;
+  display: grid;
+  gap: 9px;
+}
+
+.mrui-type-pick label {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--t);
+  margin-bottom: 5px;
+}
+
+.mrui-type-pick select {
+  height: 42px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.mrui-preset-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.mrui-preset-lbl {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--m);
+}
+
+.mrui-method-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 7px;
+  margin-bottom: 12px;
+}
+
+.mrui-tab {
+  background: #f1f5f9;
+  border: 1.5px solid var(--l);
+  border-radius: 11px;
+  padding: 9px 6px;
+  text-align: center;
+  cursor: pointer;
+  color: #475569;
+  transition: all 0.15s ease;
+}
+
+.mrui-tab b {
+  display: block;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.mrui-tab small {
+  display: block;
+  font-size: 10.5px;
+  margin-top: 2px;
+}
+
+.mrui-tab.active {
+  background: #ecfdf5;
+  border-color: var(--g);
+  color: #047857;
+  box-shadow: 0 2px 10px rgba(5, 150, 105, 0.14);
+}
+
+.mrui-workspace-grid {
+  display: grid;
+  grid-template-columns: 1.25fr 0.95fr;
+  gap: 14px;
+  align-items: start;
+}
+
+@media (max-width: 760px) {
+  .mrui-workspace-grid {
+    grid-template-columns: 1fr;
+  }
+  .mrui-guide-col {
+    order: -1;
+  }
+}
+
+.mrui-sec-title {
+  font-size: 13px;
+  font-weight: 800;
+  color: #06449e;
+  margin-bottom: 10px;
+  padding-bottom: 5px;
+  border-bottom: 1.5px solid #dbeafe;
+}
+
+.mrui-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+@media (max-width: 520px) {
+  .mrui-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.mrui-field {
+  background: #f8fafc;
+  border: 1px solid var(--l);
+  border-radius: 10px;
+  padding: 9px;
+}
+
+.mrui-lbl-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 5px;
+}
+
+.mrui-lbl-row label {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--t);
+  margin: 0;
+}
+
+.mrui-help-btn {
+  border: 1px solid #93c5fd;
+  background: #eff6ff;
+  color: #1d4ed8;
+  border-radius: 99px;
+  padding: 2px 8px;
+  font-size: 10px;
+  font-weight: 800;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.mrui-field input,
+.mrui-field select {
+  height: 40px;
+  font-size: 13px;
+}
+
+.mrui-pair {
+  display: grid;
+  grid-template-columns: 1fr 108px;
+  gap: 6px;
+}
+
+.mrui-hint {
+  display: block;
+  font-size: 10.5px;
+  color: var(--m);
+  margin-top: 4px;
+  line-height: 1.35;
+}
+
+.mrui-action-bar {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+
+.mrui-val-out {
+  margin-top: 12px;
+  padding: 11px 12px;
+  border-radius: 10px;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.mrui-val-out.is-err {
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #991b1b;
+}
+.mrui-val-out.is-ok {
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  color: #065f46;
+}
+
+.mrui-kv-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.mrui-chip-kv {
+  background: #ffffff;
+  border: 1px solid #a7f3d0;
+  border-radius: 6px;
+  padding: 2px 7px;
+  font-size: 11px;
+  color: #0f172a;
+}
+
+.mrui-guide-sticky {
+  position: sticky;
+  top: 10px;
+  background: #ffffff;
+  border: 1.5px solid #bfdbfe;
+  border-radius: 13px;
+  padding: 11px;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05);
+}
+
+.mrui-guide-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.mrui-guide-head span {
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #06449e;
+  letter-spacing: 0.4px;
+}
+
+.mrui-diag-tabs {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.mrui-diag-tabs button {
+  height: 24px;
+  padding: 0 7px;
+  border-radius: 6px;
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  color: #475569;
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.mrui-diag-tabs button.active {
+  background: #06449e;
+  border-color: #06449e;
+  color: #ffffff;
+}
+
+.mrui-svg-box {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 6px;
+  margin-bottom: 9px;
+}
+
+.mrui-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.mrui-help-card {
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  border-radius: 9px;
+  padding: 9px 11px;
+}
+
+.mrui-help-card h4 {
+  margin: 0 0 4px;
+  font-size: 13px;
+  color: #06449e;
+}
+
+.mrui-help-card p {
+  margin: 0 0 6px;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: #1e293b;
+}
+
+.mrui-help-ex {
+  font-size: 11px;
+  font-weight: 700;
+  color: #047857;
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  border-radius: 6px;
+  padding: 4px 8px;
+}
+
+@media screen {
+  body.dark-mode .mrui-top-cfg,
+  body.dark-mode .mrui-field,
+  body.dark-mode .mrui-guide-sticky,
+  body.dark-mode .mrui-svg-box {
+    background: #151d20 !important;
+    border-color: #2b3738 !important;
+    color: #edf3f1 !important;
+  }
+  body.dark-mode .mrui-tab {
+    background: #0c1214;
+    border-color: #2b3738;
+    color: #94a3b8;
+  }
+  body.dark-mode .mrui-tab.active {
+    background: #10231b;
+    border-color: #4fd18b;
+    color: #4fd18b;
+  }
+  body.dark-mode .mrui-sec-title,
+  body.dark-mode .mrui-guide-head span,
+  body.dark-mode .mrui-help-card h4 {
+    color: #60a5fa !important;
+  }
+  body.dark-mode .mrui-help-card {
+    background: #111c33;
+    border-color: #1d4ed8;
+  }
+  body.dark-mode .mrui-help-card p {
+    color: #cbd5e1;
+  }
+}
+
+/* Stage 04 Calculation Result Card */
+.mrui-res-card {
+  background: #ffffff;
+  border: 1.5px solid #10b981;
+  border-radius: 12px;
+  padding: 12px;
+  color: #0f172a;
+}
+
+.mrui-res-badge {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: #dcfce7;
+  color: #047857;
+  margin-bottom: 4px;
+}
+
+.mrui-res-head h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.mrui-res-head small {
+  font-size: 11px;
+  color: #64748b;
+}
+
+.mrui-res-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 7px;
+  margin: 10px 0;
+}
+
+.mrui-res-kpis > div {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 7px 9px;
+}
+
+.mrui-res-kpis small {
+  display: block;
+  font-size: 9.5px;
+  font-weight: 700;
+  color: #64748b;
+}
+
+.mrui-res-kpis strong {
+  display: block;
+  font-size: 12px;
+  color: #0f172a;
+  margin-top: 2px;
+}
+
+.mrui-res-cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px;
+}
+
+@media (max-width: 580px) {
+  .mrui-res-cols {
+    grid-template-columns: 1fr;
+  }
+}
+
+.mrui-res-box {
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  padding: 10px;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.mrui-res-box.main { border-top: 3.5px solid #2563eb; }
+.mrui-res-box.aux  { border-top: 3.5px solid #d97706; }
+
+.mrui-res-box h4 {
+  margin: 0 0 6px;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.mrui-hl {
+  color: #059669;
+  font-weight: 800;
+}
+
+.mrui-res-cap-bar {
+  margin-top: 10px;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  border-radius: 9px;
+  padding: 9px 11px;
+  font-size: 12px;
+  line-height: 1.55;
+  color: #1e3a8a;
+}
+
+.mrui-res-alerts {
+  margin-top: 9px;
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-size: 11.5px;
+  color: #92400e;
+  display: grid;
+  gap: 4px;
+}
+
+.mrui-res-test {
+  margin-top: 10px;
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  border-radius: 9px;
+  padding: 9px 12px;
+  font-size: 11.5px;
+  color: #065f46;
+}
+
+.mrui-res-test ol {
+  margin: 5px 0 0;
+  padding-left: 17px;
+  line-height: 1.55;
+}
+
+@media screen {
+  body.dark-mode .mrui-res-card,
+  body.dark-mode .mrui-res-kpis > div,
+  body.dark-mode .mrui-res-box {
+    background: #151d20 !important;
+    border-color: #2b3738 !important;
+    color: #edf3f1 !important;
+  }
+  body.dark-mode .mrui-res-kpis strong {
+    color: #edf3f1 !important;
+  }
+  body.dark-mode .mrui-3ph-toggles button {
+    background: #0c1214;
+    border-color: #2b3738;
+    color: #cbd5e1;
+  }
+  body.dark-mode .mrui-lead-box {
+    background: #0c1214;
+    border-color: #2b3738;
+    color: #93c5fd;
+  }
+}
+
+.mrui-res-head-flex {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.mrui-3ph-toggles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.mrui-3ph-toggles button {
+  height: 27px;
+  padding: 0 9px;
+  border-radius: 7px;
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  color: #475569;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.mrui-3ph-toggles button.active {
+  background: #059669;
+  border-color: #059669;
+  color: #ffffff;
+}
+
+.mrui-lead-box {
+  margin-top: 6px;
+  padding: 6px 8px;
+  background: #eff6ff;
+  border: 1px dashed #93c5fd;
+  border-radius: 7px;
+  font-size: 11px;
+  color: #1e40af;
+}

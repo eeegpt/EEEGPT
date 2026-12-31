@@ -74,6 +74,7 @@ function hideAllPages() {
     'genSizingPage',
     'luxPage',
     'earthingPage',
+    'motorRewindingPage',
    'electronicsPage',
     'automationPage',
     'simulationLabPage',
@@ -1121,6 +1122,10 @@ window.addEventListener('popstate', function () {
   if (state && state.page === 'earthing') {
     document.getElementById('earthingPage').classList.add('on');
     if (typeof calculateEarthing === 'function') calculateEarthing();
+    return;
+  }
+  if (state && state.page === 'motorRewinding') {
+    if (typeof showMotorRewinding === 'function') showMotorRewinding();
     return;
   }
   if (state && state.page === 'electronics') {

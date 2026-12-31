@@ -1,7 +1,7 @@
 /* =========================================================
    EEEGPT – NON-BLOCKING CACHE-FIRST SERVICE WORKER
 ========================================================= */
-const CACHE_NAME = 'EEEGPT-cache-v33';
+const CACHE_NAME = 'EEEGPT-cache-v35';
 
 const FILES_TO_CACHE = [
   './',
@@ -9,6 +9,9 @@ const FILES_TO_CACHE = [
   './style.css',
   './app.js',
   './electrical-tools.js',
+  './motor-guide.js',
+  './motor-rewinding.js',
+  './motor-ui.js',
   './verification-suite.js',
   './monitoring.js',
   './standards-db.js',
