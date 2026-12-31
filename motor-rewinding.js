@@ -111,6 +111,8 @@
       const user = global.currentCloudUser;
       mrState.access = {
         authenticated: Boolean(user),
+        email: user ? (user.email || '') : '',
+        name: user ? (user.displayName || '') : '',
         role: user ? 'free' : 'guest',
         hasToolAccess: false,
         hasFormulaAccess: false,
